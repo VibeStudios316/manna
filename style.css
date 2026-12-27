@@ -3,6 +3,10 @@
 * { box-sizing:border-box; min-width:0; }
 html, body { overscroll-behavior-x:none; height:100%; margin:0; }
 body { background:var(--sky); color:var(--ink); font:16px/1.5 Figtree, system-ui, sans-serif; overflow:hidden; transition:background .4s; -webkit-text-size-adjust:100%; }
+/* Room for the window to be held a little down on an iPhone: see the clock tap in app.js. */
+html[data-held] { height:calc(100% + 4px); overflow-y:auto; overscroll-behavior:none; scrollbar-width:none; }
+html[data-held]::-webkit-scrollbar { display:none; }
+html[data-held] body { position:fixed; inset:0; height:auto; }
 button, input { font:inherit; color:inherit; }
 button { cursor:pointer; border:0; background:none; touch-action:manipulation; }
 :focus-visible { outline:3px solid currentColor; outline-offset:2px; }

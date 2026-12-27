@@ -407,6 +407,46 @@ function toTop() {
 $('top').addEventListener('click', e => { if (!e.target.closest('button, a, #shade, #menu')) toTop(); });
 feed.addEventListener('click', e => { if (e.clientY < $('top').offsetHeight + 44 && !e.target.closest('button, a, input, iframe, .frame')) toTop(); });
 
+// A tap on the clock of an iPhone. iOS tells the page nothing about it and only scrolls the window to its top, never
+// the feed. So while the feed, a chapter or a sheet is scrolled down, the window is held 2 pixels down, where nothing
+// visible moves. If it then goes back to 0 with no finger on the page, that was a tap on the clock.
+if (/iP(hone|ad|od)/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) {
+  const root = document.documentElement, quiet = 400;  // after a touch or a change of size, the window can move by itself
+  let held = false, busy = 0, frame = 0, later = 0;
+  const scroller = () => sheet.open ? sheet : $('bible').hidden ? feed : $('bible');
+  const typing = () => document.activeElement?.matches('input, textarea');  // the keyboard moves the window too
+  const letGo = () => { held = false; if (root.dataset.held) { scrollTo(0, 0); delete root.dataset.held; } };
+  const look = () => {
+    frame = 0;
+    const el = scroller();
+    if (el.scrollTop <= 0 || typing()) return letGo();
+    if (scrollY >= 1) { held = true; return; }
+    const wait = busy - performance.now();
+    if (wait > 0) {  // look again once the finger is off; touchend asks for that itself
+      held = false; clearTimeout(later);
+      if (wait < Infinity) later = setTimeout(soon, wait + 20);
+      return;
+    }
+    if (held) {
+      letGo();
+      busy = performance.now() + 1000;
+      el.style.overflowY = 'hidden';  // one frame of this stops a feed that is still gliding
+      requestAnimationFrame(() => {
+        el.style.overflowY = '';
+        if (el === feed) toTop(); else el.scrollTo({ top: 0, behavior: still.matches ? 'instant' : 'smooth' });
+      });
+      return;
+    }
+    root.dataset.held = 'yes';
+    root.offsetHeight;  // the room to scroll comes with the layout
+    scrollTo(0, 2);
+  };
+  const soon = () => { frame ||= requestAnimationFrame(look); };
+  addEventListener('scroll', soon, { capture: true, passive: true });
+  for (const t of ['touchstart', 'touchend', 'touchcancel']) addEventListener(t, e => { busy = e.touches.length ? Infinity : performance.now() + quiet; soon(); }, { capture: true, passive: true });
+  for (const w of [window, window.visualViewport]) w?.addEventListener('resize', () => { busy = Math.max(busy, performance.now() + quiet); held = false; soon(); });
+}
+
 feed.addEventListener('click', e => {
   const b = e.target.closest('[data-do]');
   if (!b) return;
