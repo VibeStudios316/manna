@@ -94,13 +94,17 @@ BODY.gospel = i => i.type === 'links' ? `<ul class="links">${i.links.map(l => `<
   : i.type === 'question' ? `<h2>${esc(i.title)}</h2><p class="read">${esc(i.text)}</p><p class="by">${esc(i.source)}<span>${esc(i.ref)}</span></p>`
   : i.type === 'verse' ? BODY.verse(i) : BODY.author(i);
 BODY.short = BODY.video;
-BODY.music = i => i.audio ? BODY.podcast(i) : BODY.video(i);
+const linkList = i => `<ul class="links">${i.links.map(l => `<li><a target="_blank" rel="noopener" href="${esc(l.url)}">${esc(l.name)}<small>${esc(l.by)}</small></a></li>`).join('')}</ul>`;
+BODY.radio = i => `<h2>${esc(i.title)}</h2><p class="by">${i.title.startsWith(i.source) ? '' : esc(i.source)}<span>${esc(i.about)}</span></p>${infoButton}${PREVIEW
+  ? `<a class="more" target="_blank" rel="noopener" href="${esc(i.link)}">Listen</a>`
+  : `<div class="player onair"><button type="button" data-do="play" aria-label="Play">${icon(PLAY)}</button><output>Live radio</output></div>`}`;
+BODY.music = i => i.links ? `<h2>${esc(i.title)}</h2><p class="by"><span>${esc(i.source)}</span></p>${linkList(i)}` : i.live ? BODY.radio(i) : i.audio ? BODY.podcast(i) : BODY.video(i);
 const watch = i => `https://www.youtube.com/${i.tall ? 'shorts/' : 'watch?v='}${encodeURIComponent(i.video)}`;
 const poster = i => PREVIEW
   ? `<a target="_blank" rel="noopener" href="${watch(i)}">${drawScene(i)}<b>${icon(PLAY)}</b><span>Watch on YouTube</span></a>`
   : `<button type="button" data-do="video" aria-label="${i.kind === 'short' ? 'Turn the sound on, then pause or play' : `Play ${esc(i.title)}`}">${drawScene(i)}<img alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(i.video)}/hqdefault.jpg"><b>${icon(PLAY)}</b></button>`;
 
-const isVideo = i => i.kind === 'video' || i.kind === 'music' && !i.audio || i.kind === 'short';
+const isVideo = i => i.kind === 'video' || i.kind === 'music' && !i.audio && !i.links || i.kind === 'short';
 
 function fill(card) {
   const i = card.item, v = taste.votes[i.id]?.v || 0, why = taste.why(i);
@@ -140,7 +144,7 @@ function empty(card) {
 
 function dress({ el, item }) {
   const c = sceneFor(item);
-  el.className = 'card ' + (item.kind === 'music' && item.audio ? 'song' : item.kind) + (look === 'plain' ? ' plain' : '') + (el.classList.contains('upright') && item.tall ? ' upright' : '');
+  el.className = 'card ' + (item.kind === 'music' && !isVideo(item) ? 'song' : item.kind) + (look === 'plain' ? ' plain' : '') + (el.classList.contains('upright') && item.tall ? ' upright' : '');
   el.style.cssText = `--sky:${c.sky};--low:${c.low};--ink:${c.ink};--near:${c.near};--orb:${c.orb}`;
   el.setAttribute('aria-label', KINDS[item.kind].one);
 }
@@ -152,16 +156,17 @@ function add(item) {
   feed.append(el);
   near.observe(el); here.observe(el);
 }
-// Music has genres, and a switch for the recordings that play in the app itself, without YouTube and its ads.
-const GENRES = { worship: 'Modern worship', contemporary: 'Contemporary', hymns: 'Hymns', prayer: 'Prayer and meditation', gospel: 'Gospel', southern: 'Southern gospel', folk: 'Folk', rock: 'Rock', hiphop: 'Hip hop', choir: 'Choir and classical', instrumental: 'Instrumental', kids: 'Kids' };
+// Music has genres, live radio stations (see data/radio.json), and a switch for the recordings that play in the app itself, without YouTube and its ads.
+const GENRES = { radio: 'Radio', worship: 'Modern worship', contemporary: 'Contemporary', hymns: 'Hymns', prayer: 'Prayer and meditation', gospel: 'Gospel', southern: 'Southern gospel', folk: 'Folk', rock: 'Rock', hiphop: 'Hip hop', choir: 'Choir and classical', instrumental: 'Instrumental', kids: 'Kids' };
 let genre = '';
-const sings = i => (only === 'music' ? !genre || i.genre.includes(genre) : !i.genre.includes('kids') && (taste.adfree || !i.audio)) && (!taste.adfree || !!i.audio);
+// The radio stations have a place of their own and come to an end: they are only in Radio.
+const sings = i => !i.genre.includes('radio') && (only === 'music' ? !genre || i.genre.includes(genre) : !i.genre.includes('kids') && (taste.adfree || !i.audio)) && (!taste.adfree || !!i.audio);
 function genres() {
   const nav = $('genres');
   nav.hidden = only !== 'music';
   document.body.toggleAttribute('data-genres', !nav.hidden);
   if (nav.hidden) return;
-  const there = new Set(items.filter(i => i.kind === 'music' && (!taste.adfree || i.audio)).flatMap(i => i.genre));
+  const there = new Set(items.filter(i => i.kind === 'music' && (!taste.adfree || !isVideo(i))).flatMap(i => i.genre));
   if (!there.has(genre)) genre = '';
   $('adfree').ariaChecked = taste.adfree;
   nav.lastElementChild.innerHTML = [['', 'All'], ...Object.entries(GENRES).filter(([k]) => there.has(k))].map(([k, n]) => `<button type="button" data-genre="${k}" aria-pressed="${k === genre}">${n}</button>`).join('');
@@ -172,7 +177,7 @@ $('genres').addEventListener('click', e => {
   const row = $('genres').lastElementChild, at = row.scrollLeft;
   if (b.id === 'adfree') {
     taste.adfree = !taste.adfree; taste.keep();
-    toast(taste.adfree ? `Ad-free is on. There is less to choose from: ${items.filter(i => i.kind === 'music' && i.audio).length} recordings, mostly hymns and songs by lesser known singers.` : 'All music is back. YouTube may show ads.', null, 6000);
+    toast(taste.adfree ? `Ad-free is on. There is less to choose from: ${items.filter(i => i.kind === 'music' && i.audio && !i.live).length} recordings, mostly hymns and songs by lesser known singers.` : 'All music is back. YouTube may show ads.', null, 6000);
   } else if (b.dataset.genre === genre && now < 1) return;
   else genre = b.dataset.genre;
   genres(); restart();
@@ -183,6 +188,10 @@ const MIX = ['verse', 'short', 'author', 'short', 'prayer', 'video', 'short', 'v
 function more(n = 8) {
   if (only === 'devotional') {  // these come to an end
     for (const i of readings().slice(cards.length)) { taste.took(i); add(i); }
+    return;
+  }
+  if (only === 'music' && genre === 'radio') {
+    for (const i of items.filter(i => i.genre?.includes('radio')).slice(cards.length)) { taste.took(i); add(i); }
     return;
   }
   const shorts = items.filter(i => i.kind === 'short'), others = only === 'short' ? [] : items.filter(i => i.kind !== 'short' && (i.kind !== 'music' || sings(i)) && (i.kind !== 'devotional' || isToday(i) && chosen(i) && !taste.recent.includes(i.id)));
@@ -523,6 +532,7 @@ const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(
 function toggleAudio(c, b) {
   if (audioCard === c) { audio.paused ? audio.play() : audio.pause(); return; }
   stopAudio();
+  if (c.item.live) { tuneIn(c, b); return; }
   const bar = c.el.querySelector('input'), out = c.el.querySelector('output'), a = new Audio(c.item.audio);
   audio = a; audioCard = c;
   played.add(c.item);
@@ -546,6 +556,20 @@ function toggleAudio(c, b) {
   };
   a.onerror = () => { if (audio === a) { stopAudio(); toast('This recording would not play. Try another one.'); } };
   bar.oninput = () => { if (a.duration) { a.placed = true; a.currentTime = a.duration * bar.value / 1000; } };
+  a.play().catch(() => {});
+}
+// A radio station has no place to go back to. After a pause it goes on with what is on the air by then.
+function tuneIn(c, b) {
+  const out = c.el.querySelector('output'), a = new Audio(c.item.audio);
+  audio = a; audioCard = c;
+  played.add(c.item);
+  let told = false;
+  a.onplay = () => { b.innerHTML = icon(PAUSE); b.ariaLabel = 'Pause'; out.textContent = 'Connecting…'; };
+  a.onplaying = () => out.textContent = 'On the air';
+  a.onwaiting = () => out.textContent = 'Connecting…';
+  a.onpause = () => { out.textContent = 'Live radio'; if (audio === a) stopAudio(); a.onerror = null; a.removeAttribute('src'); a.load(); };
+  a.ontimeupdate = () => { if (!told && a.currentTime > 60) { told = true; taste.enjoyed(c.item); } };
+  a.onerror = () => { if (audio === a) { stopAudio(); toast('This station would not play. Try another one.'); } };
   a.play().catch(() => {});
 }
 function keepPlace() { if (audio?.placed && !audio.ended) played.place(audioCard.item.id, audio.currentTime, audio.duration); }
@@ -826,9 +850,9 @@ function infoPage(i) {
   const series = seriesOf(i);
   const link = (url, open) => `<p class="link">${esc(url)}</p><p class="tries"><a class="more" target="_blank" rel="noopener" href="${esc(url)}">${open}</a><button type="button" class="more" data-copy="${esc(url)}">Copy link</button></p>`;
   const date = i.date && new Date(i.date + 'T12:00').toLocaleDateString('en-US', { dateStyle: 'long' });
-  open(`<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${esc([KINDS[i.kind].one, date, mins(i.seconds)].filter(Boolean).join(', '))}</span></p>
+  open(`<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${esc([i.live ? 'Live radio' : KINDS[i.kind].one, date, i.live ? '' : mins(i.seconds)].filter(Boolean).join(', '))}</span></p>
     ${series ? `<h3>All parts of ${esc(series.name)}</h3><ul id="parts" data-of="${esc(i.id)}"><li>Loading…</li></ul>` : ''}
-    ${isVideo(i) ? link(watch(i), 'Open in YouTube') : i.kind === 'music' ? `<p>${i.year ? `Recorded in ${i.year}. It is in the public domain and comes from the <a target="_blank" rel="noopener" href="${esc(i.from)}">National Jukebox of the Library of Congress</a>.` : licence(i)}</p>${link(i.link, 'Open the page')}`
+    ${isVideo(i) ? link(watch(i), 'Open in YouTube') : i.live ? `<p>Plays the station’s own live stream.</p>${link(i.link, 'Open the station’s site')}` : i.kind === 'music' ? `<p>${i.year ? `Recorded in ${i.year}. It is in the public domain and comes from the <a target="_blank" rel="noopener" href="${esc(i.from)}">National Jukebox of the Library of Congress</a>.` : licence(i)}</p>${link(i.link, 'Open the page')}`
       : `${i.link ? `<h3>Episode page</h3>${link(i.link, 'Open the page')}<h3>Audio file</h3>` : ''}${link(i.audio, 'Open the audio')}`}`);
   if (series) listParts(i);
 }
@@ -917,7 +941,7 @@ function historyPage() {
   keepPlace();
   const row = ({ item: i, long }) => {
     const part = played.part(i.id);
-    return `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc([i.source, played.left(i.id) || i.audio && mins(long || i.seconds)].filter(Boolean).join(', '))}</small>${part ? `<i class="part"><b style="width:${100 * part}%"></b></i>` : ''}</button></li>`;
+    return `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc([i.source, played.left(i.id) || i.live ? 'Live radio' : i.audio && mins(long || i.seconds)].filter(Boolean).join(', '))}</small>${part ? `<i class="part"><b style="width:${100 * part}%"></b></i>` : ''}</button></li>`;
   };
   const unfinished = played.list.filter(e => played.at(e.item.id)).slice(0, 5), rest = played.list.filter(e => !unfinished.includes(e));
   const days = new Map();
@@ -1618,7 +1642,7 @@ $('page').addEventListener('click', e => {
 (async () => {
   const slow = get('devotionals', 'devotional');
   for (const rows of await Promise.all([get('gospel', 'gospel'), get('verses', 'verse'), get('bible_prayers', 'prayer'), get('author_prayers', 'prayer'), get('hymns', 'hymn'), get('proverbs', 'devotional'),
-    get('library', 'author'), get('passages', 'author'), get('old_soul', 'author').then(r => r.filter(i => dates.includes(i.date))), get('shorts', 'short'), get('videos'), get('free_music', 'music'), get('podcasts', 'podcast')])) load(rows);
+    get('library', 'author'), get('passages', 'author'), get('old_soul', 'author').then(r => r.filter(i => dates.includes(i.date))), get('shorts', 'short'), get('videos'), get('free_music', 'music'), get('radio', 'music'), get('podcasts', 'podcast')])) load(rows);
   if (!items.length) { opened(); $('loading').textContent = 'The feed could not load. Check your connection and open the app again.'; return; }
   for (const i of items.filter(i => i.use)) items.splice(items.indexOf(i), 1);  // a pointer to a video, not a card
   const first = await shared();

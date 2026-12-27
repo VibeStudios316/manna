@@ -1,0 +1,13 @@
+[
+{"id": "live-abiding-sacred", "title": "Abiding Radio: Sacred", "source": "Abiding Radio", "about": "Hymns and sacred songs", "theme": "praise", "live": true, "genre": ["radio"], "audio": "https://www.abidingradio.org/radio/sacred", "link": "https://www.abidingradio.org/"},
+{"id": "live-abiding-instrumental", "title": "Abiding Radio: Instrumental", "source": "Abiding Radio", "about": "Hymns without singing", "theme": "peace", "live": true, "genre": ["radio"], "audio": "https://www.abidingradio.org/radio/instrumental", "link": "https://www.abidingradio.org/"},
+{"id": "live-bbn", "title": "BBN", "source": "Bible Broadcasting Network", "about": "Traditional hymns and Bible teaching", "theme": "faith", "live": true, "genre": ["radio"], "audio": "https://streams.radiomast.io/844b0a81-f4b9-485e-adaa-aab8d3ea9f7f", "link": "https://bbn1.bbnradio.org/english/"},
+{"id": "live-refnet", "title": "RefNet", "source": "Ligonier Ministries", "about": "Preaching and teaching", "theme": "wisdom", "live": true, "genre": ["radio"], "audio": "https://icecast.refnet.fm/utc/-0500", "link": "https://www.refnet.fm/"},
+{"id": "live-abiding-bluegrass", "title": "Abiding Radio: Bluegrass Hymns", "source": "Abiding Radio", "about": "Bluegrass hymns", "theme": "hope", "live": true, "genre": ["radio"], "audio": "https://www.abidingradio.org/radio/bluegrass", "link": "https://www.abidingradio.org/"},
+{"id": "live-abiding-kids", "title": "Abiding Radio: Kids", "source": "Abiding Radio", "about": "Songs and stories for children", "theme": "grace", "live": true, "genre": ["radio"], "audio": "https://www.abidingradio.org/radio/kids", "link": "https://www.abidingradio.org/"},
+{"id": "live-abiding-seasonal", "title": "Abiding Radio: Seasonal", "source": "Abiding Radio", "about": "Music for the time of year", "theme": "praise", "live": true, "genre": ["radio"], "audio": "https://www.abidingradio.org/radio/seasonal", "link": "https://www.abidingradio.org/"},
+{"id": "live-more", "title": "More stations", "source": "On their own sites", "theme": "hope", "genre": ["radio"], "links": [
+  {"name": "WayFM", "by": "Contemporary, worship, gospel and rock stations", "url": "https://www.wayfm.com/stream"},
+  {"name": "K-LOVE", "by": "Contemporary Christian music", "url": "https://www.klove.com/"},
+  {"name": "Air1", "by": "Modern worship music", "url": "https://www.air1.com/"}]}
+]

@@ -186,6 +186,8 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 .player { display:flex; align-items:center; gap:14px; align-self:stretch; }
 .player button { flex:none; width:68px; height:68px; border-radius:50%; background:var(--ink); color:var(--sky); display:grid; place-items:center; }
 .player svg { width:32px; height:32px; }
+.player.onair { justify-content:center; }
+.onair output { min-width:6em; }
 .player input { flex:1; height:44px; accent-color:var(--ink); }
 output { font-variant-numeric:tabular-nums; font-weight:600; }
 
