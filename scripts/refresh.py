@@ -45,8 +45,12 @@ DISPUTED = re.compile('|'.join([
     r"demon|possess|deliverance|satan|occult|\bcult\b|ghosts?|zombies?|trick or treat|antichrist|end times|tribulation|666|harlot|unforgivable|apostles|false prophets?|church founded",
     r"lust|hook.?up|spicy|guard your eyes|\U0001F33D|contracepti|before marriage|divorce|killed|judas|hell\b|wicked woman|lose your salvation|free will|does god choose",
     r"fraud|con man|crazy lady|very confused|defends himself|exposing|debate|viral churches|spectacle|sermon prop|worship leaders|wom[ae]n .*pastors?|influencer",
+    r"lgbt|homosexual|lesbian|\btrans\b|transgender|pronoun|progressive|banned|hateful|anti.?women|degrades|female pastors?|woman lead|multiple wives|self.?pleasure|stripper|sexual|virgin",
+    r"tik.?tok|youtuber|celebrit|demi lovato|laughably|\bwrong\b.*(pastor|church)|(pastor|church).*\bwrong\b|\bjews?\b|jewish|cheeses|jesse lee|venom|crown of thorns|problem with (christians|modern)|ark of the covenant|\bwars?\b|heretic|heresy|hebrew israel",
     r"\bai\b|chatgpt|trivia|guess|comic con|dr\. doom|batman|superman|\bthor\b|freddy|the chosen|challenge|bloopers|laughing|unboxing|my new book|chapter was|introducing|promo|nashvill|subscribe|my jacket|thrifting|went to|bestie"]), re.I)
 PER_CHANNEL = 60
+SEASON = re.compile(r'\b(christmas|advent|easter|good friday|new year|halloween)\b', re.I)  # not at the front all year
+POPULAR = 20  # of those, a channel's most watched
 # Announcements, adverts and event clips.
 PROMO = re.compile('|'.join([
     r"\b(out now|available|officially out|tickets?|coming (soon|october)|join us|invite you to join|with us!|pre-?order|sign up|start class|full (video|episode))\b",
@@ -124,6 +128,7 @@ def podcasts():
         new = new[:PER_SHOW]
         rows += new or [r for r in before if r['source'] == name]
         print(len(new), 'new episodes:', name)
+    rows += json.loads((HERE / 'sermons.json').read_text(encoding='utf-8'))  # sermon series without a podcast feed
     save('podcasts.json', rows)
     # Episodes that left the feed, so that a link someone shared keeps working.
     # And the other parts of every series in it, which the shows' own feeds hold for longer than Manna shows them.
@@ -141,19 +146,38 @@ THEMES = [(t, re.compile(rf'\b({w})', re.I)) for t, w in [
     ('faith', 'faith|believ|trust|pray|doubt'), ('wisdom', 'wis|bible|scripture|theolog|commandment|why|how|what|should')]]
 
 def shorts_page(handle):
+    """The newest Shorts of a channel and its most watched ones: two times { video: (title, views) }."""
+    def read(address):
+        found = {}
+        for m in re.finditer(r'"accessibilityText":"((?:[^"\\]|\\.)*?), ([\d.,]+) ?(thousand|million)? ?views? - play Short".{0,3000}?"videoId":"([\w-]{11})"', address):
+            title = re.sub(r'\s*#\w[\w ]*$|\s*#\w+|\s*\|\s*(#?shorts?)?\s*$', '', json.loads(f'"{m[1]}"'), flags=re.I).strip()
+            views = round(float(m[2].replace(',', '')) * {'thousand': 1e3, 'million': 1e6}.get(m[3], 1))
+            if title and not SKIP.search(title) and not PROMO.search(title): found.setdefault(m[4], (title, views))
+        return found
     page = get(f'https://www.youtube.com/@{handle}/shorts').decode('utf-8', 'replace')
-    found = {}
-    for m in re.finditer(r'"accessibilityText":"((?:[^"\\]|\\.)*?), [\d.,]+ ?(?:thousand|million)? ?views? - play Short".{0,3000}?"videoId":"([\w-]{11})"', page):
-        title = re.sub(r'\s*#\w[\w ]*$|\s*#\w+|\s*\|\s*(#?shorts?)?\s*$', '', json.loads(f'"{m[1]}"'), flags=re.I).strip()
-        if title and not SKIP.search(title) and not PROMO.search(title): found.setdefault(m[2], title)
-    return found
+    channel = re.search(r'"externalId":"UC([\w-]{22})"', page)
+    try: top = read(get('https://www.youtube.com/playlist?list=UUPS' + channel[1]).decode('utf-8', 'replace')) if channel else {}  # YouTube's own list
+    except OSError as e: top = {}; print('popular shorts', handle, repr(e))
+    return read(page), top
+
+def liked(row):
+    """Likes and length, from the page of the Short itself. Both stay out if YouTube does not tell."""
+    try: page = get('https://www.youtube.com/watch?v=' + row['video']).decode('utf-8', 'replace')
+    except OSError: return
+    likes, long = re.search(r'like this video along with ([\d,]+) other', page), re.search(r'"lengthSeconds":"(\d+)"', page)
+    if likes: row['likes'] = int(likes[1].replace(',', ''))
+    if long: row['long'] = int(long[1])
 
 def shorts():
     before, rows = old('shorts.json'), []
     for handle, (name, theme) in SHORTS.items():
-        kept = [r for r in before if r['source'] == name]
-        try: found = {v: t for v, t in shorts_page(handle).items() if name not in CREATORS or not DISPUTED.search(t)}
-        except OSError as e: found = {}; print('shorts', name, repr(e))
+        kept = [r for r in before if r['source'] == name and not (name in CREATORS and DISPUTED.search(r['title']))]
+        try: newest, top = shorts_page(handle)
+        except OSError as e: newest = top = {}; print('shorts', name, repr(e))
+        views = {v: n for v, (_, n) in [*newest.items(), *top.items()]}
+        # The most watched Shorts are the first thing a new person sees, so for those the disputes stay out on every channel.
+        top = {v: t for v, (t, _) in top.items() if not DISPUTED.search(t) and not SEASON.search(t)}
+        found = {**dict([*top.items()][:POPULAR]), **{v: t for v, (t, _) in newest.items() if name not in CREATORS or not DISPUTED.search(t)}}
         have = {r['video'] for r in kept}
         new = [v for v in found if v not in have]
         def playable(v):
@@ -161,8 +185,15 @@ def shorts():
             except (OSError, ValueError): return False   # not allowed in other apps, gone, or checked again tomorrow
         with cf.ThreadPoolExecutor(4) as pool: ok = [v for v, good in zip(new, pool.map(playable, new)) if good]
         add = [{'id': 's-' + v, 'theme': next((t for t, w in THEMES if w.search(found[v])), theme), 'video': v, 'title': found[v], 'source': name, 'tall': True} for v in ok]
-        rows += (add + kept)[:PER_CHANNEL]
+        mine = add + kept
+        for r in mine: r['views'] = views.get(r['video'], r.get('views', 0))
+        first = [r for r in mine if r['video'] in [*top][:POPULAR]]
+        rows += first + [r for r in mine if r not in first][:PER_CHANNEL - len(first)]
         print(f'{name}: {len(found)} suitable Shorts on the page, {len(add)} new')
+    # YouTube tells the likes only one by one, so they are looked up for the most watched, and again on Sundays.
+    best = sorted(rows, key=lambda r: -r['views'])[:200]
+    with cf.ThreadPoolExecutor(6) as pool: list(pool.map(liked, [r for r in best if 'likes' not in r or datetime.date.today().weekday() == 6]))
+    print(sum('likes' in r for r in best), 'of the', len(best), 'most watched Shorts have their likes')
     save('shorts.json', rows)
 
 def passages():

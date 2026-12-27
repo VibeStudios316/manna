@@ -99,3 +99,10 @@ test('no Short comes back before all the others were shown, also after opening t
   const t = new Taste(store); t.vote(shorts[3], -1);
   assert.ok(t.shortlist(shorts, () => true).every(i => i.source !== 'channel 3'));
 });
+test('someone new sees the most watched and liked Shorts first, and later their own votes decide', () => {
+  const t = new Taste(null), shorts = Array.from({ length: 300 }, (_, n) => ({ id: 's' + n, kind: 'short', theme: 'hope', source: 'channel ' + n % 10, views: 1000 * (n + 1), ...(n === 0 && { likes: 90000 }) })), shown = [];
+  for (let n = 0; n < 61; n++) { const i = t.pick(t.shortlist(shorts, () => true), 'short'); shown.push(+i.id.slice(1)); t.show(i); }
+  assert.ok(shown.slice(0, 12).includes(0));  // few views, but very many likes
+  assert.ok(shown.slice(0, 20).filter(Boolean).every(n => n > 250));
+  assert.ok(t.shortlist(shorts, () => true).length > 5);
+});

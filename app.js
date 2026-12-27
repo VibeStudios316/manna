@@ -274,7 +274,7 @@ const youtube = () => apiLoad ||= new Promise((ok, no) => {
 const STOCK = 24;
 const tried = new Set();
 let gauge = null, measuring = false;
-const known = i => i.kind !== 'short' || PREVIEW || !!taste.fits[i.id];
+const known = i => i.kind !== 'short' || PREVIEW || !!i.long || !!taste.fits[i.id];
 function judge(item, seconds) {
   const s = Math.round(seconds);
   if (!s) return true;
@@ -298,9 +298,9 @@ async function measure() {
     }
     for (;;) {
       if (document.hidden) { await wait(2000); continue; }
-      const open = i => i.kind === 'short' && !taste.hides(i) && !taste.fits[i.id] && !taste.skip.includes(i.id) && !tried.has(i.id);
+      const open = i => i.kind === 'short' && !i.long && !taste.hides(i) && !taste.fits[i.id] && !taste.skip.includes(i.id) && !tried.has(i.id);
       const card = cards.slice(now + 1).find(c => open(c.item));
-      const stock = items.filter(i => i.kind === 'short' && taste.fits[i.id] && !taste.seen[i.id] && !taste.hides(i)).length;
+      const stock = items.filter(i => i.kind === 'short' && known(i) && !taste.seen[i.id] && !taste.hides(i)).length;
       const left = items.filter(open), item = card?.item || (stock < STOCK && left.length && Taste.draw(left, () => 1));
       if (!item) break;
       tried.add(item.id); gauge.bad = false;
@@ -708,6 +708,7 @@ function readAll(i) {
 }
 // 'Who Is Jesus? (Part 2 of 6)' is part 2 of the series 'who is jesus'. scripts/refresh.py keeps the parts that have left the feed.
 function seriesOf(i) {
+  if (i.series) return { name: i.series, key: `${i.source} ${i.series}`, n: i.no, of: i.of };  // scripts/sermons.json
   const m = i.kind === 'podcast' && /^(.+?)[\s,(:–—-]+(?:Part|Pt\.?)\s+(\d+)\b(?:\s+of\s+(\d+))?/i.exec(i.title);
   return m ? { name: m[1], key: `${i.source} ${m[1].toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()}`, n: +m[2], of: +(m[3] || 0) } : null;
 }
@@ -727,8 +728,8 @@ async function listParts(i) {
   if (box?.dataset.of !== i.id) return;  // another page was opened meanwhile
   box.innerHTML = list.map((x, n) => {
     if (!x) return `<li class="gone"><b>Part ${n + 1}</b><small>Not in the show’s podcast feed${i.link ? `. <a target="_blank" rel="noopener" href="${esc(new URL(i.link).origin)}">Look on ${esc(new URL(i.link).hostname.replace('www.', ''))}</a>` : ''}</small></li>`;
-    const part = played.part(x.id), date = x.date && new Date(x.date + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
-    return `<li><button type="button" data-part="${esc(x.id)}" ${x === i ? 'aria-current="true"' : ''} aria-label="Play part ${n + 1}">${icon(PLAY)}<span><b>Part ${n + 1}</b><small>${esc([x === i && 'This episode', date, played.left(x.id) || (played.get(x.id)?.done ? 'Played' : mins(x.seconds))].filter(Boolean).join(', '))}</small>${part ? `<i class="part"><b style="width:${100 * part}%"></b></i>` : ''}</span></button></li>`;
+    const part = played.part(x.id), date = x.date && new Date(x.date + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', ...(x.series && { year: 'numeric' }) });
+    return `<li><button type="button" data-part="${esc(x.id)}" ${x === i ? 'aria-current="true"' : ''} aria-label="Play part ${n + 1}">${icon(PLAY)}<span><b>${x.series ? `${n + 1}. ${esc(x.title)}` : `Part ${n + 1}`}</b><small>${esc([x === i && 'This episode', date, played.left(x.id) || (played.get(x.id)?.done ? 'Played' : mins(x.seconds))].filter(Boolean).join(', '))}</small>${part ? `<i class="part"><b style="width:${100 * part}%"></b></i>` : ''}</span></button></li>`;
   }).join('');
 }
 // Where a video or podcast episode comes from, and its links.
@@ -1384,7 +1385,7 @@ feed.addEventListener('wheel', e => {
 const get = (f, kind) => fetch(`data/${f}.json`).then(r => r.ok ? r.json() : []).catch(() => [])
   .then(rows => rows.map(r => ({ ...r, kind: kind || r.kind })));
 const fed = new Set();  // what the feed can pick from; a shared or saved card can be in all without being here
-function load(rows) { for (const r of rows) if (KINDS[r.kind] && !fed.has(r.id)) { fed.add(r.id); all.set(r.id, r); items.push(r); } }
+function load(rows) { for (const r of rows) if (KINDS[r.kind] && !fed.has(r.id)) { fed.add(r.id); all.set(r.id, r); if (!(r.long < SHORTEST || r.long > LONGEST)) items.push(r); } }
 
 function tabs() {
   const here = !$('bible').hidden ? 'bible' : only === 'short' ? 'shorts' : 'feed';

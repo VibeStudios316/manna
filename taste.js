@@ -12,6 +12,7 @@ const KINDS = {
   gospel:     { name: 'The Gospel', one: 'The Gospel', base: 1, inFeedOnly: true },
 };
 const THEMES = ['hope', 'peace', 'faith', 'love', 'strength', 'courage', 'grace', 'forgiveness', 'gospel', 'wisdom', 'comfort', 'praise', 'gratitude'];
+const FIRST = 60;  // Shorts
 
 class Taste {
   constructor(store) {
@@ -57,6 +58,7 @@ class Taste {
     this.weigh(); this.keep();
     return now;
   }
+  static heat(i) { return (i.views || 0) + 20 * (i.likes ?? (i.views || 0) / 30); }  // about one viewer in twenty to thirty taps like
   static onYouTube(item) { return ['short', 'video', 'music'].includes(item.kind); }
   hides(item) { return Taste.onYouTube(item) && this.blocked.includes(item.source); }
   unblock(source) {  // its Shorts with a thumbs down lose that vote too
@@ -130,6 +132,8 @@ class Taste {
     const least = Math.min(...pool.map(i => this.seen[i.id] || 0));
     let list = pool.filter(i => (this.seen[i.id] || 0) === least);
     for (const test of [known, i => !this.channels.includes(i.source)]) if (list.some(test)) list = list.filter(test);
+    // Someone new sees what most people watched and liked on YouTube first. After that, their own votes decide.
+    if (shorts.filter(i => this.seen[i.id]).length < FIRST && list.some(i => i.views)) list = list.sort((a, b) => Taste.heat(b) - Taste.heat(a)).slice(0, 5);
     return list;
   }
   took(item) {
