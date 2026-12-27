@@ -97,7 +97,7 @@ function empty(card) {
 
 function dress({ el, item }) {
   const c = sceneFor(item);
-  el.className = 'card ' + item.kind;
+  el.className = 'card ' + item.kind + (el.classList.contains('upright') && item.tall ? ' upright' : '');
   el.style.cssText = `--sky:${c.sky};--low:${c.low};--ink:${c.ink};--near:${c.near};--orb:${c.orb}`;
   el.setAttribute('aria-label', KINDS[item.kind].one);
 }
@@ -151,6 +151,14 @@ function tint(c) {
 function setMode(dark) {
   if (dark) document.documentElement.dataset.mode = 'dark'; else delete document.documentElement.dataset.mode;
   try { store?.setItem('manna-mode', dark ? 'dark' : 'light'); } catch {}
+  repaint();
+}
+function setLook(name) {
+  look = name;
+  try { store?.setItem('manna-look', name); } catch {}
+  repaint();
+}
+function repaint() {
   for (const c of cards) {  // new colours, without stopping what is playing
     dress(c);
     const scene = c.el.querySelector('.scene');
@@ -671,6 +679,10 @@ function profilePage() {
     return `<li class="${used ? 'used' : ''}" aria-label="${d.toLocaleDateString('en', { weekday: 'long' })}, ${used ? 'used' : 'not used'}"><i>${used ? icon('<path d="m6 12.500 4 4 8-9"/>') : ''}</i>${d.toLocaleDateString('en', { weekday: 'short' })}</li>`;
   }).join('');
   open(`<h1>Profile</h1><section class="streak"><p><b>${current}</b> ${current === 1 ? 'day' : 'days'} in a row</p><ul>${week}</ul><p>Longest streak: ${days(longest)}<br>Days with Manna: ${total}</p></section>
+    <h2 id="theme">Theme</h2><div class="looks" role="radiogroup" aria-labelledby="theme">${Object.entries(LOOKS).map(([k, l]) => {
+      const item = { id: 'look', theme: 'hope' }, c = sceneFor(item, k);
+      return `<label><input type="radio" name="look" value="${k}" ${k === look ? 'checked' : ''}><i style="background:linear-gradient(${c.sky} 45%,${c.low})">${drawScene(item, k)}</i>${l.name}</label>`;
+    }).join('')}</div>
     <h2>My likes</h2>${any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}` : '<p>Nothing yet. Give a few cards a thumbs up or down and your likes will show here.</p>'}
     <h3>Settings</h3><label class="switch"><input type="checkbox" id="autoplay" ${taste.autoplay ? 'checked' : ''}> Start videos on their own, with the sound off</label>
     <button type="button" id="arrange-too" class="more">Edit sections</button>
@@ -701,7 +713,7 @@ $('page').addEventListener('click', e => {
   if (e.target.id === 'arrange-too') sectionsPage();
   if (e.target.id === 'reset') { taste.reset(); profilePage(); rethink(); toast('The feed has forgotten your likes'); }
 });
-$('page').addEventListener('change', e => { if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } });
+$('page').addEventListener('change', e => { if (e.target.name === 'look') setLook(e.target.value); if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } });
 $('close').onclick = () => sheet.close();
 sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });
 function show(kind) {

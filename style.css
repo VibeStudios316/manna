@@ -307,3 +307,12 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 }
 @media (max-height:584px) { [data-buttons=under] .card.upright { --rest:calc(var(--dock) + 141px); } }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+
+/* Themes, on the Profile page */
+.looks { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px 10px; margin:10px 0 24px; }
+.looks label { position:relative; display:grid; gap:6px; text-align:center; font-size:14px; font-weight:600; cursor:pointer; }
+.looks input { position:absolute; opacity:0; inset:0; width:100%; height:100%; margin:0; cursor:pointer; }
+.looks i { position:relative; display:block; aspect-ratio:1; border-radius:16px; overflow:hidden; }
+.looks .scene { bottom:0; height:82%; }
+.looks input:checked + i { box-shadow:0 0 0 3px var(--paper), 0 0 0 6px var(--pen); }
+.looks input:focus-visible + i { outline:3px solid var(--pen); outline-offset:8px; }
