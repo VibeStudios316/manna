@@ -136,4 +136,31 @@ class Taste {
     return list[Math.max(0, w.findIndex(x => (r -= x) <= 0))];
   }
 }
-if (typeof module !== 'undefined') module.exports = { Taste, KINDS, THEMES };
+// What was played, newest first, and how far each podcast episode got. It keeps the items themselves, because the feed changes.
+class Played {
+  constructor(store) {
+    this.store = store;
+    this.list = [];  // { item, when, at, long }: at and long are seconds, only for podcasts
+    try { this.list = JSON.parse(store?.getItem('manna-played') || '[]'); } catch {}
+  }
+  keep() { try { this.store?.setItem('manna-played', JSON.stringify(this.list)); } catch {} }
+  get(id) { return this.list.find(e => e.item.id === id); }
+  add(item, when = Date.now()) {
+    const old = this.get(item.id);
+    this.list = [{ ...old, item, when }, ...this.list.filter(e => e !== old)];
+    this.list = this.list.filter((e, n) => n < 200 || e.at).slice(0, 300);  // unfinished episodes stay longer
+    this.keep();
+  }
+  place(id, at, long) {
+    const e = this.get(id);
+    if (!e || !long) return;
+    Object.assign(e, { at: long - at < 15 ? 0 : Math.floor(at), long: Math.round(long) });
+    this.keep();
+  }
+  finish(id) { const e = this.get(id); if (e) { e.at = 0; this.keep(); } }
+  at(id) { const at = this.get(id)?.at || 0; return at < 10 ? 0 : at; }  // the first seconds are not worth keeping
+  part(id) { return this.at(id) ? Math.min(1, this.at(id) / this.get(id).long) : 0; }
+  left(id) { return this.at(id) ? `${Math.max(1, Math.round((this.get(id).long - this.at(id)) / 60))} min left` : ''; }
+  clear(list = []) { this.list = list; this.keep(); }
+}
+if (typeof module !== 'undefined') module.exports = { Taste, Played, KINDS, THEMES };

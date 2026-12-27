@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert');
-const { Taste, KINDS, THEMES } = require('../taste.js');
+const { Taste, Played, KINDS, THEMES } = require('../taste.js');
 const items = Object.keys(KINDS).flatMap(kind => THEMES.flatMap(theme => [1, 2].map(n => ({ id: `${kind}-${theme}-${n}`, kind, theme, source: `${kind} source ${n}` }))));
 const share = (t, f, n = 3000) => { let k = 0; for (let i = 0; i < n; i++) { const x = t.pick(items); t.show(x); k += f(x); } return k / n; };
 
@@ -75,4 +75,15 @@ test('a thumbs down on a Short hides its YouTube channel everywhere, until it is
   assert.deepEqual([t.blocked, Object.keys(t.votes)], [[], []]);
   t.vote(rows[1], -1);
   assert.deepEqual(t.blocked, []);  // only Shorts do this
+});
+test('the history keeps the place in a podcast, and unfinished episodes stay longest', () => {
+  const kept = {}, store = { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } };
+  const p = new Played(store), pod = { id: 'c-1', kind: 'podcast', title: 'One' };
+  p.add(pod, 1); p.place('c-1', 605.4, 1800);
+  for (let n = 0; n < 250; n++) p.add({ id: 's-' + n, kind: 'short' }, n + 2);
+  const again = new Played(store);
+  assert.equal(again.at('c-1'), 605); assert.equal(again.left('c-1'), '20 min left'); assert.equal(again.list.length, 201);
+  again.add(pod, 999); assert.equal(again.list[0].item.id, 'c-1'); assert.equal(again.at('c-1'), 605);
+  again.place('c-1', 1790, 1800); assert.equal(again.at('c-1'), 0);
+  again.place('c-1', 4, 1800); assert.equal(again.left('c-1'), '');
 });

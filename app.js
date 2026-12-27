@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 let store = null;
 try { store = window.localStorage; } catch {}
-const taste = new Taste(store), feed = $('feed'), sheet = $('sheet');
+const taste = new Taste(store), played = new Played(store), feed = $('feed'), sheet = $('sheet');
 const all = new Map();        // id -> item
 const items = [];
 let cards = [], now = -1, only = '', audio = null, audioCard = null, sound = false, lastSearch = '';
@@ -41,9 +41,9 @@ const BODY = {
   devotional: i => i.day ? `<h2>${esc(i.ref)}</h2><p class="read">${opening(i, 330)}</p><button type="button" class="more" data-do="chapter">Read the chapter</button>` : `${i.quote ? `<h2>${esc(i.quote)}</h2><p class="by">${esc(i.ref)}, King James Version</p>` : refButton(i.ref)}<p class="read">${esc(clip(i.text, 300))}</p><button type="button" class="more" data-do="read">Read it all</button><p class="by">${esc(i.source)}, Morning and Evening, ${esc(day(i.date))}, ${esc(i.period)}</p>`,
   author: i => `<blockquote class="big ${size(i.text)}${LINES(i)}">${esc(clip(i.text, 430))}</blockquote>${i.text.length > 430 ? '<button type="button" class="more" data-do="read">Read it all</button>' : ''}<p class="by">${esc(i.source)}<span>${esc(i.ref)}</span></p>`,
   hymn: i => `<h2>${esc(i.title)}</h2><p class="read verse">${esc(i.stanzas[0])}</p>${i.stanzas.length > 1 ? '<button type="button" class="more" data-do="read">All verses</button>' : ''}<p class="by">${esc(i.source)}</p>`,
-  podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${mins(i.seconds)}</span></p>${infoButton}${PREVIEW
+  podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${played.left(i.id) || mins(i.seconds)}</span></p>${infoButton}${PREVIEW
     ? `<a class="more" target="_blank" rel="noopener" href="${esc(i.audio)}">Listen to this episode</a>`
-    : `<div class="player"><button type="button" data-do="play" aria-label="Play">${icon(PLAY)}</button><input type="range" min="0" max="1000" value="0" aria-label="Position"><output>${mins(i.seconds)}</output></div>`}`,
+    : `<div class="player"><button type="button" data-do="play" aria-label="Play">${icon(PLAY)}</button><input type="range" min="0" max="1000" value="${Math.round(1000 * played.part(i.id))}" aria-label="Position"><output>${played.at(i.id) ? clock(played.at(i.id)) : mins(i.seconds)}</output></div>`}`,
   video: i => `<div class="frame ${i.tall ? 'tall' : ''}">${poster(i)}</div><h2 class="small">${esc(i.title)}</h2><div class="from"><p class="by">${esc(i.source)}</p>${infoButton}</div>`,
 };
 const LINES = i => i.poem || i.text.includes('\n') ? ' poem' : '';
@@ -204,8 +204,11 @@ function startVideo(c, quiet) {
   if (!quiet) f.className = 'live';
   box.append(f);
   c.liked = setTimeout(() => taste.enjoyed(c.item), 20000);
+  heard(c);
 }
-function stopVideo(c) { if (shortCard === c) stopShort(); clearTimeout(c.liked); c.el.querySelector('iframe')?.remove(); }
+// A video belongs in the history once it has played for a few seconds, not when it was only scrolled past.
+function heard(c) { clearTimeout(c.heard); c.heard = setTimeout(() => played.add(c.item), 5000); }
+function stopVideo(c) { if (shortCard === c) stopShort(); clearTimeout(c.liked); clearTimeout(c.heard); c.el.querySelector('iframe')?.remove(); }
 
 // Shorts share one YouTube player that moves from card to card. Phones only allow sound in a player
 // the person has already tapped, so with one player the sound stays on for every Short after that.
@@ -323,6 +326,7 @@ function shortRunning() {
   // Lengths are checked before a Short comes into view (see measure). If this one was not, it plays once and
   // does not come back, because changing the video while someone watches looks like a glitch.
   judge(shortCard.item, yt.getDuration());
+  if (stage.className !== 'on') heard(shortCard);
   stage.className = 'on';
 }
 function shortEnded() {
@@ -331,6 +335,7 @@ function shortEnded() {
 }
 function swapShort() {
   const c = shortCard;
+  clearTimeout(c.heard);
   taste.drop(c.item);
   stage.className = '';
   const was = c.item;
@@ -340,6 +345,7 @@ function swapShort() {
   playShort();
 }
 function stopShort() {
+  clearTimeout(shortCard?.heard);
   shortCard = null; stage.className = '';
   if (ytReady) yt.pauseVideo();
 }
@@ -361,6 +367,7 @@ sheet.addEventListener('close', () => $('bible').hidden && rest(false));
 
 function stopAudio() {
   if (!audio) return;
+  keepPlace();
   audio.pause();
   const b = audioCard.el.querySelector('[data-do=play]');
   if (b) { b.innerHTML = icon(PLAY); b.ariaLabel = 'Play'; }
@@ -372,18 +379,32 @@ function toggleAudio(c, b) {
   stopAudio();
   const bar = c.el.querySelector('input'), out = c.el.querySelector('output'), a = new Audio(c.item.audio);
   audio = a; audioCard = c;
-  let told = false;
+  played.add(c.item);
+  // Goes on where the person stopped, or where they have moved the bar to before pressing play.
+  const moved = bar.value !== bar.defaultValue, from = () => moved ? a.duration * bar.value / 1000 : played.at(c.item.id);
+  let told = false, start = null, kept = 0;
+  a.placed = false;
+  a.onloadedmetadata = () => { start = Math.min(from() || 0, a.duration - 1); if (start > 0) a.currentTime = start; };
   a.onplay = () => { b.innerHTML = icon(PAUSE); b.ariaLabel = 'Pause'; };
-  a.onpause = () => { b.innerHTML = icon(PLAY); b.ariaLabel = 'Play'; };
+  a.onpause = () => { b.innerHTML = icon(PLAY); b.ariaLabel = 'Play'; if (audio === a) keepPlace(); };
+  a.onended = () => { played.finish(c.item.id); bar.value = 0; };
   a.ontimeupdate = () => {
+    if (!a.placed && start !== null) {  // some phones forget the first jump
+      a.placed = true;
+      if (a.currentTime < start - 5) { a.currentTime = start; return; }
+    }
     if (a.duration) bar.value = 1000 * a.currentTime / a.duration;
     out.textContent = clock(a.currentTime);
-    if (!told && a.currentTime > 60) { told = true; taste.enjoyed(c.item); }
+    if (Math.abs(a.currentTime - kept) > 5) { kept = a.currentTime; keepPlace(); }
+    if (!told && a.currentTime > start + 60) { told = true; taste.enjoyed(c.item); }
   };
   a.onerror = () => { if (audio === a) { stopAudio(); toast('This episode would not play. Try another one.'); } };
-  bar.oninput = () => { if (a.duration) a.currentTime = a.duration * bar.value / 1000; };
+  bar.oninput = () => { if (a.duration) { a.placed = true; a.currentTime = a.duration * bar.value / 1000; } };
   a.play().catch(() => {});
 }
+function keepPlace() { if (audio?.placed && !audio.ended) played.place(audioCard.item.id, audio.currentTime, audio.duration); }
+addEventListener('pagehide', keepPlace);
+document.addEventListener('visibilitychange', () => { if (document.hidden) keepPlace(); });
 
 // ---------- actions ----------
 let toastTimer;
@@ -699,9 +720,26 @@ $('page').addEventListener('pointerdown', e => {
   grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
   step();
 });
+const nameOf = i => clip(i.title || i.quote || i.text || i.part || i.verses[0], 90);
+const savedTabs = on => `<div class="two">${['Saved', 'History'].map(t => `<button type="button" data-list="${t}" ${t === on ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</div>`;
 function savedPage() {
   const list = taste.saved.map(id => all.get(id)).filter(Boolean);
-  open(`<h1>Saved</h1>${list.length ? `<ul>${list.map(i => `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(clip(i.title || i.quote || i.text || i.part || i.verses[0], 90))}<small>${esc(i.ref || i.source)}</small></button></li>`).join('')}</ul>` : '<p>Tap the heart on anything in the feed and it will be kept here.</p>'}`);
+  open(`${savedTabs('Saved')}${list.length ? `<ul>${list.map(i => `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc(i.ref || i.source)}</small></button></li>`).join('')}</ul>` : '<p>Tap the heart on anything in the feed and it will be kept here.</p>'}`);
+}
+// The podcasts, videos, music and Shorts that were played, newest first, with the unfinished episodes on top.
+function historyPage() {
+  keepPlace();
+  const row = ({ item: i, long }) => {
+    const part = played.part(i.id);
+    return `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc([i.source, played.left(i.id) || i.kind === 'podcast' && mins(long || i.seconds)].filter(Boolean).join(', '))}</small>${part ? `<i class="part"><b style="width:${100 * part}%"></b></i>` : ''}</button></li>`;
+  };
+  const unfinished = played.list.filter(e => played.at(e.item.id)).slice(0, 5), rest = played.list.filter(e => !unfinished.includes(e));
+  const days = new Map();
+  for (const e of rest) { const d = Taste.day(new Date(e.when)); if (!days.has(d)) days.set(d, []); days.get(d).push(e); }
+  const now = new Date(), called = d => d === Taste.day(now) ? 'Today' : d === Taste.day(now, 1) ? 'Yesterday' : new Date(d + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  open(savedTabs('History') + (played.list.length
+    ? `${unfinished.length ? `<h3>Continue listening</h3><ul>${unfinished.map(row).join('')}</ul>` : ''}${[...days].map(([d, list]) => `<h3>${called(d)}</h3><ul>${list.map(row).join('')}</ul>`).join('')}<button type="button" id="forget" class="later">Clear history</button>`
+    : '<p>Podcasts, videos and Shorts you play will show here.</p>'));
 }
 function profilePage() {
   const rows = prefix => Object.entries(taste.w).filter(([k, v]) => k.startsWith(prefix) && Math.abs(v) >= .2)
@@ -727,7 +765,7 @@ function profilePage() {
     <h3>Settings</h3><label class="switch"><input type="checkbox" id="autoplay" ${taste.autoplay ? 'checked' : ''}> Start videos on their own, with the sound off</label>
     <button type="button" id="arrange-too" class="more">Edit sections</button>
     ${any ? '<button type="button" id="reset" class="more">Start over</button>' : ''}
-    <h3>About</h3><p>Your likes and your streak stay on this device. Verses are from the Berean Standard Bible, which is in the public domain. Prayers come from the Bible or from historic Christian prayer books. Videos and podcasts play from the ministries that made them. The older books, such as Spurgeon’s, are in the public domain. Newer authors appear only in short quotes.</p>`);
+    <h3>About</h3><p>Your likes, your history and your streak stay on this device. Verses are from the Berean Standard Bible, which is in the public domain. Prayers come from the Bible or from historic Christian prayer books. Videos and podcasts play from the ministries that made them. The older books, such as Spurgeon’s, are in the public domain. Newer authors appear only in short quotes.</p>`);
 }
 $('page').addEventListener('click', e => {
   const b = e.target.closest('button');
@@ -745,6 +783,8 @@ $('page').addEventListener('click', e => {
   if (group) { shown[group] = (shown[group] || 6) + 40; results(); }
   if (word) { lastSearch = $('q').value = word; shown = {}; results(); }
   if (b.dataset.unblock) { const top = sheet.scrollTop; taste.unblock(b.dataset.unblock); profilePage(); sheet.scrollTop = top; rethink(); toast(`${b.dataset.unblock} is back.`); }
+  if (b.dataset.list) b.dataset.list === 'Saved' ? savedPage() : historyPage();
+  if (b.id === 'forget') { const was = played.list; stopAudio(); played.clear(); historyPage(); toast('History cleared.', () => { played.clear(was); if (sheet.open && $('page').querySelector('[data-list=History][aria-current]')) historyPage(); }); }
   if (b.id === 'back') searchPage();
   if (b.dataset.version) setVersion(+b.dataset.version, b.dataset.of);
   if (b.id === 'languages') languagePage();
@@ -757,6 +797,33 @@ $('page').addEventListener('click', e => {
 $('page').addEventListener('change', e => { if (e.target.name === 'look') setLook(e.target.value); if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } });
 $('close').onclick = () => sheet.close();
 sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });
+// Every page closes with a swipe down from its top. Further down, the same swipe scrolls.
+let tug = null;
+sheet.addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  tug = e.touches.length > 1 || sheet.scrollTop > 0 || e.target.closest('.grip, input[type=search]') ? null : { x: t.clientX, y: t.clientY, at: e.timeStamp, far: 0, on: false };
+}, { passive: true });
+sheet.addEventListener('touchmove', e => {
+  if (!tug) return;
+  const dx = e.touches[0].clientX - tug.x, dy = e.touches[0].clientY - tug.y;
+  if (!tug.on) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 4) return;
+    if (dy <= Math.abs(dx) || !e.cancelable) { tug = null; return; }
+    tug.on = true;
+  }
+  e.preventDefault();
+  tug.far = Math.max(0, dy);
+  sheet.style.translate = `0 ${tug.far}px`;
+}, { passive: false });
+for (const type of ['touchend', 'touchcancel']) sheet.addEventListener(type, e => {
+  const t = tug;
+  tug = null;
+  if (!t?.on) return;
+  const away = type === 'touchend' && (t.far > 110 || t.far > 30 && t.far / (e.timeStamp - t.at) > .5);
+  sheet.style.translate = '';
+  const glide = sheet.animate({ translate: [`0 ${t.far}px`, away ? '0 100%' : '0 0'] }, { duration: still.matches ? 0 : 180, easing: 'ease-out' });
+  if (away) glide.onfinish = () => sheet.close();
+});
 function show(kind) {
   if (kind === 'gospel') return gospelPage();  // a page, not a feed
   if (kind === only && now > 0) return toTop();
@@ -1223,6 +1290,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) setT
   $('loading').remove(); chips(); restart(first); setTimeout(guide, 2500);
   if (location.hash === '#bible') { history.replaceState(null, '', './'); openBible(); }  // back from signing in
   load(await slow); chips();
+  for (const { item } of played.list) if (!all.has(item.id)) all.set(item.id, item);  // what has left the feed still opens from the history
   if (only === 'devotional') more();
 })();
 if (!PREVIEW && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
