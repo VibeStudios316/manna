@@ -136,13 +136,22 @@ const here = new IntersectionObserver(es => {
 function startVideo(c, quiet) {
   if (c.item.kind === 'short') return startShort(c, !quiet);
   const box = c.el.querySelector('.frame');
-  if (!box || box.querySelector('iframe')) return;
+  if (!box) return;
+  const playing = box.querySelector('iframe');
+  if (playing) {  // a tap on a video that started by itself: sound on, and the player takes touches from now on
+    if (!quiet && !playing.classList.contains('live')) {
+      playing.classList.add('live');
+      playing.contentWindow.postMessage('{"event":"command","func":"unMute","args":[]}', 'https://www.youtube-nocookie.com');
+    }
+    return;
+  }
   const f = document.createElement('iframe');
-  f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(c.item.video)}?autoplay=1&playsinline=1&rel=0${quiet ? '&mute=1' : ''}`;
+  f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(c.item.video)}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${quiet ? '&mute=1' : ''}`;
   f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
   f.allowFullscreen = true;
   f.referrerPolicy = 'strict-origin-when-cross-origin';
   f.title = c.item.title;
+  if (!quiet) f.className = 'live';
   box.append(f);
   c.liked = setTimeout(() => taste.enjoyed(c.item), 20000);
 }
@@ -426,7 +435,11 @@ $('page').addEventListener('click', e => {
 $('page').addEventListener('change', e => { if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } });
 $('close').onclick = () => sheet.close();
 sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });
-function show(kind) { only = kind; chips(); restart(); }
+function show(kind) {
+  only = kind; chips(); restart();
+  const row = $('kinds'), b = row.querySelector('[aria-pressed=true]');
+  row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2;
+}
 $('tab-feed').onclick = () => show(only === 'short' ? '' : only);
 $('tab-shorts').onclick = () => show('short');
 $('tab-saved').onclick = savedPage;
@@ -436,9 +449,88 @@ $('next').onclick = () => step(1);
 addEventListener('keydown', e => {
   if (sheet.open || e.target.matches('input') || e.metaKey || e.ctrlKey) return;
   if (e.key === '/') { e.preventDefault(); searchPage(); return; }
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); turn(e.key === 'ArrowRight' ? 1 : -1); return; }
   const d = { ArrowDown: 1, j: 1, PageDown: 1, ArrowUp: -1, k: -1, PageUp: -1 }[e.key];
   if (d) { e.preventDefault(); step(d); }
 });
+
+// ---------- swiping between sections, and pulling down to refresh ----------
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+function slide(from, to, ms) { return still.matches ? null : feed.animate({ transform: [`translateX(${from})`, `translateX(${to})`] }, { duration: ms, easing: 'ease-out' }); }
+// Goes to the section on the right (1) or left (-1) in the row at the top. False at either end.
+function turn(d) {
+  const row = [...$('kinds').children].map(b => b.dataset.kind), to = row[row.indexOf(only) + d];
+  if (to === undefined) return false;
+  show(to);
+  slide(`${d * 100}%`, '0', 220);
+  return true;
+}
+let drag = null;
+feed.addEventListener('touchstart', e => {
+  const t = e.touches[0], edge = 20;  // the very edges belong to the phone's own back gesture
+  drag = e.touches.length > 1 || e.target.matches('input') || t.clientX < edge || t.clientX > innerWidth - edge ? null : { x: t.clientX, y: t.clientY, dx: 0, side: false, down: 0, top: feed.scrollTop <= 0 };
+}, { passive: true });
+feed.addEventListener('touchmove', e => {
+  if (!drag) return;
+  const t = e.touches[0], dx = t.clientX - drag.x, dy = t.clientY - drag.y;
+  if (drag.down || drag.top && dy > 0 && dy > Math.abs(dx)) {
+    e.preventDefault();
+    pull(drag.down = Math.max(1, dy));
+    return;
+  }
+  if (!drag.side) {
+    if (Math.hypot(dx, dy) < 10) return;
+    if (Math.abs(dx) < 1.3 * Math.abs(dy)) { drag = null; return; }  // an up or down swipe
+    drag.side = true;
+  }
+  e.preventDefault();
+  drag.dx = dx;
+  feed.style.transform = `translateX(${dx}px)`;
+}, { passive: false });
+const PULL = 130;  // how far a finger has to travel
+let refreshing = false;
+function pull(y) {
+  if (refreshing) return;
+  const far = Math.min(1.15, y / PULL), p = $('pull');
+  p.style.cssText = `opacity:${Math.min(1, far * 1.3)};transform:translateY(${far * 84}px) rotate(${far * 300}deg)${far >= 1 ? ' scale(1.12)' : ''}`;
+}
+// Fetches what was added since the app was opened, then deals a new set of cards.
+async function refresh() {
+  if (refreshing) return;
+  refreshing = true;
+  const p = $('pull');
+  p.className = 'spin'; p.style.cssText = 'opacity:1;transform:translateY(84px)';
+  const [rows] = await Promise.all([
+    Promise.race([Promise.all([get('shorts', 'short'), get('videos'), get('podcasts', 'podcast')]), new Promise(r => setTimeout(r, 4000, []))]),
+    new Promise(r => setTimeout(r, 600))]);
+  rows.forEach(load);
+  chips(); restart();
+  p.className = ''; p.style.cssText = 'transition:opacity .2s;opacity:0;transform:translateY(84px)';
+  refreshing = false;
+}
+function drop(e) {
+  if (drag?.down) {
+    const far = drag.down;
+    drag = null;
+    if (e.type === 'touchend' && far >= PULL) refresh(); else if (!refreshing) $('pull').style.cssText = 'transition:all .2s;opacity:0';
+    return;
+  }
+  if (!drag?.side) { drag = null; return; }
+  const { dx } = drag;
+  drag = null; feed.style.transform = '';
+  if (e.type === 'touchcancel' || Math.abs(dx) < 60 || !turn(dx < 0 ? 1 : -1)) slide(`${dx}px`, '0', 160);
+}
+feed.addEventListener('touchend', drop);
+feed.addEventListener('touchcancel', drop);
+// Two fingers sideways on a laptop's touchpad. One swipe sends many small moves, so wait for it to end.
+let wheelX = 0, wheelDone = false, wheelRest;
+feed.addEventListener('wheel', e => {
+  if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+  e.preventDefault();
+  clearTimeout(wheelRest); wheelRest = setTimeout(() => { wheelX = 0; wheelDone = false; }, 180);
+  wheelX += e.deltaX;
+  if (!wheelDone && Math.abs(wheelX) > 60) { wheelDone = true; turn(wheelX > 0 ? 1 : -1); }
+}, { passive: false });
 
 // ---------- start ----------
 const get = (f, kind) => fetch(`data/${f}.json`).then(r => r.ok ? r.json() : []).catch(() => [])
@@ -449,14 +541,13 @@ function chips() {
   $('tab-feed').ariaCurrent = only === 'short' ? null : 'page';
   $('tab-shorts').ariaCurrent = only === 'short' ? 'page' : null;
   $('kinds').innerHTML = [['', 'For you'], ...Object.entries(KINDS).map(([k, v]) => [k, v.name])]
-    .filter(([k]) => !k || k !== 'short' && items.some(i => i.kind === k))
+    .filter(([k]) => !k || items.some(i => i.kind === k))
     .map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${k === only}">${n}</button>`).join('');
 }
 $('kinds').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   show(b.dataset.kind);
-  $('kinds').querySelector('[aria-pressed=true]').scrollIntoView({ inline: 'center', block: 'nearest' });
 });
 
 (async () => {
