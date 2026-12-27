@@ -97,7 +97,7 @@ BODY.music = BODY.short = BODY.video;
 const watch = i => `https://www.youtube.com/${i.tall ? 'shorts/' : 'watch?v='}${encodeURIComponent(i.video)}`;
 const poster = i => PREVIEW
   ? `<a target="_blank" rel="noopener" href="${watch(i)}">${drawScene(i)}<b>${icon(PLAY)}</b><span>Watch on YouTube</span></a>`
-  : `<button type="button" data-do="video" aria-label="Play ${esc(i.title)}">${drawScene(i)}<img alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(i.video)}/hqdefault.jpg"><b>${icon(PLAY)}</b></button>`;
+  : `<button type="button" data-do="video" aria-label="${i.kind === 'short' ? 'Sound on or off, hold to pause' : `Play ${esc(i.title)}`}">${drawScene(i)}<img alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(i.video)}/hqdefault.jpg"><b>${icon(PLAY)}</b></button>`;
 
 const isVideo = i => i.kind === 'video' || i.kind === 'music' || i.kind === 'short';
 
@@ -324,7 +324,7 @@ function replace(c) {
 
 function startShort(c, tapped) {
   if (shortCard === c && ytReady) {
-    if (tapped) yt.getPlayerState() === 1 ? yt.pauseVideo() : yt.playVideo();
+    if (tapped) yt.getPlayerState() === 2 ? yt.playVideo() : setSound(!sound);  // holding it pauses, see below
     return;
   }
   if (tapped && yt && !ytReady) return window.open(watch(c.item), '_blank', 'noopener');  // YouTube's player could not load
@@ -395,6 +395,28 @@ function setSound(on) {
   if (ytReady) on ? yt.unMute() : yt.mute();
   for (const b of feed.querySelectorAll('[data-do=sound]')) { b.ariaPressed = !on; b.innerHTML = icon(on ? LOUD : QUIET); }
 }
+// Holding a Short pauses it until the finger is off. Nothing lies over YouTube's player: touches pass through it to the card.
+let hold = null;
+feed.addEventListener('pointerdown', e => {
+  const c = e.target.closest('.card')?.card;
+  if (e.button || !e.isPrimary || !c || shortCard !== c || !ytReady || !e.target.closest('.frame')) return;
+  letGo();
+  hold = { x: e.clientX, y: e.clientY, on: false, timer: setTimeout(() => { hold.on = true; yt.pauseVideo(); }, 300) };
+});
+feed.addEventListener('pointermove', e => { if (hold && !hold.on && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) letGo(); });
+function letGo() {
+  if (!hold) return;
+  clearTimeout(hold.timer);
+  if (hold.on && shortCard) yt.playVideo();
+  hold = null;
+}
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => {
+  if (hold?.on) { held = true; setTimeout(() => { held = false; }, 80); }  // the click that follows is not a tap
+  letGo();
+});
+let held = false;
+feed.addEventListener('click', e => { if (held) { held = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+feed.addEventListener('contextmenu', e => { if (e.target.closest('.short .frame')) e.preventDefault(); });
 const rest = away => { if (shortCard && ytReady) away ? yt.pauseVideo() : taste.autoplay && yt.playVideo(); };
 let lastDay = new Date().getDate();
 document.addEventListener('visibilitychange', () => {  // left open overnight

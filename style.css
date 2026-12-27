@@ -127,6 +127,8 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 
 /* Swipes and taps go through the shared player to the card under it. */
 #stage { position:absolute; z-index:1; border-radius:14px; overflow:hidden; background:#000; opacity:0; pointer-events:none; }
+.short .frame { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+.short .frame img { pointer-events:none; }
 #stage.on { opacity:1; transition:opacity .2s; }
 #gauge { position:fixed; left:0; top:0; width:200px; height:200px; z-index:-1; opacity:0; pointer-events:none; }
 #stage iframe { display:block; width:100%; height:100%; border:0; }
@@ -191,7 +193,7 @@ output { font-variant-numeric:tabular-nums; font-weight:600; }
 #picked .colors button { flex:1 0 36px; padding:0; }
 #picked .colors i { width:26px; height:26px; border-radius:50%; }
 #picked .colors [aria-pressed=true] i { outline:2px solid #FFFAF0; outline-offset:3px; }
-#page [aria-current] b::after { content:' (reading now)'; font-weight:500; }
+#page [aria-current]:not([data-part]) b::after { content:' (reading now)'; font-weight:500; }
 #signin { max-width:560px; margin:0 auto; padding:18vh 24px; background:var(--paper); color:var(--pen); min-height:100dvh; font-size:18px; line-height:1.6; }
 #signin .more { display:inline-grid; background:var(--pen); color:var(--paper); }
 #picked button, #picked a { flex:1 1 auto; min-height:44px; padding:0 12px; border-radius:12px; background:#FFFAF01f; color:inherit; font-weight:600; font-size:15px; text-decoration:none; display:grid; place-items:center; }
