@@ -113,8 +113,9 @@ output { font-variant-numeric:tabular-nums; font-weight:600; }
 #tabs button { flex:1; padding:0; max-width:226px; display:grid; place-items:center; opacity:.85; }
 #tabs svg { width:28px; height:28px; }
 #tabs [aria-current] { opacity:1; }
-#tabs [aria-current] svg { fill:currentColor; }
-#tabs [aria-current] .in { stroke:var(--near); }
+#tabs [aria-current] svg, [data-mode=dark] #tabs svg { fill:currentColor; }
+#tabs [aria-current] .in, [data-mode=dark] #tabs .in { stroke:var(--near); }
+[data-mode=dark] #tabs button:not([aria-current]) { opacity:.6; }
 #steps { position:fixed; z-index:3; right:28px; top:50%; translate:0 -50%; display:none; gap:12px; }
 #steps button { width:48px; height:48px; border-radius:50%; background:var(--orb); color:var(--near); display:grid; place-items:center; }
 #steps svg { width:24px; height:24px; }
