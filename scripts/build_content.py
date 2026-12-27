@@ -10,7 +10,8 @@ Usage: python3 -I scripts/build_content.py bsb.txt devotionals.json hymns.json K
 import difflib, json, re, sys, pathlib
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / 'data'
-devos, hymns = (json.load(open(p, encoding='utf-8')) for p in sys.argv[2:4])
+# The hymn file has its long dashes as \x97, which shows as a box on screen.
+devos, hymns = (json.loads(open(p, encoding='utf-8').read().replace('\x97', '—').replace('\\u0097', '—')) for p in sys.argv[2:4])
 
 BIBLE = {}
 for line in open(sys.argv[1], encoding='utf-8-sig'):

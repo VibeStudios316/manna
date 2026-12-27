@@ -537,6 +537,16 @@ function aboutPage() {
     <h3>Where the words come from</h3>
     <p>Bible verses in the feed are from the Berean Standard Bible. Every prayer, quote and devotional names its author or source.</p>`);
 }
+const RESOURCES = [
+  ['Blue Letter Bible', 'Greek and Hebrew, commentaries, cross references', 'https://www.blueletterbible.org/'],
+  ['The Bible App', 'Bible versions, reading plans', 'https://www.bible.com/'],
+  ['BibleProject', 'Videos on the books and themes of the Bible', 'https://bibleproject.com/'],
+  ['Desiring God', 'Sermons, articles and books, John Piper', 'https://www.desiringgod.org/'],
+  ['Ligonier Ministries', 'Teaching and articles, R.C. Sproul', 'https://www.ligonier.org/'],
+];
+function resourcesPage() {
+  open(`<h1>Resources</h1><ul>${RESOURCES.map(([name, by, url]) => `<li><a target="_blank" rel="noopener" href="${url}"><b>${name}</b><small>${by}</small></a></li>`).join('')}</ul>`);
+}
 function savedPage() {
   const list = taste.saved.map(id => all.get(id)).filter(Boolean);
   open(`<h1>Saved</h1>${list.length ? `<ul>${list.map(i => `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(clip(i.title || i.quote || i.text || i.part || i.verses[0], 90))}<small>${esc(i.ref || i.source)}</small></button></li>`).join('')}</ul>` : '<p>Tap the bookmark on anything in the feed and it will be kept here.</p>'}`);
@@ -613,6 +623,9 @@ const bibleApp = (book, n, verses = '') => `https://www.bible.com/bible/${reader
 const code = (book, n) => `${CODES[search.books.indexOf(book)]}.${n}`;  // JHN.3
 const BSB = { id: 3034, abbr: 'BSB', title: 'Berean Standard Bible', copyright: 'Public domain' };
 const KJV = { id: 1, abbr: 'KJV', title: 'King James Version', copyright: 'Public domain', file: 'data/kjv.txt' };
+// Blue Letter Bible has its own codes for some books. It does not carry the Berean Standard Bible, so links open the King James Version.
+const BLB = { RUT: 'rth', EZK: 'eze', JOL: 'joe', NAM: 'nah', MRK: 'mar', PHP: 'phl', '1JN': '1jo', '2JN': '2jo', '3JN': '3jo', JUD: 'jde' };
+const blueLetter = (book, n, verse = 1) => { const c = CODES[search.books.indexOf(book)]; return `https://www.blueletterbible.org/kjv/${BLB[c] || c.toLowerCase()}/${n}/${verse}/`; };
 // Well-known versions that Manna may not show itself unless the publisher allows it. They open at the same place in the Bible App.
 const ELSEWHERE = [[111, 'NIV', 'New International Version'], [59, 'ESV', 'English Standard Version'], [116, 'NLT', 'New Living Translation'], [114, 'NKJV', 'New King James Version'], [1713, 'CSB', 'Christian Standard Bible'], [2692, 'NASB2020', 'New American Standard Bible'], [1588, 'AMP', 'Amplified Bible']];
 const files = {};  // versions that come with the app: { 'data/kjv.txt': Map of chapter -> verses }
@@ -677,7 +690,7 @@ async function drawChapter(from = 0, to = 0) {
   $('bar').querySelector('[data-turn="1"]').disabled = !next;
   const head = `${from && lastSearch ? '<p><button type="button" class="more" id="results-back">Back to search</button></p>' : ''}<h1 dir="auto">${esc(inBook(book))} ${n}</h1>
     <p class="how"><button type="button" id="version" aria-label="Bible version: ${esc(version.title)}. Change">Version: ${esc(version.abbr)}</button>${yv.key ? `<button type="button" id="account">${yv.user ? 'YouVersion account' : 'Sign in with YouVersion'}</button>` : ''}</p>`;
-  const end = `<div class="end">${next ? `<button type="button" class="more" data-turn="1">${esc(niceBook(next[0]))} ${next[1]}</button>` : ''}<a class="more" target="_blank" rel="noopener" href="${esc(bibleApp(book, n))}">Open in the Bible App</a></div><small>${esc(version.title)}. ${esc(version.copyright)}</small>`;
+  const end = `<div class="end">${next ? `<button type="button" class="more" data-turn="1">${esc(niceBook(next[0]))} ${next[1]}</button>` : ''}<a class="more" target="_blank" rel="noopener" href="${esc(bibleApp(book, n))}">Open in the Bible App</a><a class="more" target="_blank" rel="noopener" href="${esc(blueLetter(book, n))}">Study in Blue Letter Bible</a></div><small>${esc(version.title)}. ${esc(version.copyright)}</small>`;
   rows = version.id === BSB.id ? search.chapter(book, n) : [];
   pick(); keepReader();
   if (version.id !== BSB.id) {
@@ -813,7 +826,7 @@ function pick(n) {
   if (box.hidden) return;
   const { ref, list, first } = passagePicked(), now = list.map(v => marks.color(reader.version.id, `${code(reader.book, reader.chapter)}.${v}`));
   box.innerHTML = `<p>${esc(ref.replace(reader.book, inBook(reader.book)))}</p><div class="colors">${Object.entries(COLORS).map(([c, name]) => `<button type="button" data-verses="mark" data-color="${c}" aria-label="Highlight in ${name.toLowerCase()}" aria-pressed="${now.every(x => x === c)}"><i style="background:#${c}"></i></button>`).join('')}${now.some(Boolean) ? '<button type="button" data-verses="mark" data-color="">Clear</button>' : ''}</div>
-    <div><button type="button" data-verses="save">${taste.saved.includes(savedId(ref)) ? 'Unsave' : 'Save'}</button><button type="button" data-verses="share">Share</button><a target="_blank" rel="noopener" href="${esc(bibleApp(reader.book, reader.chapter, first[0] === first[1] ? `${first[0]}` : `${first[0]}-${first[1]}`))}">Bible App</a></div>`;
+    <div><button type="button" data-verses="save">${taste.saved.includes(savedId(ref)) ? 'Unsave' : 'Save'}</button><button type="button" data-verses="share">Share</button><a target="_blank" rel="noopener" href="${esc(bibleApp(reader.book, reader.chapter, first[0] === first[1] ? `${first[0]}` : `${first[0]}-${first[1]}`))}">Bible App</a><a target="_blank" rel="noopener" href="${esc(blueLetter(reader.book, reader.chapter, first[0]))}" aria-label="Study this verse in Blue Letter Bible">Study this verse</a></div>`;
 }
 const savedId = ref => `b-${reader.version.id === BSB.id ? '' : reader.version.abbr + '-'}${ref}`;
 $('picked').addEventListener('click', e => {
@@ -952,7 +965,7 @@ function chips() {
   $('kinds').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${k === only}">${n}</button>`).join('');
   $('menu').innerHTML = row.filter(([k]) => k !== 'gospel').map(([k, n]) => `<button type="button" data-kind="${k}"${k === only ? ' aria-current="true"' : ''}>${n}</button>`).join('')
     + `<button type="button" id="mode" role="switch" aria-checked="${document.documentElement.dataset.mode === 'dark'}">Dark mode<i></i></button>`
-    + '<button type="button" id="about">About</button><button type="button" data-kind="gospel">The Gospel</button><a href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support us</a>';
+    + '<button type="button" id="about">About</button><button type="button" data-kind="gospel">The Gospel</button><button type="button" id="resources">Resources</button><a href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support us</a>';
 }
 for (const id of ['kinds', 'menu']) $(id).addEventListener('click', e => {
   if (e.target.closest('a')) menu(false);
@@ -960,7 +973,7 @@ for (const id of ['kinds', 'menu']) $(id).addEventListener('click', e => {
   if (!b) return;
   if (b.id === 'mode') { const dark = b.ariaChecked !== 'true'; b.ariaChecked = dark; return setMode(dark); }
   menu(false);
-  if (b.id === 'about') aboutPage(); else show(b.dataset.kind);
+  if (b.id === 'about') aboutPage(); else if (b.id === 'resources') resourcesPage(); else show(b.dataset.kind);
 });
 // The list of every category, under the name of the app.
 function menu(open) {
