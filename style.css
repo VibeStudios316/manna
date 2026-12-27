@@ -77,15 +77,11 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 
 /* Keeps a card that is sliding in from widening the page. */
 #window { position:fixed; inset:0; overflow:hidden; }
-/* Under the sections of Music: the switch for songs without ads, then the genres. */
+/* Under the sections of Music: the switch for songs without ads. The genres open from the label on a card. */
 [data-genres] { --more:48px; }
-#genres { position:absolute; top:var(--bar); left:0; right:0; height:48px; padding-left:max(12px, calc(50vw - 328px)); display:flex; align-items:center; gap:8px; }
+#genres { position:absolute; top:var(--bar); left:0; right:0; height:44px; display:flex; justify-content:center; align-items:center; }
 #genres[hidden] { display:none; }
-#genres div { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding-right:16px; }
 #genres button { flex:none; height:44px; padding:0; font-size:15px; font-weight:600; }
-#genres div button { display:flex; align-items:center; position:relative; z-index:0; padding:0 13px; }
-#genres div button::before { content:""; position:absolute; z-index:-1; inset:5px 0; border-radius:17px; background:currentColor; opacity:.13; }
-#genres div [aria-pressed=true]::before { opacity:.32; }
 #adfree { display:flex; align-items:center; gap:7px; }
 #adfree i { width:40px; height:24px; padding:3px; border-radius:12px; background:#0005; }
 #adfree i::before { content:""; display:block; width:18px; height:18px; border-radius:50%; background:#fff; transition:translate .15s; }
@@ -96,7 +92,7 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 #pull.spin svg { animation:spin .7s linear infinite; }
 @keyframes spin { to { rotate:360deg; } }
 #feed { position:relative; touch-action:pan-y; height:100%; overflow-y:scroll; scroll-snap-type:y mandatory; overscroll-behavior:contain; scrollbar-width:none; outline:0; }
-#feed::-webkit-scrollbar, #kinds::-webkit-scrollbar, #genres div::-webkit-scrollbar { display:none; }
+#feed::-webkit-scrollbar, #kinds::-webkit-scrollbar { display:none; }
 #loading { padding:40vh 24px 0; text-align:center; }
 .card { position:relative; height:100%; scroll-snap-align:start; scroll-snap-stop:always; overflow:hidden; color:var(--ink); background:linear-gradient(var(--sky) 45%, var(--low)); display:flex; justify-content:center; }
 .scene { position:absolute; inset:auto 0 40px; width:100%; height:36%; stroke:none; overflow:visible; }
@@ -113,7 +109,7 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 .kind button { position:relative; display:flex; align-items:center; gap:2px; padding:0; font-size:inherit; }
 .kind button::after { content:""; position:absolute; inset:-13px -10px; }  /* room for a finger */
 .kind svg { width:16px; height:16px; }
-.behind .scene > circle:nth-of-type(-n+2) { opacity:.13; }
+.behind .scene .sun { opacity:.13; }
 .big { line-height:1.22; }
 .xl { font-size:calc(clamp(32px, 5.4vh + 1vw, 52px)*var(--fit,1)); }
 .l { font-size:calc(clamp(25px, 3.6vh + .6vw, 40px)*var(--fit,1)); }
@@ -139,7 +135,7 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 .acts [aria-pressed=true] { background:var(--near); color:var(--orb); }
 .acts [aria-pressed=true] svg { fill:currentColor; }
 
-.card.video, .card.music, .card.short { background:var(--near); color:#fff; }
+.card.video, .card.music, .card.short { background:var(--room); color:#fff; }
 .card.video .body, .card.music .body, .card.short .body { padding-bottom:calc(var(--dock) + 16px); padding-top:calc(var(--bar) + var(--more) + 4px); }
 .frame { position:relative; align-self:stretch; aspect-ratio:16/9; border-radius:14px; overflow:hidden; background:#000; }
 .frame:not(.tall) { margin-right:-56px; }

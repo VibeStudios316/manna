@@ -80,7 +80,7 @@ const BODY = {
   podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${i.year ? `Recorded in ${i.year}` : i.kind === 'music' ? 'No ads' : played.left(i.id) || mins(i.seconds)}</span></p>${infoButton}${PREVIEW
     ? `<a class="more" target="_blank" rel="noopener" href="${esc(i.audio)}">Listen</a>`
     : `<div class="player"><button type="button" data-do="play" aria-label="Play">${icon(PLAY)}</button><input type="range" min="0" max="1000" value="${Math.round(1000 * played.part(i.id))}" aria-label="Position"><output>${played.at(i.id) ? clock(played.at(i.id)) : mins(i.seconds)}</output></div>`}`,
-  video: i => `<div class="frame ${i.tall ? 'tall' : ''}">${poster(i)}</div><h2 class="small">${esc(i.title)}</h2><div class="from"><p class="by">${esc(i.source)}</p>${infoButton}</div>`,
+  video: (i, b) => `<div class="frame ${i.tall ? 'tall' : ''}">${poster(i, b)}</div><h2 class="small">${esc(i.title)}</h2><div class="from"><p class="by">${esc(i.source)}</p>${infoButton}</div>`,
 };
 // In the Devotionals section every card also leads to the list of authors.
 const choices = button => only === 'devotional' ? `<div class="from">${button}<button type="button" class="info" data-do="books">Choose authors</button></div>` : button;
@@ -98,11 +98,11 @@ const linkList = i => `<ul class="links">${i.links.map(l => `<li><a target="_bla
 BODY.radio = i => `<h2>${esc(i.title)}</h2><p class="by">${i.title.startsWith(i.source) ? '' : esc(i.source)}<span>${esc(i.about)}</span></p>${infoButton}${PREVIEW
   ? `<a class="more" target="_blank" rel="noopener" href="${esc(i.link)}">Listen</a>`
   : `<div class="player onair"><button type="button" data-do="play" aria-label="Play">${icon(PLAY)}</button><output>Live radio</output></div>`}`;
-BODY.music = i => i.links ? `<h2>${esc(i.title)}</h2><p class="by"><span>${esc(i.source)}</span></p>${linkList(i)}` : i.live ? BODY.radio(i) : i.audio ? BODY.podcast(i) : BODY.video(i);
+BODY.music = (i, b) => i.links ? `<h2>${esc(i.title)}</h2><p class="by"><span>${esc(i.source)}</span></p>${linkList(i)}` : i.live ? BODY.radio(i) : i.audio ? BODY.podcast(i) : BODY.video(i, b);
 const watch = i => `https://www.youtube.com/${i.tall ? 'shorts/' : 'watch?v='}${encodeURIComponent(i.video)}`;
-const poster = i => PREVIEW
-  ? `<a target="_blank" rel="noopener" href="${watch(i)}">${drawScene(i)}<b>${icon(PLAY)}</b><span>Watch on YouTube</span></a>`
-  : `<button type="button" data-do="video" aria-label="${i.kind === 'short' ? 'Turn the sound on, then pause or play' : `Play ${esc(i.title)}`}">${drawScene(i)}<img alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(i.video)}/hqdefault.jpg"><b>${icon(PLAY)}</b></button>`;
+const poster = (i, b) => PREVIEW
+  ? `<a target="_blank" rel="noopener" href="${watch(i)}">${drawScene(b)}<b>${icon(PLAY)}</b><span>Watch on YouTube</span></a>`
+  : `<button type="button" data-do="video" aria-label="${i.kind === 'short' ? 'Turn the sound on, then pause or play' : `Play ${esc(i.title)}`}">${drawScene(b)}<img alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(i.video)}/hqdefault.jpg"><b>${icon(PLAY)}</b></button>`;
 
 const isVideo = i => i.kind === 'video' || i.kind === 'music' && !i.audio && !i.links || i.kind === 'short';
 
@@ -112,13 +112,13 @@ const capital = s => s[0].toUpperCase() + s.slice(1);
 let theme = '';
 function tag(i) {
   if (i.part || i.day) return `<span>${esc(i.part || 'Proverbs for the day')}</span>`;
-  const music = i.genre && (theme || !taste.why(i)), name = music ? GENRES[i.genre[0]] : !theme && taste.why(i) || capital(i.theme);
+  const music = !!i.genre?.length, name = music ? GENRES[i.genre.find(g => tunes.has(g)) || i.genre[0]] : !theme && taste.why(i) || capital(i.theme);
   return `<button type="button" data-do="${music ? 'genres' : 'themes'}" aria-haspopup="dialog" aria-label="${esc(name)}. ${music ? 'All kinds of music' : 'All categories'}">${esc(name)}${icon('<path d="m6 9.500 6 6 6-6"/>')}</button>`;
 }
 function fill(card) {
   const i = card.item, v = taste.votes[i.id]?.v || 0;
-  card.el.innerHTML = `${isVideo(i) ? '' : drawScene(i)}
-    <div class="body"><p class="kind">${KINDS[i.kind].one}${tag(i)}</p>${BODY[i.kind](i)}</div>
+  card.el.innerHTML = `${isVideo(i) ? '' : drawScene(card.bg)}
+    <div class="body"><p class="kind">${KINDS[i.kind].one}${tag(i)}</p>${BODY[i.kind](i, card.bg)}</div>
     <div class="acts">
       ${i.kind === 'short' && !PREVIEW ? `<button type="button" data-do="pause"></button><button type="button" data-do="sound" aria-pressed="${!sound}" aria-label="Mute">${icon(sound ? LOUD : QUIET)}</button>` : ''}
       <button type="button" data-do="up" aria-pressed="${v === 1}" aria-label="More like this">${icon(THUMB)}</button>
@@ -143,7 +143,7 @@ function fit(el) {
   if (spills()) el.classList.add('long');
   for (let f = 1; f > .7 && spills(); f -= .05) el.style.setProperty('--fit', f);
   // Light words on a light moon cannot be read, so a moon behind the text is dimmed.
-  const card = el.card && sceneFor(el.card.item), moon = el.querySelector('svg circle')?.getBoundingClientRect();
+  const card = el.card && sceneFor(el.card.bg), moon = el.querySelector('.scene .sun')?.getBoundingClientRect();
   if (!moon || card.ink < '#888888') return;
   const over = [...body.children].some(b => { const t = b.getBoundingClientRect(); return t.bottom > moon.top && t.top < moon.bottom && t.right > moon.left && t.left < moon.right; });
   el.classList.toggle('behind', over);
@@ -156,14 +156,16 @@ function empty(card) {
   card.el.textContent = ''; card.full = false;
 }
 
-function dress({ el, item }) {
-  const c = sceneFor(item);
+function dress({ el, item, bg }) {
+  const c = sceneFor(bg);
   el.className = 'card ' + (item.kind === 'music' && !isVideo(item) ? 'song' : item.kind) + (look === 'plain' ? ' plain' : '') + (el.classList.contains('upright') && item.tall ? ' upright' : '');
-  el.style.cssText = `--sky:${c.sky};--low:${c.low};--ink:${c.ink};--near:${c.near};--orb:${c.orb}`;
+  el.style.cssText = `--sky:${c.sky};--low:${c.low};--ink:${c.ink};--near:${c.near};--orb:${c.orb};--room:${c.room}`;
   el.setAttribute('aria-label', KINDS[item.kind].one);
 }
+let viewed = null, lastBgs = [];  // the backdrop in view, and those of the last few cards, so that the next one looks different
 function add(item) {
-  const el = document.createElement('article'), card = { el, item, full: false };
+  const el = document.createElement('article'), card = { el, item, full: false, bg: backdrop(lastBgs) };
+  lastBgs = [...lastBgs, card.bg].slice(-6);
   el.card = card;
   dress(card);
   cards.push(card);
@@ -172,9 +174,9 @@ function add(item) {
 }
 // Music has genres, live radio stations (see data/radio.json), and a switch for the recordings that play in the app itself, without YouTube and its ads.
 const GENRES = { radio: 'Radio', worship: 'Modern worship', contemporary: 'Contemporary', hymns: 'Hymns', prayer: 'Prayer and meditation', gospel: 'Gospel', southern: 'Southern gospel', folk: 'Folk', rock: 'Rock', hiphop: 'Hip hop', choir: 'Choir and classical', instrumental: 'Instrumental', kids: 'Kids' };
-let genre = '';
-// The radio stations have a place of their own and come to an end: they are only in Radio.
-const sings = i => !i.genre.includes('radio') && (only === 'music' ? !genre || i.genre.includes(genre) : !i.genre.includes('kids') && (taste.adfree || !i.audio)) && (!taste.adfree || !!i.audio);
+let tunes = new Set();  // the genres picked on genresPage, none for all music
+// Radio stations come only to someone who picked Radio.
+const sings = i => (only === 'music' && tunes.size ? i.genre.some(g => tunes.has(g)) && !i.links : !i.genre.includes('radio') && (only === 'music' || !i.genre.includes('kids') && (taste.adfree || !i.audio))) && (!taste.adfree || !!i.audio);
 function genresThere() {
   const there = new Set(items.filter(i => i.kind === 'music' && (!taste.adfree || !isVideo(i))).flatMap(i => i.genre));
   return Object.entries(GENRES).filter(([k]) => there.has(k));
@@ -184,22 +186,15 @@ function genres() {
   nav.hidden = only !== 'music';
   document.body.toggleAttribute('data-genres', !nav.hidden);
   if (nav.hidden) return;
-  if (!genresThere().some(([k]) => k === genre)) genre = '';
+  const there = genresThere().map(([k]) => k);
+  tunes = new Set([...tunes].filter(k => there.includes(k)));
   $('adfree').ariaChecked = taste.adfree;
-  nav.lastElementChild.innerHTML = [['', 'All'], ...genresThere()].map(([k, n]) => `<button type="button" data-genre="${k}" aria-pressed="${k === genre}">${n}</button>`).join('');
 }
-$('genres').addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  const row = $('genres').lastElementChild, at = row.scrollLeft;
-  if (b.id === 'adfree') {
-    taste.adfree = !taste.adfree; taste.keep();
-    toast(taste.adfree ? `Ad-free is on. There is less to choose from: ${items.filter(i => i.kind === 'music' && i.audio && !i.live).length} recordings, mostly hymns and songs by lesser known singers.` : 'All music is back. YouTube may show ads.', null, 6000);
-  } else if (b.dataset.genre === genre && now < 1) return;
-  else genre = b.dataset.genre;
+$('adfree').onclick = () => {
+  taste.adfree = !taste.adfree; taste.keep();
+  toast(taste.adfree ? `Ad-free is on. There is less to choose from: ${items.filter(i => i.kind === 'music' && i.audio && !i.live).length} recordings, mostly hymns and songs by lesser known singers.` : 'All music is back. YouTube may show ads.', null, 6000);
   genres(); restart();
-  row.scrollLeft = b.id === 'adfree' ? 0 : at;
-});
+};
 // The first cards of someone new show what there is: something to read at once, then the most popular Shorts in between.
 const MIX = ['verse', 'short', 'author', 'short', 'prayer', 'video', 'short', 'verse', 'podcast'], fresh = !Object.keys(taste.seen).length;
 function more(n = 8) {
@@ -207,7 +202,7 @@ function more(n = 8) {
     for (const i of readings().slice(cards.length)) { taste.took(i); add(i); }
     return;
   }
-  if (only === 'music' && genre === 'radio') {
+  if (only === 'music' && tunes.size === 1 && tunes.has('radio')) {
     for (const i of items.filter(i => i.genre?.includes('radio')).slice(cards.length)) { taste.took(i); add(i); }
     return;
   }
@@ -216,7 +211,9 @@ function more(n = 8) {
   for (let k = 0; k < n; k++) {
     // YouTube decides about ads and does not tell. So the app never opens on a video, but on something to read.
     const list = !only && !cards.length ? others.filter(i => ['verse', 'author', 'prayer'].includes(i.kind)) : !only || only === 'short' ? [...others, ...taste.shortlist(shorts, known)] : others, kind = !only && !theme && fresh && MIX[cards.length];
-    const asked = kind ? list.filter(i => i.kind === kind && taste.topic(i)) : [], i = taste.pick(asked.length ? asked : list, only || kind);
+    // Several kinds of music take turns, so that a small one, such as Radio, is not lost among the large ones.
+    const tune = only === 'music' && tunes.size > 1 && [...tunes][cards.length % tunes.size];
+    const asked = tune ? list.filter(i => i.genre?.includes(tune) && !cards.slice(-tunes.size * 3).some(c => c.item === i)) : kind ? list.filter(i => i.kind === kind && taste.topic(i)) : [], i = taste.pick(asked.length ? asked : list, only || kind);
     if (i) add(i);
   }
   measure();
@@ -224,6 +221,7 @@ function more(n = 8) {
 // After a vote, drop the cards that have not been reached yet and pick them again.
 function rethink() {
   const keep = now + 1;
+  lastBgs = cards.slice(0, keep).slice(-6).map(c => c.bg);
   for (const c of cards.splice(keep)) { near.unobserve(c.el); here.unobserve(c.el); c.el.remove(); }
   const last = cards.at(-1);
   if (last) taste.lastKind = last.item.kind;
@@ -234,6 +232,7 @@ function restart(first) {
   stopAudio(); stopShort();
   for (const c of cards) { near.unobserve(c.el); here.unobserve(c.el); clearTimeout(c.timer); clearTimeout(c.liked); c.el.remove(); }
   for (const p of [live, spare]) p?.box.classList.remove('on');
+  lastBgs = viewed ? [viewed] : [];  // a swipe to another section changes the colours too
   cards = []; now = -1; feed.scrollTop = 0;
   if (first) { taste.took(first); add(first); }
   more();
@@ -248,9 +247,10 @@ const near = new IntersectionObserver(es => es.forEach(e => {
 
 // Gives the bars at the top and bottom the colours of the card in view.
 function tint(c) {
-  const s = sceneFor(c.item), dark = isVideo(c.item);
-  document.body.style.cssText = `--ink:${dark ? '#fff' : s.ink};--sky:${dark ? s.near : s.sky};--near:${s.near};--orb:${s.orb}`;
-  document.querySelector('meta[name=theme-color]').content = dark ? s.near : s.sky;
+  viewed = c.bg;
+  const s = sceneFor(c.bg), dark = isVideo(c.item);
+  document.body.style.cssText = `--ink:${dark ? '#fff' : s.ink};--sky:${dark ? s.room : s.sky};--near:${s.near};--orb:${s.orb}`;
+  document.querySelector('meta[name=theme-color]').content = dark ? s.room : s.sky;
 }
 function setMode(dark) {
   if (dark) document.documentElement.dataset.mode = 'dark'; else delete document.documentElement.dataset.mode;
@@ -263,10 +263,12 @@ function setLook(name) {
   repaint();
 }
 function repaint() {
+  lastBgs = [];
   for (const c of cards) {  // new colours, without stopping what is playing
+    c.bg = backdrop(lastBgs); lastBgs = [...lastBgs, c.bg].slice(-6);
     dress(c);
     const scene = c.el.querySelector('.scene');
-    if (scene) scene.outerHTML = drawScene(c.item);
+    if (scene) scene.outerHTML = drawScene(c.bg);
     if (c.full && !isVideo(c.item)) fit(c.el);
   }
   if (cards[now]) tint(cards[now]);
@@ -743,7 +745,7 @@ feed.addEventListener('click', e => {
     case 'read': readAll(i); break;
     case 'info': infoPage(i); break;
     case 'themes': themesPage(i.theme); break;
-    case 'genres': genresPage(i.genre[0]); break;
+    case 'genres': genresPage(); break;
     case 'books': booksPage(); break;
     case 'book': openBible(b.dataset.book, 1); break;
     case 'chapter': { const [, book, n, from, to] = /^(.+?) (\d+)(?::(\d+)(?:[-,] ?(\d+)\b(?!:))?)?/.exec(i.ref); openBible(book.replace('Psalms', 'Psalm'), +n, +(from || 0), +(to || from || 0)); break; }
@@ -760,6 +762,7 @@ function goTo(item) {
   if (sheet.open) sheet.close();
   closeBible();
   if (only && only !== item.kind || theme && theme !== item.theme) { only = only && item.kind === 'short' ? 'short' : ''; theme = ''; chips(); restart(); }
+  lastBgs = cards.slice(0, now + 1).slice(-6).map(c => c.bg);
   for (const c of cards.splice(now + 1)) { near.unobserve(c.el); here.unobserve(c.el); c.el.remove(); }
   taste.took(item); add(item); more();
   const c = cards[now + 1];
@@ -770,14 +773,32 @@ function goTo(item) {
 // The categories, or the kinds of music, with the one that was tapped marked.
 const pickList = (key, rows, here) => `<div class="topics">${rows.map(([k, n]) => `<button type="button" data-${key}="${k}"${k === here ? ' aria-current="true"' : ''}>${n}</button>`).join('')}</div>`;
 function themesPage(here) { open(`<h1>Categories</h1>${pickList('theme', [['', 'Everything'], ...THEMES.map(t => [t, capital(t)])], here)}`); }
-function genresPage(here) { open(`<h1>Music</h1>${pickList('genre', [['', 'All music'], ...genresThere()], here)}`); }
+// Any number of kinds of music. They count when the page closes, however it is closed.
+function genresPage() {
+  const button = (k, n, on) => `<button type="button" data-genre="${k}" aria-pressed="${on}">${n}</button>`;
+  open(`<h1>Music</h1><p>Pick as many as you like.</p><div class="topics" role="group" aria-label="Kinds of music">${button('', 'All music', !tunes.size)}${genresThere().map(([k, n]) => button(k, n, tunes.has(k))).join('')}</div><button type="button" class="more" id="genres-go">Show music</button>`);
+  const before = [...tunes].join(), go = $('genres-go');
+  let picked = new Set(tunes);
+  go.previousElementSibling.onclick = e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (!b.dataset.genre) picked.clear(); else if (!picked.delete(b.dataset.genre)) picked.add(b.dataset.genre);
+    for (const x of b.parentElement.children) x.ariaPressed = x.dataset.genre ? picked.has(x.dataset.genre) : !picked.size;
+  };
+  go.onclick = () => { go.dataset.on = 'yes'; sheet.close(); };
+  sheet.addEventListener('close', () => {
+    const changed = [...picked].join() !== before;
+    if (!changed && (!go.dataset.on || only === 'music')) return;
+    tunes = picked; now = -1;  // deals a new set of cards
+    show('music');
+  }, { once: true });
+}
 $('page').addEventListener('click', e => {
-  const { theme: t, genre: g } = e.target.closest('.topics button')?.dataset || {};
-  if (t === undefined && g === undefined) return;
+  const t = e.target.closest('.topics button')?.dataset.theme;
+  if (t === undefined) return;
   sheet.close();
   now = -1;  // deal a new set of cards, also for the category that is open already
-  if (g !== undefined) genre = g;
-  show(g === undefined ? '' : 'music', t);
+  show('', t);
 });
 
 // ---------- search ----------
@@ -1001,8 +1022,8 @@ function profilePage() {
   }).join('');
   open(`<h1>Profile</h1><section class="streak"><p><b>${current}</b> ${current === 1 ? 'day' : 'days'} in a row</p><ul>${week}</ul><p>Longest streak: ${days(longest)}<br>Days with Manna: ${total}</p></section>
     <h2 id="theme">Theme</h2><div class="looks" role="radiogroup" aria-labelledby="theme">${Object.entries(LOOKS).map(([k, l]) => {
-      const item = { id: 'look', theme: 'hope' }, c = sceneFor(item, k);
-      return `<label><input type="radio" name="look" value="${k}" ${k === look ? 'checked' : ''}><i style="background:linear-gradient(${c.sky} 45%,${c.low})">${drawScene(item, k)}</i>${l.name}</label>`;
+      const b = { place: Array.isArray(l.places) ? l.places[0] : 'dawn', hue: 0, seed: 11 }, c = sceneFor(b, k);
+      return `<label><input type="radio" name="look" value="${k}" ${k === look ? 'checked' : ''}><i style="background:linear-gradient(${c.sky} 45%,${c.low})">${drawScene(b, k)}</i>${l.name}</label>`;
     }).join('')}</div>
     <h2>My likes</h2>${any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}` : '<p>Nothing yet. Give a few cards a thumbs up or down and your likes will show here.</p>'}
     ${taste.blocked.length ? `<h3>Hidden channels</h3><p>A thumbs down on a Short hides its YouTube channel.</p><ul class="blocked">${taste.blocked.map(s => `<li><span>${esc(s)}</span><button type="button" data-unblock="${esc(s)}" aria-label="Show ${esc(s)} again">Show again</button></li>`).join('')}</ul>` : ''}
