@@ -19,7 +19,9 @@ CHANNELS = {'Desiring God', 'The Gospel Coalition', 'Gospel in Life', 'Grace to 
             'CSLewisDoodle', 'CityAlight', 'Shane & Shane', 'The Worship Initiative', 'Keith & Kristyn Getty', 'KeithandKristyn Getty', 'Getty Music', 'Shane and Shane', 'Sovereign Grace Music',
             'C. S. Lewis Institute', 'SovereignGraceMusic', 'Founders Ministries', 'Voddie Baucham Ministries',
             'Gavin Ortlund', 'Sean McDowell', 'THE BEAT by Allen Parr', 'Daily Disciple', 'Spoken Gospel', 'Got Questions Ministries', 'Union Theology', 'Stand to Reason',
-            'Every Woman a Theologian', 'The Village Church - Flower Mound'}
+            'Every Woman a Theologian', 'The Village Church - Flower Mound',
+            'Chip Ingram', 'HarperChristian Resources', 'Focus on the Family', 'wheatoncollege', 'NavPress', 'LaityLodge', 'Fuller Seminary',
+            'Regent College (Vancouver, BC)', 'Vision Video', 'OMF International'}
 # Channels for scripts/music.txt only. NAMES gives the artist where the channel is called something else.
 MUSIC = {'Alan Jackson - Topic', 'Alison Krauss - Topic', 'Andrae Crouch - Topic', 'Andrew Peterson - Topic', 'Audio Adrenaline - Topic', 'Big Daddy Weave',
          'Billy Blue Records', 'Brooklyn Tabernacle Choir - Topic', 'Caroline Cobb', 'Casting Crowns', 'Celtic Worship', 'David Im', 'Ellie Holcomb',
@@ -30,7 +32,8 @@ MUSIC = {'Alan Jackson - Topic', 'Alison Krauss - Topic', 'Andrae Crouch - Topic
          'Shane & Shane - Topic', 'Skillet', 'Slugs & Bugs', 'St. Olaf College', 'Switchfoot', 'Taryn Harbridge', 'Tenebrae Choir',
          'The Choir of Trinity College Cambridge', 'The Clark Sisters - Topic', 'The Collingsworth Family', 'The Corner Room', 'The Worship Initiative - Topic',
          'Thousand Foot Krutch', 'for KING + COUNTRY'}
-NAMES = {'mercymeVEVO': 'MercyMe', 'JeremyCampVEVO': 'Jeremy Camp', 'MatthewWestVEVO': 'Matthew West', 'SCChapmanVEVO': 'Steven Curtis Chapman',
+NAMES = {'wheatoncollege': 'Wheaton College', 'LaityLodge': 'Laity Lodge', 'Regent College (Vancouver, BC)': 'Regent College',
+         'mercymeVEVO': 'MercyMe', 'JeremyCampVEVO': 'Jeremy Camp', 'MatthewWestVEVO': 'Matthew West', 'SCChapmanVEVO': 'Steven Curtis Chapman',
          'GaitherVEVO': 'Gaither Music', 'zachwilliamsVEVO': 'Zach Williams', 'MattRedmanVEVO': 'Matt Redman', 'ChrisTomlinVEVO': 'Chris Tomlin',
          'PhilWickhamVEVO': 'Phil Wickham', 'PassionVEVO': 'Passion', 'AndrewPetersonVEVO': 'Andrew Peterson', 'ChrisRiceVEVO': 'Chris Rice',
          'KingsKVEVO': 'Kings Kaleidoscope', 'TheSelahVideos': 'Selah', 'CeCeWinansVEVO': 'CeCe Winans', 'EdwinHawkinsVEVO': 'The Edwin Hawkins Singers',
@@ -40,7 +43,8 @@ NAMES = {'mercymeVEVO': 'MercyMe', 'JeremyCampVEVO': 'Jeremy Camp', 'MatthewWest
 SHOWS = [('Ask Pastor John', 'https://feed.desiringgod.org/ask-pastor-john.rss', 'wisdom'),
          ('Renewing Your Mind', 'https://renewingyourmind.ligonier.org/rss', 'faith'),  # the old feed, feeds.ligonier.org, stopped in 2024 and names this one
          ('Things Unseen with Sinclair Ferguson', 'https://thingsunseen.libsyn.com/rss', 'comfort'),
-         ('Truth For Life with Alistair Begg', 'https://feeds.feedburner.com/TruthForLife', 'gospel')]
+         ('Truth For Life with Alistair Begg', 'https://feeds.feedburner.com/TruthForLife', 'gospel'),
+         ('Living on the Edge with Chip Ingram', 'https://media.rss.com/livingontheedge-daily/feed.xml', 'strength')]
 PER_SHOW = 20
 # Channel address on YouTube -> name shown in the app, and the topic used when a title does not suggest one.
 SHORTS = {'desiringGod': ('Desiring God', 'faith'), 'ligonier': ('Ligonier Ministries', 'faith'), 'gospelinlife': ('Gospel in Life', 'gospel'),
@@ -52,10 +56,11 @@ SHORTS = {'desiringGod': ('Desiring God', 'faith'), 'ligonier': ('Ligonier Minis
           'TruthUnites': ('Gavin Ortlund', 'faith'), 'SeanMcDowell': ('Sean McDowell', 'faith'), 'thebeatagp': ('Allen Parr', 'wisdom'),
           'dailydisciple': ('Daily Disciple', 'faith'), 'spokengospel': ('Spoken Gospel', 'gospel'), 'gotquestions': ('Got Questions', 'wisdom'),
           'uniontheology': ('Union Theology', 'grace'), 'STRvideos': ('Stand to Reason', 'faith'),
-          'everywomanatheologian': ('Every Woman a Theologian', 'wisdom'), 'thevillagechurch': ('The Village Church', 'grace')}
+          'everywomanatheologian': ('Every Woman a Theologian', 'wisdom'), 'thevillagechurch': ('The Village Church', 'grace'),
+          'LivingontheEdgewithChipIngram': ('Chip Ingram', 'strength')}
 # Creators who also speak about disputes and the news. Their Shorts on those subjects are left out.
 CREATORS = {'Gavin Ortlund', 'Sean McDowell', 'Allen Parr', 'Daily Disciple', 'Spoken Gospel', 'Got Questions', 'Union Theology', 'Stand to Reason',
-            'Every Woman a Theologian', 'The Village Church'}
+            'Every Woman a Theologian', 'The Village Church', 'Chip Ingram'}
 DISPUTED = re.compile('|'.join([
     r"catholic|orthodox|protestant|denominat|luther\b|schism|relics?\b|\bmary\b|\bsaints?\b|sola scriptura|canon\b|creed|calvinis|infant|bapti[sz]|tongues|spiritual gifts|founded by",
     r"muslim|islam|hindu|buddh|mormon|joseph smith|scien(ce|tology)|other religions?|every religion|gospel of barnabas|shroud|near-death",
@@ -71,6 +76,7 @@ SEASON = re.compile(r'\b(christmas|advent|easter|good friday|new year|halloween)
 POPULAR = 20  # of those, a channel's most watched
 # Announcements, adverts and event clips.
 PROMO = re.compile('|'.join([
+    r"\b(double your|your gift|year-end|donat\w+|small group leader)\b",
     r"\b(out now|available|officially out|tickets?|coming (soon|october)|join us|invite you to join|with us!|pre-?order|sign up|start class|full (video|episode))\b",
     r"\b(apps?|download|dropbox|podcast series|podcast$|audiobook|listen to the sessions|live video|find out how|see what happened|free (online|resources|book)|reading plan)\b",
     r"\b(behind the scenes|bts|in the studio|meet the|event|tour|conference|weekend|highlights|gathered|declaration|proclaimed|lifted high|labor day|thanksgiving)\b",

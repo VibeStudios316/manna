@@ -23,7 +23,18 @@ BOOKS = [
  ('25891', 'George Müller', 'Answers to Prayer', [
   ('faith', '"Yea, however weak our faith'), ('gratitude', '"Truly I prefer by far'), ('wisdom', 'I seek at the beginning to get my heart'), ('peace', '"God is pleased continually to vary')]),
  ('23438', 'Hudson Taylor', 'A Ribband of Blue', [
-  ('courage', 'And the LORD GOD is a Shield'), ('praise', '"The LORD GOD is a Sun."'), ('comfort', 'III. How blessed it is'), ('hope', "May we not well say that if Job's"), ('grace', 'Sweet are his promises')]),
+  ('courage', 'And the LORD GOD is a Shield'), ('praise', '"The LORD GOD is a Sun."'), ('comfort', 'III. How blessed it is'), ('hope', "May we not well say that if Job's"), ('grace', 'Sweet are his promises'),
+  ('faith', 'We conclude, therefore, that Job'), ('wisdom', 'The child of GOD has no need'), ('comfort', 'Oftentimes shall we be helped'), ('strength', 'We need to put on the whole armor'),
+  ('courage', 'If we have come to Him, with what blessedness')]),
+ ('26744', 'Hudson Taylor', 'A Retrospect', [
+  ('comfort', 'NOT infrequently our GOD brings'), ('gratitude', 'Many seem to think that I am very poor'), ('faith', 'Thus GOD encouraged me'), ('wisdom', 'In the study of that Divine Word'),
+  ('courage', 'Praise GOD, the number is increasing')]),
+ ('26172', 'Hudson Taylor', 'Union and Communion', [
+  ('love', 'There is no change in His love'), ('praise', 'Wonderful thought! that God'), ('grace', 'It is in His presence and through'), ('strength', 'The consecration of all to our MASTER')]),
+ ('26384', 'Hudson Taylor', 'Separation and Service', [
+  ('love', "It was one of the objects of our SAVIOUR'S mission"), ('hope', 'And yet they were the richest tribe')]),
+ ('57109', 'Hudson Taylor', 'Unfailing Springs', [
+  ('hope', '"SHALL NEVER THIRST." What a promise!'), ('peace', 'There is something very delightful in the truth')]),
  ('34632', 'Jonathan Edwards', 'Selected Sermons', [
   ('gospel', 'They have an excellent and glorious Saviour'), ('grace', 'The grace of God in bestowing this gift'), ('praise', "Let the main thing that we prize in God's house")]),
  ('60669', 'Charles Spurgeon', 'Around the Wicket Gate, 1889', [
@@ -80,9 +91,10 @@ for book, author, title, picks in BOOKS:
             p = re.search(r'So I saw in my dream, that just as Christian came up.*?sent the waters down his cheeks\.', flat)[0]
         p = curl(re.sub(r'^I+\. ', '', p))
         if p.count('“') > p.count('”') or p.count('”') > p.count('“'): p = p.strip('“”')
-        for name in ('GOD', 'CHRIST', 'JESUS', 'SHEPHERD', 'BISHOP', 'OVERSEER', 'FATHER', 'HOLY', 'SPIRIT'):
+        for name in ('GOD', 'CHRIST', 'JESUS', 'SHEPHERD', 'BISHOP', 'OVERSEER', 'FATHER', 'HOLY', 'SPIRIT', 'SAVIOUR', 'MASTER'):
             p = re.sub(rf'\b{name}\b', name.capitalize(), p)
-        p = re.sub(r'(God|Christ)’S', r'\1’s', p)
+        p = re.sub(r'(God|Christ|Father|Saviour)’S', r'\1’s', p)
+        p = re.sub(r'\b(HE HIMSELF|HEAVENLY|HIM)\b', lambda m: m[0].title(), re.sub(r'^NOT\b', 'Not', p))
         rows.append({'id': f'l-{book}-{i}', 'kind': 'passage', 'theme': theme, 'text': p, 'source': author, 'ref': title})
 for i, q in enumerate(QUOTES):
     rows.append({'id': 'q-' + re.sub(r'[^a-z0-9]+', '-', (q['source'] + ' ' + q['text'][:36]).lower()).strip('-'), 'kind': 'quote', **q})
