@@ -125,3 +125,12 @@ test('the ad-free choice is kept, and a free recording is not a YouTube item', (
   assert.equal(new Taste(store).adfree, true);
   assert.ok(Taste.onYouTube({ kind: 'music', video: 'x' })); assert.ok(!Taste.onYouTube({ kind: 'music', audio: 'x' }));
 });
+test('a saved Short stays saved after it has left the feed', () => {
+  const m = new Map(), store = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }, short = { id: 's-abcdefghijk', kind: 'short', title: 'One', source: 'Someone', theme: 'hope' };
+  new Taste(store).save(short);
+  assert.deepEqual(new Taste(store).kept[short.id], short);
+  new Taste(store).save(short);
+  assert.deepEqual(new Taste(store).kept, {});
+  m.set('manna-kept', '{"x":{"id":"y","kind":"short"},"__proto__":3}');
+  assert.deepEqual(new Taste(store).kept, {});
+});

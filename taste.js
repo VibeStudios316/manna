@@ -43,6 +43,8 @@ class Taste {
     this.watched = saved.watched || {}; // key -> small bonus for playing or reading to the end
     this.seen = saved.seen || {};       // id -> number of times shown
     this.saved = saved.saved || [];
+    this.kept = {};                     // id -> the saved item itself, because Shorts, videos and podcasts leave the feed after a while
+    try { for (const [id, i] of Object.entries(JSON.parse(store?.getItem('manna-kept') || '{}'))) if (proper(i) && i.id === id && this.saved.includes(id)) this.kept[id] = i; } catch {}
     this.skip = saved.skip || [];       // videos that would not play or are the wrong length
     this.fits = saved.fits || {};       // Shorts known to be the right length
     this.autoplay = saved.autoplay ?? true;
@@ -138,8 +140,13 @@ class Taste {
   save(item) {
     const i = this.saved.indexOf(item.id);
     i < 0 ? this.saved.unshift(item.id) : this.saved.splice(i, 1);
+    if (i < 0) this.hold([item]); else { delete this.kept[item.id]; this.hold([]); }
     this.keep();
     return i < 0;
+  }
+  hold(items) {
+    for (const i of items) this.kept[i.id] = i;
+    try { this.store?.setItem('manna-kept', JSON.stringify(this.kept)); } catch {}
   }
   reset() { this.votes = {}; this.watched = {}; this.blocked = []; this.choose([]); this.weigh(); this.keep(); }
 

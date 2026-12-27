@@ -1,14 +1,14 @@
 // Manna's own address is scrollmanna.com. It began at vibestudios316.github.io/manna, and a browser keeps likes, saved items
 // and the streak for each address apart. This takes them along.
 const HOME = 'https://scrollmanna.com/', OLD = 'https://vibestudios316.github.io';
-const KEPT = /^manna(-played|-bible|-mode|-look)?$/;  // not the sign-in at YouVersion: that stays private to the old address
+const KEPT = /^manna(-played|-kept|-bible|-mode|-look)?$/;  // not the sign-in at YouVersion: that stays private to the old address
 
 const Move = {
   // Everything as one piece of text: { key: value }, readable in a link or on the clipboard.
   pack(store, most = Infinity) {
     const all = {};
     for (let n = 0; n < store.length; n++) if (KEPT.test(store.key(n))) all[store.key(n)] = store.getItem(store.key(n));
-    if (JSON.stringify(all).length > most) delete all['manna-played'];  // by far the largest
+    if (JSON.stringify(all).length > most) for (const k of ['manna-played', 'manna-kept']) delete all[k];  // by far the largest
     let bytes = '';
     for (const b of new TextEncoder().encode(JSON.stringify(all))) bytes += String.fromCharCode(b);
     return btoa(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');

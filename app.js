@@ -628,13 +628,29 @@ async function fromBook(id) {
   if (kind === 'w') return BOOKS[book].url ? website(book, `${MONTHS[m - 1]}-${+d}`) : null;
   return BOOKS[book].file || book === 'soul' ? (await daily(book, +m)).find(i => i.id === id) : null;
 }
-// Finds what was saved and is no longer in the feed.
+// A video that has left the feed, by its id: s- for a Short, y- for a video. Only from the channels in Manna, so nobody can make a link that shows something else here.
+async function fromYouTube(id) {
+  const [, kind, video] = id.match(/^([sy])-([\w-]{11})$/) || [];
+  if (!video) return null;
+  const about = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${video}`)}`).then(r => r.ok ? r.json() : null).catch(() => null);
+  const source = ACCOUNTS[about?.author_name] || about?.author_name;
+  return items.some(i => isVideo(i) && i.source === source) ? { id, kind: kind === 's' ? 'short' : 'video', theme: 'faith', video, title: about.title, source, ...(kind === 's' && { tall: true }) } : null;
+}
+// Finds what was saved and is no longer in the feed, and keeps a copy of everything saved.
 async function recover() {
-  const lost = taste.saved.filter(id => !all.has(id) && /^[rwoc]-/.test(id));
+  for (const [id, i] of Object.entries(taste.kept)) if (!all.has(id)) all.set(id, i);
+  await findLost();
+  const news = taste.saved.filter(id => !taste.kept[id] && all.has(id));
+  if (news.length) taste.hold(news.map(id => all.get(id)));
+}
+async function findLost() {
+  const lost = taste.saved.filter(id => !all.has(id) && /^[rwocsy]-/.test(id)).slice(0, 40);
   if (!lost.length) return;
   const old = lost.some(id => id[0] === 'c') ? await get('older_podcasts', 'podcast') : [], soul = lost.some(id => id[0] === 'o') ? await get('old_soul', 'author') : [];
-  for (const id of lost) { const i = [...old, ...soul].find(i => i.id === id) || (/^[rw]/.test(id) ? await fromBook(id) : null); if (i) all.set(id, i); }
+  for (const id of lost) { const i = [...old, ...soul].find(i => i.id === id) || (/^[rw]/.test(id) ? await fromBook(id) : /^[sy]/.test(id) ? await fromYouTube(id) : null); if (i) all.set(id, i); }
 }
+// Asks the browser to leave the likes, the streak and the saved items alone when it needs space. Firefox would interrupt with a question.
+const protect = () => { if (!/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {}); };
 // The card a shared link points to, also when it has left the feed since. It comes first in the feed.
 const ACCOUNTS = { 'THE BEAT by Allen Parr': 'Allen Parr', 'Got Questions Ministries': 'Got Questions', 'The Village Church - Flower Mound': 'The Village Church' };  // where YouTube has another name
 let linked = 0;  // when a shared link was opened
@@ -644,7 +660,7 @@ async function shared() {
   try { id = decodeURIComponent(location.hash.slice(6)); } catch {}
   history.replaceState(null, '', './');
   const find = async (file, kind) => (await get(file, kind)).find(r => r.id === id);
-  const verse = id.match(/^b-(?:.*-)?([^-]+)_(\d+):(\d+)(?:.*?(\d+))?$/), video = id.match(/^([sy])-([\w-]{11})$/);
+  const verse = id.match(/^b-(?:.*-)?([^-]+)_(\d+):(\d+)(?:.*?(\d+))?$/);
   let item = all.get(id) || (id === 'gospel' ? items.find(i => i.kind === 'gospel') : null);
   if (verse) {
     await loadSearch();
@@ -655,11 +671,7 @@ async function shared() {
     }
     const [a, b] = [list[0], list.at(-1)];
     item = a && { id: `b-${a.ref}${a === b ? '' : '-' + b.verse}`, kind: 'verse', theme: 'faith', text: list.map(v => v.text).join(' '), ref: `${a.ref}${a === b ? '' : '-' + b.verse}`, source: BSB.title };
-  } else if (!item) item = id.startsWith('d-') ? await find('devotionals', 'devotional') : id.startsWith('o-') ? await find('old_soul', 'author') : /^[rw]-/.test(id) ? await fromBook(id) : id.startsWith('c-') ? await find('older_podcasts', 'podcast') : null;
-  if (!item && video) {  // only from the channels in Manna, so nobody can make a link that shows something else here
-    const about = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${video[2]}`)}`).then(r => r.ok ? r.json() : null).catch(() => null);
-    if (items.some(i => isVideo(i) && i.source === about?.author_name) || ACCOUNTS[about?.author_name]) item = { id, kind: video[1] === 's' ? 'short' : 'video', theme: 'faith', video: video[2], title: about.title, source: ACCOUNTS[about.author_name] || about.author_name, ...(video[1] === 's' && { tall: true }) };
-  }
+  } else if (!item) item = id.startsWith('d-') ? await find('devotionals', 'devotional') : id.startsWith('o-') ? await find('old_soul', 'author') : /^[rw]-/.test(id) ? await fromBook(id) : id.startsWith('c-') ? await find('older_podcasts', 'podcast') : await fromYouTube(id);
   if (!item) { toast('This is no longer in Manna.'); return null; }
   if (!all.has(item.id)) all.set(item.id, item);
   linked = Date.now();
@@ -740,7 +752,7 @@ feed.addEventListener('click', e => {
       if (v === -1) setTimeout(() => { if (cards[now] === c) step(1); }, 500);
       break;
     }
-    case 'save': b.ariaPressed = taste.save(i); toast(taste.saved.includes(i.id) ? 'Saved' : 'Removed from saved'); break;
+    case 'save': b.ariaPressed = taste.save(i); protect(); toast(taste.saved.includes(i.id) ? 'Saved' : 'Removed from saved'); break;
     case 'share': share(i); break;
     case 'read': readAll(i); break;
     case 'info': infoPage(i); break;
@@ -1345,7 +1357,7 @@ async function syncNow(k) {
   }
 }
 addEventListener('online', () => { if (!$('bible').hidden && search.verses.length) syncMarks(); });
-const signIn = () => yv.signIn(new URL('signin.html', location.href.split('#')[0]).href).catch(() => toast('Sign-in could not start. Try again.'));
+const signIn = () => yv.signIn(location.href.startsWith(HOME) && yv.back || new URL('signin.html', location.href.split('#')[0]).href).catch(() => toast('Sign-in could not start. Try again.'));
 function accountPage() {
   open(`<h1>YouVersion</h1><p>${yv.user.name ? `Signed in as ${esc(yv.user.name)}.` : 'You are signed in.'} Highlights you make here also show in the Bible App, and the other way around, in the same Bible version.</p>
     <button type="button" class="more" id="sign-in">Sign in again</button> <button type="button" class="more" id="sign-out">Sign out</button>`);
@@ -1708,6 +1720,7 @@ $('page').addEventListener('click', e => {
   const first = await shared();
   $('loading').remove(); chips(); restart(first); opened(!first && fresh && !taste.asked); setTimeout(guide, 2500);
   if (location.hash === '#bible') { history.replaceState(null, '', './'); openBible(); }  // back from signing in
+  if (inApp) protect();
   load(await slow); await loadBooks(); chips();
   for (const { item } of played.list) if (!all.has(item.id)) all.set(item.id, item);  // what has left the feed still opens from the history
   if (only === 'devotional') restart();

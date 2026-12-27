@@ -9,8 +9,9 @@ class YouVersion {
   constructor(store, go = url => { location.href = url; }) { this.store = store; this.go = go; this.key = ''; this.user = this.read('yv-user'); }
   read(k) { try { return JSON.parse(this.store?.getItem(k)); } catch { return null; } }
   write(k, v) { if (v === null) this.store?.removeItem(k); else this.store?.setItem(k, JSON.stringify(v)); }
+  // back is the address registered at YouVersion that a sign-in comes back to, see deploy.yml.
   async start() {
-    try { const r = await fetch('youversion.json'); if (r.ok) this.key = (await r.json()).key || ''; } catch {}
+    try { const r = await fetch('youversion.json'); if (r.ok) ({ key: this.key = '', back: this.back } = await r.json()); } catch {}
     return !!this.key;
   }
 
