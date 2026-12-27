@@ -398,6 +398,15 @@ async function share(i) {
 }
 function step(d) { cards[Math.max(0, now + d)]?.el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
 
+// Back to the first card. From far down, jump most of the way and glide the rest.
+function toTop() {
+  if (now > 3) cards[2].el.scrollIntoView({ behavior: 'instant' });
+  feed.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+}
+// A tap at the top of the screen: the free part of the bar, or the strip with the card's label under it.
+$('top').addEventListener('click', e => { if (!e.target.closest('button, a, #shade, #menu')) toTop(); });
+feed.addEventListener('click', e => { if (e.clientY < $('top').offsetHeight + 44 && !e.target.closest('button, a, input, iframe, .frame')) toTop(); });
+
 feed.addEventListener('click', e => {
   const b = e.target.closest('[data-do]');
   if (!b) return;
@@ -573,6 +582,7 @@ $('close').onclick = () => sheet.close();
 sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });
 function show(kind) {
   if (kind === 'gospel') return gospelPage();  // a page, not a feed
+  if (kind === only && now > 0) return toTop();
   only = kind; chips(); restart();
   const row = $('kinds'), b = row.querySelector('[aria-pressed=true]');
   row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2;
@@ -940,9 +950,9 @@ function chips() {
   tabs();
   const row = [['', 'For you'], ...Object.entries(KINDS).map(([k, v]) => [k, v.name])].filter(([k]) => !k || !KINDS[k].inFeedOnly && items.some(i => i.kind === k));
   $('kinds').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${k === only}">${n}</button>`).join('');
-  $('menu').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}"${k === only ? ' aria-current="true"' : ''}>${n}</button>`).join('')
+  $('menu').innerHTML = row.filter(([k]) => k !== 'gospel').map(([k, n]) => `<button type="button" data-kind="${k}"${k === only ? ' aria-current="true"' : ''}>${n}</button>`).join('')
     + `<button type="button" id="mode" role="switch" aria-checked="${document.documentElement.dataset.mode === 'dark'}">Dark mode<i></i></button>`
-    + '<button type="button" id="about">About</button><a href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support</a>';
+    + '<button type="button" id="about">About</button><button type="button" data-kind="gospel">The Gospel</button><a href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support us</a>';
 }
 for (const id of ['kinds', 'menu']) $(id).addEventListener('click', e => {
   if (e.target.closest('a')) menu(false);
