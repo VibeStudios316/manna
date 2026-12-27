@@ -18,9 +18,24 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap">
 <script>try { if (localStorage.getItem('manna-mode') === 'dark') document.documentElement.dataset.mode = 'dark'; } catch {}</script>
 <link rel="stylesheet" href="style.css">
+<!-- What the feed begins with, fetched while the code is still on its way. The same list is at the end of app.js. -->
+<link rel="preload" as="fetch" crossorigin href="data/gospel.json">
+<link rel="preload" as="fetch" crossorigin href="data/verses.json">
+<link rel="preload" as="fetch" crossorigin href="data/bible_prayers.json">
+<link rel="preload" as="fetch" crossorigin href="data/author_prayers.json">
+<link rel="preload" as="fetch" crossorigin href="data/hymns.json">
+<link rel="preload" as="fetch" crossorigin href="data/proverbs.json">
+<link rel="preload" as="fetch" crossorigin href="data/library.json">
+<link rel="preload" as="fetch" crossorigin href="data/passages.json">
+<link rel="preload" as="fetch" crossorigin href="data/shorts.json">
+<link rel="preload" as="fetch" crossorigin href="data/videos.json">
+<link rel="preload" as="fetch" crossorigin href="data/free_music.json">
+<link rel="preload" as="fetch" crossorigin href="data/radio.json">
+<link rel="preload" as="fetch" crossorigin href="data/podcasts.json">
 </head>
 <!-- data-buttons="under" centers every card, with its buttons in a row at the same spot near the bottom. Without it they stand at the right side, except in Shorts. -->
 <body data-buttons="under">

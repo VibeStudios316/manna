@@ -213,7 +213,7 @@ function more(n = 8) {
     const list = !only && !cards.length ? others.filter(i => ['verse', 'author', 'prayer'].includes(i.kind)) : !only || only === 'short' ? [...others, ...taste.shortlist(shorts, known)] : others, kind = !only && !theme && fresh && MIX[cards.length];
     // Several kinds of music take turns, so that a small one, such as Radio, is not lost among the large ones.
     const tune = only === 'music' && tunes.size > 1 && [...tunes][cards.length % tunes.size];
-    const asked = tune ? list.filter(i => i.genre?.includes(tune) && !cards.slice(-tunes.size * 3).some(c => c.item === i)) : kind ? list.filter(i => i.kind === kind && taste.topic(i)) : [], i = taste.pick(asked.length ? asked : list, only || kind);
+    const asked = tune ? list.filter(i => i.genre?.includes(tune) && !cards.slice(-tunes.size * 3).some(c => c.item === i)) : kind ? list.filter(i => i.kind === kind && taste.topic(i)) : [], i = asked.length && taste.pick(asked, only || kind) || taste.pick(list, only || kind);
     if (i) add(i);
   }
   measure();
@@ -638,7 +638,6 @@ async function fromYouTube(id) {
 }
 // Finds what was saved and is no longer in the feed, and keeps a copy of everything saved.
 async function recover() {
-  for (const [id, i] of Object.entries(taste.kept)) if (!all.has(id)) all.set(id, i);
   await findLost();
   const news = taste.saved.filter(id => !taste.kept[id] && all.has(id));
   if (news.length) taste.hold(news.map(id => all.get(id)));
@@ -1712,17 +1711,17 @@ $('page').addEventListener('click', e => {
 });
 
 (async () => {
-  const slow = get('devotionals', 'devotional');
+  const slow = [get('devotionals', 'devotional'), get('old_soul', 'author').then(r => r.filter(i => dates.includes(i.date)))];  // large, and the feed can begin without them
   for (const rows of await Promise.all([get('gospel', 'gospel'), get('verses', 'verse'), get('bible_prayers', 'prayer'), get('author_prayers', 'prayer'), get('hymns', 'hymn'), get('proverbs', 'devotional'),
-    get('library', 'author'), get('passages', 'author'), get('old_soul', 'author').then(r => r.filter(i => dates.includes(i.date))), get('shorts', 'short'), get('videos'), get('free_music', 'music'), get('radio', 'music'), get('podcasts', 'podcast')])) load(rows);
+    get('library', 'author'), get('passages', 'author'), get('shorts', 'short'), get('videos'), get('free_music', 'music'), get('radio', 'music'), get('podcasts', 'podcast')])) load(rows);
   if (!items.length) { opened(); $('loading').textContent = 'The feed could not load. Check your connection and open the app again.'; return; }
   for (const i of items.filter(i => i.use)) items.splice(items.indexOf(i), 1);  // a pointer to a video, not a card
+  for (const i of [...played.list.map(e => e.item), ...Object.values(taste.kept)]) if (!all.has(i.id)) all.set(i.id, i);  // what has left the feed still opens from Saved and History
   const first = await shared();
   $('loading').remove(); chips(); restart(first); opened(!first && fresh && !taste.asked); setTimeout(guide, 2500);
   if (location.hash === '#bible') { history.replaceState(null, '', './'); openBible(); }  // back from signing in
   if (inApp) protect();
-  load(await slow); await loadBooks(); chips();
-  for (const { item } of played.list) if (!all.has(item.id)) all.set(item.id, item);  // what has left the feed still opens from the history
+  for (const rows of await Promise.all(slow)) load(rows); await loadBooks(); chips();
   if (only === 'devotional') restart();
   recover();
 })();
