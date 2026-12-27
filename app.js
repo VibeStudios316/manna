@@ -97,7 +97,7 @@ BODY.music = BODY.short = BODY.video;
 const watch = i => `https://www.youtube.com/${i.tall ? 'shorts/' : 'watch?v='}${encodeURIComponent(i.video)}`;
 const poster = i => PREVIEW
   ? `<a target="_blank" rel="noopener" href="${watch(i)}">${drawScene(i)}<b>${icon(PLAY)}</b><span>Watch on YouTube</span></a>`
-  : `<button type="button" data-do="video" aria-label="${i.kind === 'short' ? 'Sound on or off' : `Play ${esc(i.title)}`}">${drawScene(i)}<img alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(i.video)}/hqdefault.jpg"><b>${icon(PLAY)}</b></button>`;
+  : `<button type="button" data-do="video" aria-label="${i.kind === 'short' ? 'Turn the sound on, then pause or play' : `Play ${esc(i.title)}`}">${drawScene(i)}<img alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(i.video)}/hqdefault.jpg"><b>${icon(PLAY)}</b></button>`;
 
 const isVideo = i => i.kind === 'video' || i.kind === 'music' || i.kind === 'short';
 
@@ -323,7 +323,7 @@ function replace(c) {
 
 function startShort(c, tapped) {
   if (shortCard === c && ytReady) {
-    if (tapped) yt.getPlayerState() === 2 ? pauseShort(c) : setSound(!sound);
+    if (tapped) sound || paused || yt.getPlayerState() === 2 ? pauseShort(c) : setSound(true);  // the first tap turns the sound on, later ones pause and play
     return;
   }
   if (tapped && yt && !ytReady) return window.open(watch(c.item), '_blank', 'noopener');  // YouTube's player could not load
