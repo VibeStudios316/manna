@@ -750,13 +750,15 @@ function gospelPage() {
     ? `<ul>${i.links.map(l => `<li>${l.url[0] === '#' ? `<button type="button" data-book="${esc(l.url.slice(1))}">` : `<a target="_blank" rel="noopener" href="${esc(l.url)}">`}<b>${esc(l.name)}</b><small>${esc(l.by)}</small>${l.url[0] === '#' ? '</button>' : '</a>'}</li>`).join('')}</ul>`
     : `<blockquote>${esc(i.text)}</blockquote>${isBible(i) ? `<button type="button" class="ref" data-chapter="${esc(i.ref.replace(/ (\d+):(\d+)(?:-(\d+))?$/, (_, c, a, b) => `|${c}|${a}|${b || a}`))}">${esc(i.ref)}</button>` : `<p class="by">${esc(i.source)}<span>${esc(i.ref)}</span></p>`}`)).join(''));
 }
+const CONTACT = 'ScrollManna@gmail.com';
 function aboutPage() {
   open(`<h1>About Manna</h1>
     <p>Manna helps you replace doomscrolling with spiritual food. It is for anyone who wants less negative content on their phone and is seeking to grow in their relationship with Christ.</p>
     <p>Scroll through Bible verses, prayers, devotionals, hymns, music, podcasts and short videos from Christian pastors, authors and artists. You can also read the whole Bible and learn what the gospel is.</p>
     <p>The name comes from Exodus 16, where God fed His people in the wilderness with manna, bread from heaven, day by day. We hope what you find here encourages you every day.</p>
     <h3>Where the words come from</h3>
-    <p>Bible verses in the feed are from the Berean Standard Bible. Every prayer, quote and devotional names its author or source.</p>`);
+    <p>Bible verses in the feed are from the Berean Standard Bible. Every prayer, quote and devotional names its author or source.</p>
+    <h3>Contact us</h3><p class="link">${CONTACT}</p><p class="tries"><a class="more" href="mailto:${CONTACT}">Send an email</a><button type="button" class="more" data-copy="${CONTACT}">Copy address</button></p>`);
 }
 const RESOURCES = [
   ['Blue Letter Bible', 'Greek and Hebrew, commentaries, cross references', 'https://www.blueletterbible.org/'],
@@ -893,7 +895,7 @@ $('page').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   const { open: id, chapter, more: group, try: word, copy } = b.dataset;
-  if (copy) navigator.clipboard.writeText(copy).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Press and hold the link to copy'; });
+  if (copy) navigator.clipboard.writeText(copy).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Press and hold the text to copy'; });
   if (id) {
     const i = all.get(id);
     if (isVideo(i) || i.kind === 'podcast' || i.links) goTo(i);
