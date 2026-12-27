@@ -26,13 +26,15 @@ class Taste {
     this.fits = saved.fits || {};       // Shorts known to be the right length
     this.autoplay = saved.autoplay ?? true;
     this.days = saved.days || [];       // the days the app was used, oldest first, as 2026-12-27
+    this.order = saved.order || [];     // the sections in the person's own order, empty for the standard one
+    this.hidden = saved.hidden || [];   // the sections taken off the top row and the menu
     this.recent = [];
     this.lastKind = '';
     this.weigh();
   }
   keep() {
-    const { votes, watched, seen, saved, skip, fits, autoplay, days } = this;
-    try { this.store?.setItem('manna', JSON.stringify({ votes, watched, seen, saved, skip, fits, autoplay, days })); } catch {}
+    const { votes, watched, seen, saved, skip, fits, autoplay, days, order, hidden } = this;
+    try { this.store?.setItem('manna', JSON.stringify({ votes, watched, seen, saved, skip, fits, autoplay, days, order, hidden })); } catch {}
   }
   static keys(item) {
     const keys = ['kind:' + item.kind, 'theme:' + item.theme];
@@ -52,6 +54,18 @@ class Taste {
   enjoyed(item) {
     for (const k of Taste.keys(item)) this.watched[k] = Math.min(2, (this.watched[k] || 0) + .2);
     this.weigh(); this.keep();
+  }
+  // Every section in order. One that is newer than the saved order goes after the section it normally follows.
+  sections() {
+    const all = Object.keys(KINDS).filter(k => !KINDS[k].inFeedOnly), row = this.order.filter((k, n, a) => all.includes(k) && a.indexOf(k) === n);
+    if (!row.length) return all;
+    for (const [n, k] of all.entries()) if (!row.includes(k)) row.splice(n ? row.indexOf(all[n - 1]) + 1 : 0, 0, k);
+    return row;
+  }
+  arrange(order, hidden) {
+    this.order = order.join() === Object.keys(KINDS).filter(k => !KINDS[k].inFeedOnly).join() ? [] : order;
+    this.hidden = hidden;
+    this.keep();
   }
   static day(date, back = 0) {  // in the person's own time zone, a number of days earlier
     const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() - back, 12);

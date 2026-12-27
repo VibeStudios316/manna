@@ -50,3 +50,15 @@ test('the streak runs through a change of the clocks and is kept', () => {
   t.vote(items[0], 1); t.reset();
   assert.equal(new Taste(store).streak(new Date(2027, 2, 31, 23, 59)).current, 7);
 });
+test('sections keep the order a person gives them, and new ones find a place', () => {
+  const box = {}, store = { getItem: k => box[k], setItem: (k, v) => { box[k] = v; } }, t = new Taste(store), standard = t.sections();
+  assert.equal(standard[0], 'short'); assert.ok(!standard.includes('hymn') && !standard.includes('gospel'));
+  const mine = [...standard].reverse();
+  t.arrange(mine, ['music']);
+  const again = new Taste(store);
+  assert.deepEqual(again.sections(), mine); assert.deepEqual(again.hidden, ['music']);
+  again.order = ['prayer', 'gone', 'short', 'prayer'];
+  assert.equal(again.sections().length, standard.length); assert.deepEqual([...again.sections()].sort(), [...standard].sort());
+  assert.equal(again.sections()[0], 'prayer');
+  t.arrange(standard, []); assert.deepEqual(t.order, []);
+});

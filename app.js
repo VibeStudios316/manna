@@ -590,6 +590,68 @@ const RESOURCES = [
 function resourcesPage() {
   open(`<h1>Resources</h1><ul>${RESOURCES.map(([name, by, url]) => `<li><a target="_blank" rel="noopener" href="${url}"><b>${name}</b><small>${by}</small></a></li>`).join('')}</ul>`);
 }
+// Each person's own order of the sections in the top row and the menu, and which of them to show.
+function sectionsPage() {
+  const grip = icon('<path d="M5 9h14M5 15h14"/>');
+  open(`<h1>Edit sections</h1><p>Drag the two lines to move a section. Switch it off to hide it.</p>
+    <ul id="sections"><li class="fixed"><span>For you</span><small>Always first</small></li>${taste.sections().map(k => `<li data-section="${k}">
+      <button type="button" class="grip" aria-label="Move ${KINDS[k].name}. Use the up and down arrow keys.">${grip}</button><span>${KINDS[k].name}</span>
+      <button type="button" class="onoff" role="switch" aria-checked="${!taste.hidden.includes(k)}" aria-label="Show ${KINDS[k].name}"><i></i></button></li>`).join('')}</ul>
+    <button type="button" id="standard" class="later">Back to the standard order</button>`);
+}
+function keepSections() {
+  const rows = [...document.querySelectorAll('[data-section]')];
+  taste.arrange(rows.map(r => r.dataset.section), rows.filter(r => r.querySelector('.onoff').ariaChecked !== 'true').map(r => r.dataset.section));
+  if (taste.hidden.includes(only) && only !== 'short') show(''); else chips();  // Shorts keep their button at the bottom
+}
+$('page').addEventListener('click', e => {
+  const b = e.target.closest('.onoff');
+  if (b) { b.ariaChecked = b.ariaChecked !== 'true'; keepSections(); }
+  if (e.target.id === 'standard') { taste.arrange([], []); chips(); sectionsPage(); }
+});
+$('page').addEventListener('keydown', e => {
+  const row = e.target.closest('.grip')?.parentNode, d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (!row || !d) return;
+  e.preventDefault();
+  const to = d > 0 ? row.nextElementSibling : row.previousElementSibling;
+  if (!to?.dataset.section) return;
+  d > 0 ? row.before(to) : row.after(to);
+  keepSections();
+});
+// The dragged row follows the finger. Its neighbours move around it, because moving the row itself would end the touch.
+$('page').addEventListener('pointerdown', e => {
+  const grip = e.target.closest('.grip'), row = grip?.parentNode;
+  if (!row || e.button) return;
+  e.preventDefault();
+  const hold = e.clientY - row.getBoundingClientRect().top;
+  let y = e.clientY, frame = 0;
+  grip.setPointerCapture(e.pointerId);
+  row.classList.add('drag');
+  const step = () => {
+    const box = sheet.getBoundingClientRect(), edge = 48;
+    if (y < box.top + edge) sheet.scrollTop -= 6; else if (y > box.bottom - edge) sheet.scrollTop += 6;
+    const place = () => { row.style.translate = 'none'; return row.getBoundingClientRect().top; };
+    let top = place();
+    for (;;) {
+      const up = row.previousElementSibling, down = row.nextElementSibling, at = y - hold;
+      if (up?.dataset.section && at < top - up.offsetHeight / 2) row.after(up);
+      else if (down && at > top + down.offsetHeight / 2) row.before(down);
+      else break;
+      top = place();
+    }
+    row.style.translate = `0 ${y - hold - top}px`;
+    frame = requestAnimationFrame(step);
+  };
+  const move = m => { y = m.clientY; };
+  const end = () => {
+    cancelAnimationFrame(frame);
+    grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', end); grip.removeEventListener('pointercancel', end);
+    row.classList.remove('drag'); row.style.translate = '';
+    keepSections();
+  };
+  grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
+  step();
+});
 function savedPage() {
   const list = taste.saved.map(id => all.get(id)).filter(Boolean);
   open(`<h1>Saved</h1>${list.length ? `<ul>${list.map(i => `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(clip(i.title || i.quote || i.text || i.part || i.verses[0], 90))}<small>${esc(i.ref || i.source)}</small></button></li>`).join('')}</ul>` : '<p>Tap the heart on anything in the feed and it will be kept here.</p>'}`);
@@ -611,6 +673,7 @@ function profilePage() {
   open(`<h1>Profile</h1><section class="streak"><p><b>${current}</b> ${current === 1 ? 'day' : 'days'} in a row</p><ul>${week}</ul><p>Longest streak: ${days(longest)}<br>Days with Manna: ${total}</p></section>
     <h2>My likes</h2>${any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}` : '<p>Nothing yet. Give a few cards a thumbs up or down and your likes will show here.</p>'}
     <h3>Settings</h3><label class="switch"><input type="checkbox" id="autoplay" ${taste.autoplay ? 'checked' : ''}> Start videos on their own, with the sound off</label>
+    <button type="button" id="arrange-too" class="more">Edit sections</button>
     ${any ? '<button type="button" id="reset" class="more">Start over</button>' : ''}
     <h3>About</h3><p>Your likes and your streak stay on this device. Verses are from the Berean Standard Bible, which is in the public domain. Prayers come from the Bible or from historic Christian prayer books. Videos and podcasts play from the ministries that made them. The older books, such as Spurgeon’s, are in the public domain. Newer authors appear only in short quotes.</p>`);
 }
@@ -635,6 +698,7 @@ $('page').addEventListener('click', e => {
   if (b.dataset.language) versionPage(b.dataset.language);
   if (b.id === 'sign-in') signIn();
   if (b.id === 'sign-out') { yv.signOut(); sheet.close(); drawChapter(); toast('Signed out. Your highlights stay on this device.'); }
+  if (e.target.id === 'arrange-too') sectionsPage();
   if (e.target.id === 'reset') { taste.reset(); profilePage(); rethink(); toast('The feed has forgotten your likes'); }
 });
 $('page').addEventListener('change', e => { if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } });
@@ -645,7 +709,7 @@ function show(kind) {
   if (kind === only && now > 0) return toTop();
   only = kind; chips(); restart();
   const row = $('kinds'), b = row.querySelector('[aria-pressed=true]');
-  row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2;
+  if (b) row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2;
 }
 $('tab-feed').onclick = () => { if (closeBible() && only !== 'short') return; show(only === 'short' ? '' : only); };
 $('tab-shorts').onclick = () => { if (closeBible() && only === 'short') return; show('short'); };
@@ -1012,9 +1076,10 @@ function tabs() {
 }
 function chips() {
   tabs();
-  const row = [['', 'For you'], ...Object.entries(KINDS).map(([k, v]) => [k, v.name])].filter(([k]) => !k || !KINDS[k].inFeedOnly && items.some(i => i.kind === k));
+  const row = [['', 'For you'], ...taste.sections().filter(k => !taste.hidden.includes(k) && items.some(i => i.kind === k)).map(k => [k, KINDS[k].name])];
   $('kinds').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${k === only}">${n}</button>`).join('');
   $('menu').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}"${k === only ? ' aria-current="true"' : ''}>${n}</button>`).join('')
+    + `<button type="button" id="arrange">${icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>')}Edit sections</button>`
     + '<button type="button" id="about">About</button><button type="button" data-kind="gospel">The Gospel</button><button type="button" id="resources">Resources</button><a href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support us</a>'
     + `<button type="button" id="mode" role="switch" aria-checked="${document.documentElement.dataset.mode === 'dark'}">Dark mode<i></i></button>`;
 }
@@ -1024,7 +1089,7 @@ for (const id of ['kinds', 'menu']) $(id).addEventListener('click', e => {
   if (!b) return;
   if (b.id === 'mode') { const dark = b.ariaChecked !== 'true'; b.ariaChecked = dark; return setMode(dark); }
   menu(false);
-  if (b.id === 'about') aboutPage(); else if (b.id === 'resources') resourcesPage(); else show(b.dataset.kind);
+  if (b.id === 'about') aboutPage(); else if (b.id === 'arrange') sectionsPage(); else if (b.id === 'resources') resourcesPage(); else show(b.dataset.kind);
 });
 // The list of every category, under the name of the app.
 function menu(open) {
@@ -1034,7 +1099,7 @@ function menu(open) {
 }
 $('name').onclick = () => {
   menu($('menu').hidden);
-  if (!$('menu').hidden) $('menu').querySelector('[aria-current]').focus({ focusVisible: false });
+  if (!$('menu').hidden) $('menu').querySelector('[aria-current], button').focus({ focusVisible: false });
 };
 $('shade').onclick = () => menu(false);
 $('top').addEventListener('keydown', e => {
