@@ -501,6 +501,12 @@ function readAll(i) {
   } else open(`${i.title ? `<h2>${esc(i.title)}</h2>` : ''}<p class="poem">${esc(i.text)}</p><p class="by">${esc([isBible(i) ? '' : i.source, i.ref].filter(Boolean).join(', '))}</p>`);
   taste.enjoyed(i);
 }
+// The words are the owner's own.
+function aboutPage() {
+  open(`<h1>About Manna</h1>
+    <p>This app is designed to reduce negative content from being so pervasive on someone’s phone who is seeking to grow in their relationship with Christ.</p>
+    <p>The point is to reduce negative doomscrolling and replace it with spiritual food (Manna) to encourage you.</p>`);
+}
 function savedPage() {
   const list = taste.saved.map(id => all.get(id)).filter(Boolean);
   open(`<h1>Saved</h1>${list.length ? `<ul>${list.map(i => `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(clip(i.title || i.quote || i.text || i.part || i.verses[0], 90))}<small>${esc(i.ref || i.source)}</small></button></li>`).join('')}</ul>` : '<p>Tap the bookmark on anything in the feed and it will be kept here.</p>'}`);
@@ -912,14 +918,14 @@ function chips() {
   const row = [['', 'For you'], ...Object.entries(KINDS).map(([k, v]) => [k, v.name])].filter(([k]) => !k || items.some(i => i.kind === k));
   $('kinds').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${k === only}">${n}</button>`).join('');
   $('menu').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}"${k === only ? ' aria-current="true"' : ''}>${n}</button>`).join('')
-    + '<a href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support</a>';
+    + '<button type="button" id="about">About</button><a href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support</a>';
 }
 for (const id of ['kinds', 'menu']) $(id).addEventListener('click', e => {
   if (e.target.closest('a')) menu(false);
   const b = e.target.closest('button');
   if (!b) return;
   menu(false);
-  show(b.dataset.kind);
+  if (b.id === 'about') aboutPage(); else show(b.dataset.kind);
 });
 // The list of every category, under the name of the app.
 function menu(open) {

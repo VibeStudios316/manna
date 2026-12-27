@@ -18,7 +18,8 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 #menu { position:absolute; top:calc(var(--bar) - 4px); left:max(12px, calc(50vw - 328px)); width:min(250px, calc(100vw - 24px)); max-height:calc(100dvh - var(--bar) - 72px); overflow-y:auto; overscroll-behavior:contain; padding:8px; border-radius:16px; background:var(--orb); color:var(--near); box-shadow:0 6px 24px #0005; }
 #shade[hidden], #menu[hidden] { display:none; }
 #menu button, #menu a { display:block; width:100%; min-height:46px; padding:0 14px; border-radius:10px; font-size:17px; font-weight:500; text-align:left; }
-#menu a { margin-top:8px; padding-top:10px; border-top:1px solid #0002; border-radius:0 0 10px 10px; color:inherit; font-weight:700; text-decoration:none; }
+#menu #about { margin-top:8px; border-top:1px solid #0002; border-radius:0 0 10px 10px; }
+#menu a { padding-top:10px; color:inherit; font-weight:700; text-decoration:none; }
 #menu [aria-current] { background:var(--near); color:var(--orb); font-weight:700; }
 @media (hover:hover) { #menu button:not([aria-current]):hover, #menu a:hover { background:#0001; } }
 #find { flex:none; width:44px; height:44px; padding:10px; margin:0 -6px; }
