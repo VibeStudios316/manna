@@ -130,7 +130,7 @@ function fit(el) {
   for (let f = 1; f > .7 && spills(); f -= .05) el.style.setProperty('--fit', f);
 }
 let resized;
-addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(() => { cards.forEach(c => c.full && !isVideo(c.item) && fit(c.el)); placeStage(); }, 150); });
+addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(() => { cards.forEach(c => c.full && !isVideo(c.item) && fit(c.el)); if (live) place(live, shortCard); }, 150); });
 document.fonts?.ready.then(() => cards.forEach(c => c.full && !isVideo(c.item) && fit(c.el)));
 function empty(card) {
   if (audioCard === card) return;
@@ -178,6 +178,7 @@ function rethink() {
 function restart(first) {
   stopAudio(); stopShort();
   for (const c of cards) { near.unobserve(c.el); here.unobserve(c.el); clearTimeout(c.timer); clearTimeout(c.liked); c.el.remove(); }
+  for (const p of [live, spare]) p?.box.classList.remove('on');
   cards = []; now = -1; feed.scrollTop = 0;
   if (first) { taste.took(first); add(first); }
   more();
@@ -223,10 +224,10 @@ const here = new IntersectionObserver(es => {
     if (!c.full) fill(c);
     tint(c);
     if (!c.shown) { c.shown = true; taste.show(c.item); taste.visit(); }
-    if (isVideo(c.item) && taste.autoplay && !PREVIEW) c.timer = setTimeout(() => startVideo(c, true), c.item.kind === 'short' ? 150 : 500);
+    if (isVideo(c.item) && taste.autoplay && !PREVIEW) c.item.kind === 'short' ? startVideo(c, true) : c.timer = setTimeout(() => startVideo(c, true), 500);
     if (now >= cards.length - 5) more();
   }
-}, { root: feed, threshold: .6 });
+}, { root: feed, threshold: .51 });  // YouTube asks that a video starts only once more than half of it can be seen
 
 // ---------- players ----------
 function startVideo(c, quiet) {
@@ -258,13 +259,13 @@ function startVideo(c, quiet) {
 function heard(c) { clearTimeout(c.heard); c.heard = setTimeout(() => played.add(c.item), 5000); }
 function stopVideo(c) { if (shortCard === c) stopShort(); clearTimeout(c.liked); clearTimeout(c.heard); c.el.querySelector('iframe')?.remove(); }
 
-// Shorts share one YouTube player that moves from card to card. Phones only allow sound in a player
-// the person has already tapped, so with one player the sound stays on for every Short after that.
-// It is hidden until the video is running.
+// Shorts share two YouTube players that move from card to card: one plays, the other already holds the next
+// Short, so it starts without a wait. Phones may allow sound only in a player the person has tapped, so a tap
+// for sound goes to both. If a phone still refuses, "solo" stays with the player that has sound.
+// A player is hidden until its video is running.
 const SHORTEST = 15, LONGEST = 60;
-const stage = document.createElement('div');
-stage.id = 'stage';
-let yt = null, ytReady = false, shortCard = null, paused = false;
+let live = null, spare = null, solo = false;  // { yt, box, ready, holds, heard }
+let shortCard = null, paused = false;
 
 let apiLoad = null;
 const youtube = () => apiLoad ||= new Promise((ok, no) => {
@@ -326,70 +327,118 @@ function replace(c) {
   if (!i) return;
   c.item = i; c.enjoyed = false; dress(c);
   if (c.full) fill(c);
+  if (shortCard) ahead();
 }
 
 function startShort(c, tapped) {
-  if (shortCard === c && ytReady) {
-    if (tapped) sound || paused || yt.getPlayerState() === 2 ? pauseShort(c) : setSound(true);  // the first tap turns the sound on, later ones pause and play
+  if (shortCard === c && live?.ready) {
+    if (tapped) sound || paused || live.yt.getPlayerState() === 2 ? pauseShort(c) : setSound(true);  // the first tap turns the sound on, later ones pause and play
     return;
   }
-  if (tapped && yt && !ytReady) return window.open(watch(c.item), '_blank', 'noopener');  // YouTube's player could not load
-  stage.className = '';
+  if (tapped && live && !live.ready) return window.open(watch(c.item), '_blank', 'noopener');  // YouTube's player could not load
+  if (!solo && spare?.ready && spare.holds === c.item.video) {
+    [live, spare] = [spare, live];
+    spare.yt.pauseVideo();
+  }
+  live?.box.classList.remove('on');
   shortCard = c; paused = false;
   pauseIcon(c);
-  if (!yt) return loadPlayer();
-  if (ytReady) playShort();
+  if (!live) return void (live = loadPlayer(() => { if (shortCard) playShort(); }, () => { live = shortCard = null; }));
+  if (live.ready) playShort();
 }
-function loadPlayer() {
-  yt = {};
-  feed.append(stage);
-  stage.append(document.createElement('div'));
+function loadPlayer(ready, failed) {
+  const p = { yt: null, box: document.createElement('div'), ready: false, holds: '', heard: false };
+  p.box.className = 'stage';
+  p.box.append(document.createElement('div'));
+  feed.append(p.box);
   youtube().then(() => {
-    yt = new YT.Player(stage.firstChild, {
+    p.yt = new YT.Player(p.box.firstChild, {
       host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%',
       playerVars: { autoplay: 1, mute: 1, playsinline: 1, controls: 0, disablekb: 1, rel: 0, origin: location.origin },
       events: {
-        onReady: () => { ytReady = true; if (shortCard) playShort(); },
-        onStateChange: e => { if (shortCard) e.data === 1 ? shortRunning() : e.data === 0 ? shortEnded() : e.data === 2 && pauseIcon(shortCard); },
-        onError: e => { if (shortCard && [2, 100, 101, 150].includes(e.data)) swapShort(); },  // removed, or not allowed in other apps
-        onAutoplayBlocked: () => { if (sound) { setSound(false); yt.playVideo(); } else if (shortCard) { paused = true; pauseIcon(shortCard); } },
+        onReady: () => { p.ready = true; ready(); },
+        onStateChange: e => { if (p === live && shortCard) e.data === 1 ? shortRunning() : e.data === 0 ? shortEnded() : e.data === 2 && !refused() && pauseIcon(shortCard); },
+        onError: e => {
+          if (![2, 100, 101, 150].includes(e.data)) return;  // removed, or not allowed in other apps
+          if (p === live) { if (shortCard) swapShort(); }
+          else { p.holds = ''; for (const c of cards.slice(now + 1)) if (c.item.video === p.bad) { taste.drop(c.item); replace(c); } }
+        },
+        onAutoplayBlocked: () => {
+          if (p !== live || refused()) return;
+          if (sound) { setSound(false); p.yt.playVideo(); } else if (shortCard) { paused = true; pauseIcon(shortCard); }
+        },
       },
     });
-  }).catch(() => { yt = null; shortCard = null; stage.textContent = ''; });
+  }).catch(() => { p.box.remove(); failed(); });
+  return p;
 }
-function placeStage() {
-  const box = shortCard?.el.querySelector('.frame');
+function place(p, c) {
+  const box = c?.el.querySelector('.frame');
   if (!box) return;
   const b = box.getBoundingClientRect(), f = feed.getBoundingClientRect();
-  stage.style.cssText = `left:${b.left - f.left}px;top:${b.top - f.top + feed.scrollTop}px;width:${b.width}px;height:${b.height}px`;
+  p.box.style.cssText = `left:${b.left - f.left}px;top:${b.top - f.top + feed.scrollTop}px;width:${b.width}px;height:${b.height}px`;
 }
 function playShort() {
-  placeStage();
-  sound ? yt.unMute() : yt.mute();
-  yt.loadVideoById(shortCard.item.video);
+  const id = shortCard.item.video, c = shortCard;
+  place(live, c);
+  sound ? live.yt.unMute() : live.yt.mute();
+  if (live.holds === id) live.yt.playVideo(); else live.yt.loadVideoById(id);
+  live.holds = id;
+  clearTimeout(c.check);
+  if (sound && !live.heard) c.check = setTimeout(() => { if (shortCard === c && ![1, 3].includes(live.yt.getPlayerState())) refused(); }, 2500);
+}
+// The next Short, held ready under its card. It does not play until that card is in view.
+function ahead() {
+  if (solo || PREVIEW || !taste.autoplay || !live?.ready) return;
+  const c = cards.slice(now + 1, now + 4).find(c => c.item.kind === 'short');
+  if (!c) return;
+  if (!spare) return void (spare = loadPlayer(ahead, () => { spare = null; }));
+  if (!spare.ready) return;
+  if (spare.holds === c.item.video) return;
+  spare.box.classList.remove('on');
+  spare.holds = spare.bad = c.item.video;
+  place(spare, c);
+  spare.yt.cueVideoById(c.item.video);
+}
+// A phone that will not play sound in the second player: go back to the first, which has it, and stay there.
+function refused() {
+  if (!sound || paused || !shortCard || live.heard || !spare?.heard || document.hidden || sheet.open) return false;
+  solo = true;
+  live.yt.pauseVideo(); live.box.classList.remove('on');
+  [live, spare] = [spare, live];
+  live.box.classList.remove('on');
+  playShort();
+  return true;
+}
+// Notes that a player really plays with sound on this phone.
+function prove() {
+  const p = live;
+  if (sound && !p.heard) setTimeout(() => { if (sound && p === live && p.yt.getPlayerState() === 1) p.heard = true; }, 1000);
 }
 function shortRunning() {
   // A late event from the Short before this one is not about this card.
-  if (yt.getVideoData && yt.getVideoData().video_id !== shortCard.item.video) return;
+  if (live.yt.getVideoData && live.yt.getVideoData().video_id !== shortCard.item.video) return;
   // Lengths are checked before a Short comes into view (see measure). If this one was not, it plays once and
   // does not come back, because changing the video while someone watches looks like a glitch.
-  judge(shortCard.item, yt.getDuration());
-  const first = stage.className !== 'on';
-  stage.className = 'on';
-  if (first && paused) return yt.pauseVideo();  // paused while it was still loading
+  judge(shortCard.item, live.yt.getDuration());
+  const first = !live.box.classList.contains('on');
+  live.box.classList.add('on');
+  if (first && paused) return live.yt.pauseVideo();  // paused while it was still loading
   if (first) heard(shortCard);
   paused = false;
   pauseIcon(shortCard);
+  prove();
+  ahead();
 }
 function shortEnded() {
   if (!shortCard.enjoyed) { shortCard.enjoyed = true; taste.enjoyed(shortCard.item); }
-  yt.seekTo(0); yt.playVideo();
+  live.yt.seekTo(0); live.yt.playVideo();
 }
 function swapShort() {
   const c = shortCard;
   clearTimeout(c.heard);
   taste.drop(c.item);
-  stage.className = '';
+  live.box.classList.remove('on');
   const was = c.item;
   replace(c);
   if (c.item === was) return stopShort();
@@ -399,30 +448,31 @@ function swapShort() {
 function stopShort() {
   const c = shortCard;
   clearTimeout(c?.heard);
-  shortCard = null; stage.className = ''; paused = false;
+  shortCard = null; paused = false;  // the last picture stays on the card while it moves away
   if (c) pauseIcon(c);
-  if (ytReady) yt.pauseVideo();
+  if (live?.ready) live.yt.pauseVideo();
 }
 function setSound(on) {
   sound = on;
-  if (ytReady) on ? yt.unMute() : yt.mute();
+  for (const p of [live, spare]) if (p?.ready) on ? p.yt.unMute() : p.yt.mute();
+  if (shortCard && live?.ready) prove();
   for (const b of feed.querySelectorAll('[data-do=sound]')) { b.ariaPressed = !on; b.innerHTML = icon(on ? LOUD : QUIET); }
 }
 // The pause button of a Short. It stays paused until the button or the video is pressed again.
 function pauseShort(c) {
   if (shortCard !== c) return startShort(c, true);
-  paused = !(paused || ytReady && yt.getPlayerState() === 2);
-  if (ytReady) paused ? yt.pauseVideo() : yt.playVideo();
+  paused = !(paused || live?.ready && live.yt.getPlayerState() === 2);
+  if (live?.ready) paused ? live.yt.pauseVideo() : live.yt.playVideo();
   pauseIcon(c);
 }
 function pauseIcon(c) {
   const b = c.el.querySelector('[data-do=pause]');
   if (!b) return;
-  const still = shortCard !== c ? !taste.autoplay : paused || ytReady && stage.className === 'on' && yt.getPlayerState() === 2;
+  const still = shortCard !== c ? !taste.autoplay : paused || live?.ready && live.box.classList.contains('on') && live.yt.getPlayerState() === 2;
   b.innerHTML = icon(still ? PLAY : PAUSE);
   b.ariaLabel = still ? 'Play' : 'Pause';
 }
-const rest = away => { if (shortCard && ytReady) away ? yt.pauseVideo() : taste.autoplay && !paused && yt.playVideo(); };
+const rest = away => { if (shortCard && live?.ready) away ? live.yt.pauseVideo() : taste.autoplay && !paused && live.yt.playVideo(); };
 let lastDay = new Date().getDate();
 document.addEventListener('visibilitychange', () => {  // left open overnight
   if (document.hidden || lastDay === new Date().getDate()) return;
@@ -1486,8 +1536,8 @@ $('page').addEventListener('click', async e => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(guide, 2500); });
 
 // ---------- opening ----------
-// The sunrise plays for about two seconds. A tap ends it, and it never outlasts them unless the feed is still loading.
-const SUNRISE = still.matches ? 900 : 1900;
+// The sunrise plays for about two and a half seconds. A tap ends it, and it never outlasts them unless the feed is still loading.
+const SUNRISE = still.matches ? 1400 : 2400;
 let sunUp = false;
 function opened(ask) {
   const box = $('opening');

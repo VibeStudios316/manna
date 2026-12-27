@@ -164,10 +164,10 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 .frame iframe.ready { opacity:1; transition:opacity .3s; }
 
 /* Swipes and taps go through the shared player to the card under it. */
-#stage { position:absolute; z-index:1; border-radius:14px; overflow:hidden; background:#000; opacity:0; pointer-events:none; }
-#stage.on { opacity:1; transition:opacity .2s; }
+.stage { position:absolute; z-index:1; border-radius:14px; overflow:hidden; background:#000; opacity:0; pointer-events:none; }
+.stage.on { opacity:1; transition:opacity .2s; }
 #gauge { position:fixed; left:0; top:0; width:200px; height:200px; z-index:-1; opacity:0; pointer-events:none; }
-#stage iframe { display:block; width:100%; height:100%; border:0; }
+.stage iframe { display:block; width:100%; height:100%; border:0; }
 
 .player { display:flex; align-items:center; gap:14px; align-self:stretch; }
 .player button { flex:none; width:68px; height:68px; border-radius:50%; background:var(--ink); color:var(--sky); display:grid; place-items:center; }
