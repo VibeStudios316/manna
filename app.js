@@ -27,8 +27,42 @@ const today = new Date(), dates = Array.from({ length: 7 }, (_, n) => { const d 
 
 // The Devotionals section holds only what belongs to today: the two readings, and the chapter of Proverbs with the number of the day.
 const MONTHS = 'january february march april may june july august september october november december'.split(' ');
-const isToday = i => { const d = new Date(); return i.day ? i.day === d.getDate() : i.date === `${MONTHS[d.getMonth()]}-${d.getDate()}`; };
-const readings = () => items.filter(i => i.kind === 'devotional' && isToday(i) && taste.votes[i.id]?.v !== -1).sort((a, b) => (b.day || 0) - (a.day || 0) || (a.period < b.period) - (a.period > b.period));
+const dateToday = () => { const d = new Date(); return `${MONTHS[d.getMonth()]}-${d.getDate()}`; };
+// The daily devotionals to choose from. Those with a file are in the public domain and are read here, from data/daily/ (made by
+// scripts/build_daily.py). The others are still under copyright, so they open today's reading on the publisher's own site.
+const BOOKS = {
+  spurgeon: { name: 'Morning and Evening', by: 'Charles Spurgeon' },
+  checkbook: { name: 'Faith’s Checkbook', by: 'Charles Spurgeon', file: true },
+  light: { name: 'Daily Light on the Daily Path', by: 'Bible verses for morning and evening, chosen by Jonathan Bagster', source: 'Daily Light', file: true },
+  jowett: { name: 'My Daily Meditation', by: 'John Henry Jowett', file: true },
+  quiet: { name: 'Thoughts for the Quiet Hour', by: 'D. L. Moody and others', file: true },
+  soul: { name: 'The Diary of an Old Soul', by: 'George MacDonald, a prayer in verse for each day', source: 'George MacDonald' },
+  chambers: { name: 'My Utmost for His Highest', by: 'Oswald Chambers', url: 'https://utmost.org/classic/today/' },
+  piper: { name: 'Solid Joys', by: 'John Piper', url: 'https://www.desiringgod.org/solid-joys' },
+  graham: { name: 'Daily Devotion', by: 'Billy Graham', url: 'https://billygraham.org/devotions/today' },
+  begg: { name: 'Truth For Life Daily Devotional', by: 'Alistair Begg', url: 'https://www.truthforlife.org/devotionals/' },
+  tada: { name: 'Daily Devotional', by: 'Joni Eareckson Tada', url: 'https://www.joniandfriends.org/daily-devotional/' },
+  stanley: { name: 'In Touch Daily Devotions', by: 'Charles Stanley', url: 'https://www.intouch.org/index.php/read/daily-devotions' },
+};
+const bookOf = i => i.book || 'spurgeon', chosen = i => i.day || taste.books.includes(bookOf(i));
+const short = d => { const [m, n] = d.split('-'); return `${MONTHS.indexOf(m) + 1}-${n}`; };  // december-27 -> 12-27
+const website = (book, date) => ({ id: `w-${book}-${short(date)}`, kind: 'devotional', theme: 'faith', book, date, title: BOOKS[book].name, source: BOOKS[book].by, url: BOOKS[book].url });
+// The readings of one month, or of one book that comes as a whole.
+async function daily(book, month) {
+  if (book === 'soul') return (await get('old_soul', 'devotional')).filter(i => +i.date.split('-')[0] === month).map(i => { const n = i.date.split('-')[1]; return { ...i, id: `r-soul-${month}-${n}`, book, date: `${MONTHS[month - 1]}-${n}` }; });
+  return (await get(`daily/${book}-${month}`, 'devotional')).map(i => ({ ...i, book, source: i.by || BOOKS[book].source || (book === 'quiet' ? BOOKS[book].name : BOOKS[book].by) }));
+}
+async function loadBooks() {
+  const month = new Date().getMonth() + 1;
+  for (const rows of await Promise.all(taste.books.filter(b => BOOKS[b]?.file || b === 'soul').map(b => daily(b, month)))) load(rows);
+}
+const isToday = i => { const d = new Date(); return i.day ? i.day === d.getDate() : i.date === dateToday(); };
+const readings = () => {
+  const order = Object.keys(BOOKS), sites = order.filter(b => BOOKS[b].url && taste.books.includes(b)).map(b => website(b, dateToday()));
+  for (const i of sites) all.set(i.id, i);
+  return [...items.filter(i => i.kind === 'devotional' && isToday(i) && chosen(i)), ...sites].filter(i => taste.votes[i.id]?.v !== -1)
+    .sort((a, b) => (b.day || 0) - (a.day || 0) || order.indexOf(bookOf(a)) - order.indexOf(bookOf(b)) || (a.period < b.period) - (a.period > b.period));
+};
 // Whole verses, as many as fit in n letters.
 const opening = (i, n) => { const out = []; let size = 0; for (const [k, t] of i.verses.entries()) { size += t.length; if (k && size > n) break; out.push(`<sup>${k + 1}</sup>${esc(t)}`); } return out.join(' '); };
 
@@ -38,7 +72,9 @@ const infoButton = `<button type="button" class="info" data-do="info">${icon('<c
 const BODY = {
   verse: i => `<blockquote class="big ${size(i.text)}">${esc(i.text)}</blockquote>${refButton(i.ref)}`,
   prayer: i => `<p class="big ${size(i.text)} soft">${esc(i.text.length > 600 ? clip(i.text, 430) : i.text)}</p>${i.text.length > 600 ? '<button type="button" class="more" data-do="read">Read it all</button>' : ''}${isBible(i) ? refButton(i.ref) : `<p class="by">${esc(i.source)}<span>${esc(i.ref)}</span></p>`}`,
-  devotional: i => i.day ? `<h2>${esc(i.ref)}</h2><p class="read">${opening(i, 330)}</p><button type="button" class="more" data-do="chapter">Read the chapter</button>` : `${i.quote ? `<h2>${esc(i.quote)}</h2><p class="by">${esc(i.ref)}, King James Version</p>` : refButton(i.ref)}<p class="read">${esc(clip(i.text, 300))}</p><button type="button" class="more" data-do="read">Read it all</button><p class="by">${esc(i.source)}, Morning and Evening, ${esc(day(i.date))}, ${esc(i.period)}</p>`,
+  devotional: i => (i.day ? `<h2>${esc(i.ref)}</h2><p class="read">${opening(i, innerHeight < 640 ? 200 : 330)}</p>${choices('<button type="button" class="more" data-do="chapter">Read the chapter</button>')}`
+    : i.url ? `<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}</p>${choices(`<a class="more" target="_blank" rel="noopener" href="${esc(i.url)}">Read today’s devotional</a>`)}<p class="by"><span>Opens on ${esc(new URL(i.url).hostname.replace('www.', ''))}</span></p>`
+    : `${devoHead(i)}<p class="read${i.poem ? ' verse' : ''}">${esc(i.poem ? i.text : clip(i.text || '', room(i)))}</p>${choices(!i.poem && (i.text || '').length > room(i) || i.title && i.quote ? '<button type="button" class="more" data-do="read">Read it all</button>' : '')}<p class="by">${esc(devoFoot(i))}</p>`),
   author: i => `<blockquote class="big ${size(i.text)}${LINES(i)}">${esc(clip(i.text, 430))}</blockquote>${i.text.length > 430 ? '<button type="button" class="more" data-do="read">Read it all</button>' : ''}<p class="by">${esc(i.source)}<span>${esc(i.ref)}</span></p>`,
   hymn: i => `<h2>${esc(i.title)}</h2><p class="read verse">${esc(i.stanzas[0])}</p>${i.stanzas.length > 1 ? '<button type="button" class="more" data-do="read">All verses</button>' : ''}<p class="by">${esc(i.source)}</p>`,
   podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${played.left(i.id) || mins(i.seconds)}</span></p>${infoButton}${PREVIEW
@@ -46,6 +82,11 @@ const BODY = {
     : `<div class="player"><button type="button" data-do="play" aria-label="Play">${icon(PLAY)}</button><input type="range" min="0" max="1000" value="${Math.round(1000 * played.part(i.id))}" aria-label="Position"><output>${played.at(i.id) ? clock(played.at(i.id)) : mins(i.seconds)}</output></div>`}`,
   video: i => `<div class="frame ${i.tall ? 'tall' : ''}">${poster(i)}</div><h2 class="small">${esc(i.title)}</h2><div class="from"><p class="by">${esc(i.source)}</p>${infoButton}</div>`,
 };
+// In the Devotionals section every card also leads to the list of authors.
+const choices = button => only === 'devotional' ? `<div class="from">${button}<button type="button" class="info" data-do="books">Choose authors</button></div>` : button;
+const room = i => Math.max(90, (innerHeight < 640 ? 190 : 300) - Math.max(0, (i.title || i.quote || '').length - 50));  // letters of text under the heading
+const devoHead = i => i.title ? `<h2>${esc(i.title)}</h2>${refButton(i.ref)}` : i.quote ? `<h2>${esc(i.quote)}</h2><p class="by">${esc(i.ref)}${bookOf(i) === 'quiet' ? '' : ', King James Version'}</p>` : i.poem ? '' : refButton(i.ref);
+const devoFoot = i => [...new Set([i.source, BOOKS[bookOf(i)].name])].join(', ').replace('Daily Light, ', '') + `, ${day(i.date)}${i.period ? `, ${i.period}` : ''}`;
 const LINES = i => i.poem || i.text.includes('\n') ? ' poem' : '';
 BODY.gospel = i => i.type === 'links' ? `<ul class="links">${i.links.map(l => `<li>${l.url[0] === '#'
     ? `<button type="button" data-do="book" data-book="${esc(l.url.slice(1))}">${esc(l.name)}<small>${esc(l.by)}</small></button>`
@@ -114,7 +155,7 @@ function more(n = 8) {
     for (const i of readings().slice(cards.length)) { taste.took(i); add(i); }
     return;
   }
-  let pool = items.filter(i => known(i) && (i.kind !== 'devotional' || isToday(i) && !taste.recent.includes(i.id)));
+  let pool = items.filter(i => known(i) && (i.kind !== 'devotional' || isToday(i) && chosen(i) && !taste.recent.includes(i.id)));
   if (only === 'short' && pool.filter(i => i.kind === 'short').length < 4) pool = items;
   for (let k = 0; k < n; k++) { const i = taste.pick(pool, only); if (i) add(i); }
   measure();
@@ -359,7 +400,7 @@ let lastDay = new Date().getDate();
 document.addEventListener('visibilitychange', () => {  // left open overnight
   if (document.hidden || lastDay === new Date().getDate()) return;
   lastDay = new Date().getDate();
-  if (only === 'devotional') restart();
+  loadBooks().then(() => { if (only === 'devotional') restart(); });
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) taste.visit(); });
 document.addEventListener('visibilitychange', () => rest(document.hidden || sheet.open || !$('bible').hidden));
@@ -427,6 +468,20 @@ async function share(i) {
     await navigator.clipboard.writeText(text); toast('Copied. Paste it anywhere to share it.');
   } catch (e) { if (e.name !== 'AbortError') toast('Sharing is not available here.'); }
 }
+// A reading of any day, by its id: r-jowett-12-27, r-light-12-27-morning, w-chambers-12-27.
+async function fromBook(id) {
+  const [, kind, book, m, d] = id.match(/^([rw])-([a-z]+)-(\d+)-(\d+)/) || [];
+  if (!Object.hasOwn(BOOKS, book || '') || !MONTHS[m - 1]) return null;
+  if (kind === 'w') return BOOKS[book].url ? website(book, `${MONTHS[m - 1]}-${+d}`) : null;
+  return BOOKS[book].file || book === 'soul' ? (await daily(book, +m)).find(i => i.id === id) : null;
+}
+// Finds what was saved and is no longer in the feed.
+async function recover() {
+  const lost = taste.saved.filter(id => !all.has(id) && /^[rwoc]-/.test(id));
+  if (!lost.length) return;
+  const old = lost.some(id => id[0] === 'c') ? await get('older_podcasts', 'podcast') : [], soul = lost.some(id => id[0] === 'o') ? await get('old_soul', 'author') : [];
+  for (const id of lost) { const i = [...old, ...soul].find(i => i.id === id) || (/^[rw]/.test(id) ? await fromBook(id) : null); if (i) all.set(id, i); }
+}
 // The card a shared link points to, also when it has left the feed since. It comes first in the feed.
 const ACCOUNTS = { 'THE BEAT by Allen Parr': 'Allen Parr', 'Got Questions Ministries': 'Got Questions', 'The Village Church - Flower Mound': 'The Village Church' };  // where YouTube has another name
 let linked = 0;  // when a shared link was opened
@@ -447,7 +502,7 @@ async function shared() {
     }
     const [a, b] = [list[0], list.at(-1)];
     item = a && { id: `b-${a.ref}${a === b ? '' : '-' + b.verse}`, kind: 'verse', theme: 'faith', text: list.map(v => v.text).join(' '), ref: `${a.ref}${a === b ? '' : '-' + b.verse}`, source: BSB.title };
-  } else if (!item) item = id.startsWith('d-') ? await find('devotionals', 'devotional') : id.startsWith('o-') ? await find('old_soul', 'author') : id.startsWith('c-') ? await find('older_podcasts', 'podcast') : null;
+  } else if (!item) item = id.startsWith('d-') ? await find('devotionals', 'devotional') : id.startsWith('o-') ? await find('old_soul', 'author') : /^[rw]-/.test(id) ? await fromBook(id) : id.startsWith('c-') ? await find('older_podcasts', 'podcast') : null;
   if (!item && video) {  // only from the channels in Manna, so nobody can make a link that shows something else here
     const about = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${video[2]}`)}`).then(r => r.ok ? r.json() : null).catch(() => null);
     if (items.some(i => isVideo(i) && i.source === about?.author_name) || ACCOUNTS[about?.author_name]) item = { id, kind: video[1] === 's' ? 'short' : 'video', theme: 'faith', video: video[2], title: about.title, source: ACCOUNTS[about.author_name] || about.author_name, ...(video[1] === 's' && { tall: true }) };
@@ -536,8 +591,9 @@ feed.addEventListener('click', e => {
     case 'share': share(i); break;
     case 'read': readAll(i); break;
     case 'info': infoPage(i); break;
+    case 'books': booksPage(); break;
     case 'book': openBible(b.dataset.book, 1); break;
-    case 'chapter': { const [, book, n, from, to] = /^(.+) (\d+)(?::(\d+)(?:[-,] ?(\d+))?)?$/.exec(i.ref); openBible(book.replace('Psalms', 'Psalm'), +n, +(from || 0), +(to || from || 0)); break; }
+    case 'chapter': { const [, book, n, from, to] = /^(.+?) (\d+)(?::(\d+)(?:[-,] ?(\d+)\b(?!:))?)?/.exec(i.ref); openBible(book.replace('Psalms', 'Psalm'), +n, +(from || 0), +(to || from || 0)); break; }
     case 'play': toggleAudio(c, b); break;
     case 'sound': setSound(!sound); break;
     case 'video': startVideo(c, false); break;
@@ -620,7 +676,8 @@ function open(html) { rest(true); sheet.className = ''; $('page').innerHTML = ht
 const paras = t => t.split(/\n+/).map(p => `<p>${esc(p)}</p>`).join('');
 function readAll(i) {
   if (i.day) open(`<h2>${esc(i.ref)}</h2>${i.verses.map((t, k) => `<p class="line"><sup>${k + 1}</sup>${esc(t)}</p>`).join('')}<p class="by">${esc(i.source)}</p>`);
-  else if (i.kind === 'devotional') open(`${i.quote ? `<h2>${esc(i.quote)}</h2><p class="by">${esc(i.ref)}, King James Version</p>` : `<h2>${esc(i.ref)}</h2>`}${paras(i.text)}<p class="by">${esc(i.source)}, Morning and Evening, ${esc(day(i.date))}, ${esc(i.period)}</p>`);
+  else if (i.url) open(`<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}</p><p><a class="more" target="_blank" rel="noopener" href="${esc(i.url)}">Read today’s devotional</a></p>`);
+  else if (i.kind === 'devotional') open(`${i.title ? `<h2>${esc(i.title)}</h2>${i.quote ? `<blockquote>${esc(i.quote)}</blockquote>` : ''}<p class="by">${esc(i.ref)}</p>` : i.poem ? '' : `<h2>${esc(i.quote || i.ref)}</h2>${i.quote ? `<p class="by">${esc(i.ref)}${bookOf(i) === 'quiet' ? '' : ', King James Version'}</p>` : ''}`}${i.poem ? `<p class="poem">${esc(i.text)}</p>` : paras(i.text || '')}<p class="by">${esc(devoFoot(i))}</p>`);
   else if (i.kind === 'hymn') open(`<h2>${esc(i.title)}</h2>${i.stanzas.map(s => `<p class="verse">${esc(s)}</p>`).join('')}<p class="by">${esc(i.source)}</p>`);
   else if (i.kind === 'podcast' || isVideo(i)) infoPage(i);
   else open(`${i.title ? `<h2>${esc(i.title)}</h2>` : ''}<p class="poem">${esc(i.text)}</p><p class="by">${esc([isBible(i) ? '' : i.source, i.ref].filter(Boolean).join(', '))}</p>`);
@@ -662,10 +719,22 @@ function resourcesPage() {
 function sectionsPage() {
   const grip = icon('<path d="M5 9h14M5 15h14"/>');
   open(`<h1>Edit sections</h1><p>Drag the two lines to move a section. Switch it off to hide it.</p>
-    <ul id="sections"><li class="fixed"><span>For you</span><small>Always first</small></li>${taste.sections().map(k => `<li data-section="${k}">
+    <ul id="sections" class="sections"><li class="fixed"><span>For you</span><small>Always first</small></li>${taste.sections().map(k => `<li data-section="${k}">
       <button type="button" class="grip" aria-label="Move ${KINDS[k].name}. Use the up and down arrow keys.">${grip}</button><span>${KINDS[k].name}</span>
       <button type="button" class="onoff" role="switch" aria-checked="${!taste.hidden.includes(k)}" aria-label="Show ${KINDS[k].name}"><i></i></button></li>`).join('')}</ul>
     <button type="button" id="standard" class="later">Back to the standard order</button>`);
+}
+// Which daily devotionals to show: any number of them.
+function booksPage() {
+  const list = site => `<ul class="sections">${Object.entries(BOOKS).filter(([, b]) => !b.url === !site).map(([k, b]) => `<li><span>${esc(b.name)}<small>${esc(b.by)}</small></span>
+    <button type="button" class="onoff" role="switch" data-devo="${k}" aria-checked="${taste.books.includes(k)}" aria-label="${esc(b.name)}, ${esc(b.by)}"><i></i></button></li>`).join('')}</ul>`;
+  open(`<h1>Daily devotionals</h1><p>Switch on the ones you want to read each day.</p><h3>Read in Manna</h3>${list(false)}<h3>Open on their own website</h3>${list(true)}`);
+}
+async function keepBooks() {
+  taste.books = Object.keys(BOOKS).filter(k => document.querySelector(`[data-devo=${k}]`)?.ariaChecked === 'true');
+  taste.keep();
+  await loadBooks();
+  if (only === 'devotional') restart(); else rethink();
 }
 function keepSections() {
   const rows = [...document.querySelectorAll('[data-section]')];
@@ -674,7 +743,7 @@ function keepSections() {
 }
 $('page').addEventListener('click', e => {
   const b = e.target.closest('.onoff');
-  if (b) { b.ariaChecked = b.ariaChecked !== 'true'; keepSections(); }
+  if (b) { b.ariaChecked = b.ariaChecked !== 'true'; b.dataset.devo ? keepBooks() : keepSections(); }
   if (e.target.id === 'standard') { taste.arrange([], []); chips(); sectionsPage(); }
 });
 $('page').addEventListener('keydown', e => {
@@ -763,7 +832,7 @@ function profilePage() {
     <h2>My likes</h2>${any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}` : '<p>Nothing yet. Give a few cards a thumbs up or down and your likes will show here.</p>'}
     ${taste.blocked.length ? `<h3>Hidden channels</h3><p>A thumbs down on a Short hides its YouTube channel.</p><ul class="blocked">${taste.blocked.map(s => `<li><span>${esc(s)}</span><button type="button" data-unblock="${esc(s)}" aria-label="Show ${esc(s)} again">Show again</button></li>`).join('')}</ul>` : ''}
     <h3>Settings</h3><label class="switch"><input type="checkbox" id="autoplay" ${taste.autoplay ? 'checked' : ''}> Start videos on their own, with the sound off</label>
-    <button type="button" id="arrange-too" class="more">Edit sections</button>
+    <button type="button" id="arrange-too" class="more">Edit sections</button> <button type="button" id="books-too" class="more">Daily devotionals</button>
     ${any ? '<button type="button" id="reset" class="more">Start over</button>' : ''}
     <h3>About</h3><p>Your likes, your history and your streak stay on this device. Verses are from the Berean Standard Bible, which is in the public domain. Prayers come from the Bible or from historic Christian prayer books. Videos and podcasts play from the ministries that made them. The older books, such as Spurgeon’s, are in the public domain. Newer authors appear only in short quotes.</p>`);
 }
@@ -792,6 +861,7 @@ $('page').addEventListener('click', e => {
   if (b.id === 'sign-in') signIn();
   if (b.id === 'sign-out') { yv.signOut(); sheet.close(); drawChapter(); toast('Signed out. Your highlights stay on this device.'); }
   if (e.target.id === 'arrange-too') sectionsPage();
+  if (e.target.id === 'books-too') booksPage();
   if (e.target.id === 'reset') { taste.reset(); profilePage(); rethink(); toast('The feed has forgotten your likes'); }
 });
 $('page').addEventListener('change', e => { if (e.target.name === 'look') setLook(e.target.value); if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } });
@@ -1187,7 +1257,8 @@ feed.addEventListener('wheel', e => {
 // ---------- start ----------
 const get = (f, kind) => fetch(`data/${f}.json`).then(r => r.ok ? r.json() : []).catch(() => [])
   .then(rows => rows.map(r => ({ ...r, kind: kind || r.kind })));
-function load(rows) { for (const r of rows) if (KINDS[r.kind] && !all.has(r.id)) { all.set(r.id, r); items.push(r); } }
+const fed = new Set();  // what the feed can pick from; a shared or saved card can be in all without being here
+function load(rows) { for (const r of rows) if (KINDS[r.kind] && !fed.has(r.id)) { fed.add(r.id); all.set(r.id, r); items.push(r); } }
 
 function tabs() {
   const here = !$('bible').hidden ? 'bible' : only === 'short' ? 'shorts' : 'feed';
@@ -1289,9 +1360,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) setT
   const first = await shared();
   $('loading').remove(); chips(); restart(first); setTimeout(guide, 2500);
   if (location.hash === '#bible') { history.replaceState(null, '', './'); openBible(); }  // back from signing in
-  load(await slow); chips();
+  load(await slow); await loadBooks(); chips();
   for (const { item } of played.list) if (!all.has(item.id)) all.set(item.id, item);  // what has left the feed still opens from the history
-  if (only === 'devotional') more();
+  if (only === 'devotional') restart();
+  recover();
 })();
 if (!PREVIEW && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

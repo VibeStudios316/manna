@@ -261,21 +261,27 @@ dialog .more { background:var(--pen); color:var(--paper); margin-top:12px; }
 /* Edit sections */
 #menu #arrange { display:flex; align-items:center; gap:8px; font-size:15px; opacity:.85; }
 #menu #arrange svg { width:20px; height:20px; }
-#arrange-too { display:flex; margin:12px 0; }
-#sections li { position:relative; display:flex; align-items:center; gap:6px; min-height:54px; border-bottom:1px solid var(--line); background:var(--paper); }
-#sections span { flex:1; font-weight:600; }
-#sections .fixed { padding-left:50px; }
-#sections small { opacity:.7; }
-#page #sections button { display:grid; place-items:center; width:auto; padding:0; border:0; flex:none; }
-#page #sections .grip { width:44px; height:52px; cursor:grab; touch-action:none; -webkit-user-select:none; user-select:none; }
-#sections .grip svg { width:24px; height:24px; opacity:.6; }
-#page #sections .onoff { width:56px; height:52px; justify-items:end; }
-#sections .onoff i { width:48px; height:28px; padding:3px; border-radius:14px; background:var(--line); transition:background .15s; }
-#sections .onoff i::before { content:""; display:block; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px #0004; transition:translate .15s; }
-#sections .onoff[aria-checked=true] i { background:#d9694f; }
-#sections .onoff[aria-checked=true] i::before { translate:20px 0; }
-#sections li:has(.onoff[aria-checked=false]) span { opacity:.55; }
-#sections .drag { z-index:1; border-radius:12px; border-color:transparent; box-shadow:0 6px 20px #0004; cursor:grabbing; }
+#arrange-too, #books-too { display:flex; margin:12px 0; }
+.sections li { position:relative; display:flex; align-items:center; gap:6px; min-height:54px; border-bottom:1px solid var(--line); background:var(--paper); }
+.sections span { flex:1; font-weight:600; }
+.sections .fixed { padding-left:50px; }
+.sections small { opacity:.7; }
+#page .sections button { display:grid; place-items:center; width:auto; padding:0; border:0; flex:none; }
+#page .sections .grip { width:44px; height:52px; cursor:grab; touch-action:none; -webkit-user-select:none; user-select:none; }
+.sections .grip svg { width:24px; height:24px; opacity:.6; }
+#page .sections .onoff { width:56px; height:52px; justify-items:end; }
+.sections .onoff i { width:48px; height:28px; padding:3px; border-radius:14px; background:var(--line); transition:background .15s; }
+.sections .onoff i::before { content:""; display:block; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px #0004; transition:translate .15s; }
+.sections .onoff[aria-checked=true] i { background:#d9694f; }
+.sections .onoff[aria-checked=true] i::before { translate:20px 0; }
+.sections li:has(.onoff[aria-checked=false]) span { opacity:.55; }
+.sections .drag { z-index:1; border-radius:12px; border-color:transparent; box-shadow:0 6px 20px #0004; cursor:grabbing; }
+
+#page .sections li:has([data-devo]) span { opacity:1; }
+#page .sections span small { opacity:.8; font-weight:500; line-height:1.35; }
+#page .sections span { padding:10px 0; line-height:1.3; }
+.card.devotional .from { flex-wrap:wrap; margin-top:0; }
+[data-buttons=under] .card.devotional .from { justify-content:center; }
 
 /* How to save Manna to the home screen */
 dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-bottom:12px; text-align:center; }
@@ -334,3 +340,4 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 .two [aria-current] { background:var(--pen); color:var(--paper); }
 #page .part { display:block; height:4px; margin-top:8px; border-radius:2px; background:var(--line); overflow:hidden; }
 #page .part b { display:block; height:100%; background:#d9694f; }
+@media (max-height:640px) { .card.devotional .scene { transform:translateY(33%); } }  /* the text needs the room */

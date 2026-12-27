@@ -39,6 +39,10 @@ for name in ('author_prayers.json', 'library.json', 'hymns.json', 'devotionals.j
     for row in load(name):
         if not row.get('source') or 'this app' in row['source']: bad.append((name, row['id'], 'no source'))
 
+for path in sorted((DATA / 'daily').glob('*.json')):
+    for row in load(f'daily/{path.name}'):
+        if set(row) - {'id', 'theme', 'date', 'period', 'title', 'quote', 'ref', 'text', 'by'} or not row.get('ref') or not (row.get('text') or row.get('quote')): bad.append((path.name, row['id'], 'incomplete'))
+
 print(f'{len(official)} verses in the official text. Checked {count} verses in the feed, and all {len(shipped)} in search.')
 print(f'{len(titles)} passages leave out a title or music note:', *titles, sep='\n  ')
 for b in bad: print('DIFFERENT:', *b, sep='\n  ')

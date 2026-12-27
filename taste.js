@@ -29,13 +29,14 @@ class Taste {
     this.order = saved.order || [];     // the sections in the person's own order, empty for the standard one
     this.hidden = saved.hidden || [];   // the sections taken off the top row and the menu
     this.blocked = saved.blocked || []; // YouTube channels never to show again, after a thumbs down on one of their Shorts
+    this.books = saved.books || ['spurgeon'];  // the daily devotionals to show
     this.recent = [];
     this.lastKind = '';
     this.weigh();
   }
   keep() {
-    const { votes, watched, seen, saved, skip, fits, autoplay, days, order, hidden, blocked } = this;
-    try { this.store?.setItem('manna', JSON.stringify({ votes, watched, seen, saved, skip, fits, autoplay, days, order, hidden, blocked })); } catch {}
+    const { votes, watched, seen, saved, skip, fits, autoplay, days, order, hidden, blocked, books } = this;
+    try { this.store?.setItem('manna', JSON.stringify({ votes, watched, seen, saved, skip, fits, autoplay, days, order, hidden, blocked, books })); } catch {}
   }
   static keys(item) {
     const keys = ['kind:' + item.kind, 'theme:' + item.theme];
