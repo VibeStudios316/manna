@@ -1014,8 +1014,8 @@ function chips() {
   const row = [['', 'For you'], ...Object.entries(KINDS).map(([k, v]) => [k, v.name])].filter(([k]) => !k || !KINDS[k].inFeedOnly && items.some(i => i.kind === k));
   $('kinds').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${k === only}">${n}</button>`).join('');
   $('menu').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}"${k === only ? ' aria-current="true"' : ''}>${n}</button>`).join('')
-    + `<button type="button" id="mode" role="switch" aria-checked="${document.documentElement.dataset.mode === 'dark'}">Dark mode<i></i></button>`
-    + '<button type="button" id="about">About</button><button type="button" data-kind="gospel">The Gospel</button><button type="button" id="resources">Resources</button><a href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support us</a>';
+    + '<button type="button" id="about">About</button><button type="button" data-kind="gospel">The Gospel</button><button type="button" id="resources">Resources</button><a href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support us</a>'
+    + `<button type="button" id="mode" role="switch" aria-checked="${document.documentElement.dataset.mode === 'dark'}">Dark mode<i></i></button>`;
 }
 for (const id of ['kinds', 'menu']) $(id).addEventListener('click', e => {
   if (e.target.closest('a')) menu(false);
