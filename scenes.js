@@ -48,6 +48,9 @@ function sceneFor(item, theme = look) {
   return { sky, low, ink, far, mid, near, orb };
 }
 
+// A colour between two others, k of the way from the first.
+const mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+
 // shape is the width of the place it goes in, divided by the height.
 function drawScene(item, theme = look, shape = innerWidth / (innerHeight * .36)) {
   const name = theme === 'landscapes' ? SCENE_FOR[item.theme] || 'dawn' : theme, c = sceneFor(item, theme), dark = document.documentElement.dataset.mode === 'dark';
@@ -116,8 +119,13 @@ function drawScene(item, theme = look, shape = innerWidth / (innerHeight * .36))
     s = '';
     for (let i = 0; i < W / 12; i++) s += `<circle cx="${rnd() * W}" cy="${rnd() * 300 - 20}" r="${1 + rnd() * 1.9}" fill="${c.orb}" opacity="${.5 + rnd() * .5}"/>`;
     const R = 46 + rnd() * 16, py = 120, qx = ox < W * .42 ? ox + W * .4 : ox - W * .28, q = 13 + rnd() * 9, tilt = -24 + rnd() * 12;
-    const half = (sweep, w) => `<path d="M${-R * 1.75} 0A${R * 1.75} ${R * .42} 0 0 ${sweep} ${R * 1.75} 0" fill="none" stroke="${dark ? c.orb : c.mid}" stroke-width="${w}"/>`;
-    s += `<g transform="translate(${ox} ${py}) rotate(${tilt})">${half(1, 7)}<circle r="${R}" fill="${c.orb}"/><path d="M${-R * .94} ${-R * .34}Q0 ${-R * .1} ${R * .94} ${-R * .34}L${R} 0Q0 ${R * .26} ${-R} 0Z" fill="${c.far}" opacity=".55"/>${half(0, 7)}</g>`
+    // Saturn, seen a little from above. The stripes and the ring are circles seen at the same angle, so their curves match.
+    // The whole ring is drawn first, then the planet, then the front of the ring again.
+    const flat = .27, night = c.ink > '#888888', ring = night ? mix(c.orb, c.far, .52) : c.mid, stripe = mix(c.orb, c.far, night ? .24 : .34);
+    const band = (from, to, front) => [from, to].map(k => k * R).map((a, i) => `${i ? 'L' : 'M'}${i ? a : -a} 0A${a} ${a * flat} 0 0 ${front === !i ? 0 : 1} ${i ? -a : a} 0`).join('') + 'Z';
+    const half = front => `<path d="${band(1.36, 1.6, front)}${band(1.67, 1.98, front)}" fill="${ring}" stroke="${ring}" stroke-width=".6"/>`;
+    const belt = (top, low) => { const [w, v] = [top, low].map(y => Math.sqrt(1 - y * y) * R); return `<path d="M${-w} ${top * R}A${w} ${w * flat} 0 0 0 ${w} ${top * R}A${R} ${R} 0 0 1 ${v} ${low * R}A${v} ${v * flat} 0 0 1 ${-v} ${low * R}A${R} ${R} 0 0 1 ${-w} ${top * R}Z" fill="${stripe}"/>`; };
+    s += `<g transform="translate(${ox} ${py}) rotate(${tilt})">${half(false)}${half(true)}<circle r="${R}" fill="${c.orb}"/>${belt(-.78, -.6)}${belt(-.36, -.14)}${half(true)}</g>`
       + `<circle cx="${qx}" cy="${190 + rnd() * 30}" r="${q}" fill="${c.far}"/>` + ridge(320, 60, 4, c.mid);
     for (let x = 30 + rnd() * 50; x < W; x += 90 + rnd() * 90) { const w = 14 + rnd() * 16; s += `<ellipse cx="${x}" cy="${ground(x) + 26 + rnd() * 10}" rx="${w}" ry="${w * .3}" fill="${c.near}" opacity=".4"/>`; }
     s += ridge(385, 50, 3, c.near);
