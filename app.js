@@ -128,10 +128,11 @@ function rethink() {
   taste.recent = cards.map(c => c.item.id).slice(-600);
   more();
 }
-function restart() {
+function restart(first) {
   stopAudio(); stopShort();
   for (const c of cards) { near.unobserve(c.el); here.unobserve(c.el); clearTimeout(c.timer); clearTimeout(c.liked); c.el.remove(); }
   cards = []; now = -1; feed.scrollTop = 0;
+  if (first) { taste.took(first); add(first); }
   more();
 }
 
@@ -394,37 +395,47 @@ const label = i => isVideo(i) || i.kind === 'podcast' ? i.source : i.theme;
 // Sharing sends one sentence with a link to that very card. In a link, a verse from the Bible tab is written as b-John_3:16.
 const SITE = 'https://vibestudios316.github.io/manna/';
 async function share(i) {
-  const text = `I’m using Manna, check it out at ${SITE}#read=${encodeURI(i.links ? 'gospel' : i.id.replace(/ /g, '_'))}`;
+  const text = `I’m using Manna, check it out at ${SITE}#read=${encodeURI(i.id.replace(/ /g, '_'))}`;
   try {
     if (navigator.share && !PREVIEW) return await navigator.share({ text });
     await navigator.clipboard.writeText(text); toast('Copied. Paste it anywhere to share it.');
   } catch (e) { if (e.name !== 'AbortError') toast('Sharing is not available here.'); }
 }
-// Opens what a shared link points to, also when it has left the feed since.
-async function openShared() {
-  if (!location.hash.startsWith('#read=')) return;
+// The card a shared link points to, also when it has left the feed since. It comes first in the feed.
+let linked = 0;  // when a shared link was opened
+async function shared() {
+  if (!location.hash.startsWith('#read=')) return null;
   let id = '';
   try { id = decodeURIComponent(location.hash.slice(6)); } catch {}
   history.replaceState(null, '', './');
-  if (id === 'gospel') return gospelPage();
-  const verse = id.match(/^b-(?:.*-)?([^-]+)_(\d+):(\d+)(?:.*?(\d+))?$/);
+  const find = async (file, kind) => (await get(file, kind)).find(r => r.id === id);
+  const verse = id.match(/^b-(?:.*-)?([^-]+)_(\d+):(\d+)(?:.*?(\d+))?$/), video = id.match(/^([sy])-([\w-]{11})$/);
+  let item = all.get(id) || (id === 'gospel' ? items.find(i => i.kind === 'gospel') : null);
   if (verse) {
     await loadSearch();
-    const book = verse[1].replace(/_/g, ' ');
-    return search.books.includes(book) ? openBible(book, +verse[2], +verse[3], +(verse[4] || verse[3])) : toast('This is no longer in Manna.');
-  }
-  const find = async (file, kind) => (await get(file, kind)).find(r => r.id === id);
-  const video = id.match(/^([sy])-([\w-]{11})$/);
-  let item = all.get(id) || (id.startsWith('d-') ? await find('devotionals', 'devotional') : id.startsWith('o-') ? await find('old_soul', 'author') : id.startsWith('c-') ? await find('older_podcasts', 'podcast') : null);
+    const [, book, chapter, from, to = from] = verse, list = [];
+    for (const v of search.verses) if (v.book === book.replace(/_/g, ' ') && v.chapter === +chapter && v.verse >= from && v.verse <= to) {
+      if (list.length && list.reduce((n, x) => n + x.text.length, v.text.length) > 700) break;  // whole verses, as many as a card holds
+      list.push(v);
+    }
+    const [a, b] = [list[0], list.at(-1)];
+    item = a && { id: `b-${a.ref}${a === b ? '' : '-' + b.verse}`, kind: 'verse', theme: 'faith', text: list.map(v => v.text).join(' '), ref: `${a.ref}${a === b ? '' : '-' + b.verse}`, source: BSB.title };
+  } else if (!item) item = id.startsWith('d-') ? await find('devotionals', 'devotional') : id.startsWith('o-') ? await find('old_soul', 'author') : id.startsWith('c-') ? await find('older_podcasts', 'podcast') : null;
   if (!item && video) {  // only from the channels in Manna, so nobody can make a link that shows something else here
     const about = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${video[2]}`)}`).then(r => r.ok ? r.json() : null).catch(() => null);
     if (items.some(i => isVideo(i) && i.source === about?.author_name)) item = { id, kind: video[1] === 's' ? 'short' : 'video', theme: 'faith', video: video[2], title: about.title, source: about.author_name, ...(video[1] === 's' && { tall: true }) };
   }
-  if (!item) return toast('This is no longer in Manna.');
-  all.set(id, item);
-  goTo(item);
+  if (!item) { toast('This is no longer in Manna.'); return null; }
+  if (!all.has(item.id)) all.set(item.id, item);
+  linked = Date.now();
+  return item;
 }
-addEventListener('hashchange', openShared);
+addEventListener('hashchange', async () => {
+  const item = await shared();
+  if (!item) return;
+  if (sheet.open) sheet.close();
+  closeBible(); only = ''; chips(); restart(item);
+});
 function step(d) { cards[Math.max(0, now + d)]?.el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
 
 // Back to the first card. From far down, jump most of the way and glide the rest.
@@ -1172,7 +1183,7 @@ function guide() {
   if (PREVIEW || inApp || note('manna-saved') || Date.now() - guided < HOURS * 36e5 || document.hidden) return;
   const steps = guideSteps();
   if (!steps) return;
-  if (sheet.open || !$('menu').hidden || !$('bible').hidden) return setTimeout(guide, 5000);  // not over something they are doing
+  if (sheet.open || !$('menu').hidden || !$('bible').hidden || now < 1 && Date.now() - linked < 45e3) return setTimeout(guide, 5000);  // not over something they are doing, or a card someone sent them
   guided = Date.now();
   try { sessionStorage.setItem('manna-guide', guided); } catch {}
   open(`<img src="icons/icon-192.png" alt=""><h1>Save Manna to your ${/Android|iP(hone|od|ad)/.test(agent) || isIPad ? 'home screen' : 'computer'}</h1><p>It opens like an app, with one tap.</p>`
@@ -1196,9 +1207,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) setT
     get('library', 'author'), get('passages', 'author'), get('old_soul', 'author').then(r => r.filter(i => dates.includes(i.date))), get('shorts', 'short'), get('videos'), get('podcasts', 'podcast')])) load(rows);
   if (!items.length) { $('loading').textContent = 'The feed could not load. Check your connection and open the app again.'; return; }
   for (const i of items.filter(i => i.use)) items.splice(items.indexOf(i), 1);  // a pointer to a video, not a card
-  $('loading').remove(); chips(); more(); setTimeout(guide, 2500);
+  const first = await shared();
+  $('loading').remove(); chips(); restart(first); setTimeout(guide, 2500);
   if (location.hash === '#bible') { history.replaceState(null, '', './'); openBible(); }  // back from signing in
-  openShared();
   load(await slow); chips();
   if (only === 'devotional') more();
 })();
