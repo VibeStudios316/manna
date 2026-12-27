@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- The only places this page may load anything from. https://scrollmanna.com is for an app saved at the old address, see sw.js. test/safety.test.js checks the fingerprints. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://scrollmanna.com https://www.youtube.com https://www.youtube-nocookie.com 'sha256-ggdJvRBT2vCAlhyhX9HSUAXNjDmjONNpNU9q6yC5uLU=' 'sha256-RKvyi4IzQtygPKlBbqhpAT73Rn8ENk0GDVO2SQr7dbI='; style-src 'self' https://scrollmanna.com 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://scrollmanna.com data: https://i.ytimg.com; media-src https: data: blob:; connect-src 'self' https://scrollmanna.com https://api.youversion.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://www.youtube.com; manifest-src 'self' https://scrollmanna.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Manna</title>
 <meta name="claude:search" content="An endless, swipeable feed of Bible verses, prayers, devotionals, hymns, quotes, videos and podcasts, with a separate Shorts section of 15 to 60 second videos from Christian ministries. A Bible tab holds every book and chapter to read. Search covers the whole Bible by word, topic or reference, and the sermons, videos, prayers and authors in the feed. A person gives each card a thumbs up or down and the feed shows more of what they like. Full-screen colour cards with drawn landscapes, like a Christian version of a reels or social media feed.">
 <meta name="description" content="An endless feed of Bible verses, prayers, devotionals and Christian teaching.">

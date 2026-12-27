@@ -5,6 +5,7 @@ Runs on every change (see .github/workflows/check.yml). Compares every character
 The one thing left out of a passage is a psalm's title or closing music note ("For the choirmaster. A Psalm of David.").
 """
 import hashlib, json, pathlib, re, sys, urllib.request
+from fitting import OUT, fits, fits_short
 
 DATA = pathlib.Path(__file__).resolve().parent.parent / 'data'
 raw = open(sys.argv[1], 'rb').read() if len(sys.argv) > 1 else urllib.request.urlopen('https://bereanbible.com/bsb.txt', timeout=60).read()
@@ -42,6 +43,20 @@ for name in ('author_prayers.json', 'library.json', 'hymns.json', 'devotionals.j
 for path in sorted((DATA / 'daily').glob('*.json')):
     for row in load(f'daily/{path.name}'):
         if set(row) - {'id', 'theme', 'date', 'period', 'title', 'quote', 'ref', 'text', 'by'} or not row.get('ref') or not (row.get('text') or row.get('quote')): bad.append((path.name, row['id'], 'incomplete'))
+
+# What comes in by itself every day: nothing unfit, and no address that could run code in the app.
+KINDS = {'shorts.json': fits_short, 'videos.json': fits, 'podcasts.json': fits, 'older_podcasts.json': fits, 'free_music.json': fits, 'radio.json': fits}
+for name, fit in KINDS.items():
+    for row in load(name):
+        if not fit(row['title']) or row['id'] in OUT: bad.append((name, row['id'], 'does not fit: ' + row['title']))
+        if 'video' in row and not re.fullmatch(r'[\w-]{11}', row['video']): bad.append((name, row['id'], 'not a video'))
+        for key in ('audio', 'link', 'from'):
+            if key in row and not re.match(r'https://[\w.-]+/', row[key]): bad.append((name, row['id'], f'{key}: {row[key]}'))
+
+# Old books use names for people that hurt today. The words are not changed; a reading that has one is left out.
+for path in [DATA / 'devotionals.json', DATA / 'library.json', DATA / 'passages.json', DATA / 'author_prayers.json', DATA / 'hymns.json', *sorted((DATA / 'daily').glob('*.json'))]:
+    for row in json.loads(path.read_text(encoding='utf-8')):
+        if re.search(r"negro|papist|popish|romanis[mt]", json.dumps(row), re.I): bad.append((path.name, row['id'], 'has a name that hurts'))
 
 print(f'{len(official)} verses in the official text. Checked {count} verses in the feed, and all {len(shipped)} in search.')
 print(f'{len(titles)} passages leave out a title or music note:', *titles, sep='\n  ')

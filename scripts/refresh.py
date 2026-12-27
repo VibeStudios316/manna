@@ -9,6 +9,7 @@ Podcasts come from the shows' own RSS feeds. If a source cannot be read, its pre
 """
 import concurrent.futures as cf, datetime, email.utils, html, json, pathlib, re, sys, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
+from fitting import OUT, fits, fits_short
 
 HERE = pathlib.Path(__file__).resolve().parent
 DATA = HERE.parent / 'data'
@@ -58,19 +59,6 @@ SHORTS = {'desiringGod': ('Desiring God', 'faith'), 'ligonier': ('Ligonier Minis
           'uniontheology': ('Union Theology', 'grace'), 'STRvideos': ('Stand to Reason', 'faith'),
           'everywomanatheologian': ('Every Woman a Theologian', 'wisdom'), 'thevillagechurch': ('The Village Church', 'grace'),
           'LivingontheEdgewithChipIngram': ('Chip Ingram', 'strength')}
-# Creators who also speak about disputes and the news. Their Shorts on those subjects are left out.
-CREATORS = {'Gavin Ortlund', 'Sean McDowell', 'Allen Parr', 'Daily Disciple', 'Spoken Gospel', 'Got Questions', 'Union Theology', 'Stand to Reason',
-            'Every Woman a Theologian', 'The Village Church', 'Chip Ingram'}
-DISPUTED = re.compile('|'.join([
-    r"catholic|orthodox|protestant|denominat|luther\b|schism|relics?\b|\bmary\b|\bsaints?\b|sola scriptura|canon\b|creed|calvinis|infant|bapti[sz]|tongues|spiritual gifts|founded by",
-    r"muslim|islam|hindu|buddh|mormon|joseph smith|scien(ce|tology)|other religions?|every religion|gospel of barnabas|shroud|near-death",
-    r"politic|republican|democrat|election|vote|nationalis|right vs left|world leader|trump|kirk|iran\b|israel\b|immigra|feminis|misogyn|trad wife|women (be|pray)|gender|\bgay\b|drag queen|love is love",
-    r"demon|possess|deliverance|satan|occult|\bcult\b|ghosts?|zombies?|trick or treat|antichrist|end times|tribulation|666|harlot|unforgivable|apostles|false prophets?|church founded",
-    r"lust|hook.?up|spicy|guard your eyes|\U0001F33D|contracepti|before marriage|divorce|killed|judas|hell\b|wicked woman|lose your salvation|free will|does god choose",
-    r"fraud|con man|crazy lady|very confused|defends himself|exposing|debate|viral churches|spectacle|sermon prop|worship leaders|wom[ae]n .*pastors?|influencer",
-    r"lgbt|homosexual|lesbian|\btrans\b|transgender|pronoun|progressive|banned|hateful|anti.?women|degrades|female pastors?|woman lead|multiple wives|self.?pleasure|stripper|sexual|virgin",
-    r"tik.?tok|youtuber|celebrit|demi lovato|laughably|\bwrong\b.*(pastor|church)|(pastor|church).*\bwrong\b|\bjews?\b|jewish|cheeses|jesse lee|venom|crown of thorns|problem with (christians|modern)|ark of the covenant|\bwars?\b|heretic|heresy|hebrew israel",
-    r"\bai\b|chatgpt|trivia|guess|comic con|dr\. doom|batman|superman|\bthor\b|freddy|the chosen|challenge|bloopers|laughing|unboxing|my new book|chapter was|introducing|promo|nashvill|subscribe|my jacket|thrifting|went to|bestie"]), re.I)
 PER_CHANNEL = 60
 SEASON = re.compile(r'\b(christmas|advent|easter|good friday|new year|halloween)\b', re.I)  # not at the front all year
 POPULAR = 20  # of those, a channel's most watched
@@ -82,7 +70,6 @@ PROMO = re.compile('|'.join([
     r"\b(behind the scenes|bts|in the studio|meet the|event|tour|conference|weekend|highlights|gathered|declaration|proclaimed|lifted high|labor day|thanksgiving)\b",
     r"\b(help (cover|equip|make)|donat\w*|milestone|global (reach|community)|in \d+ languages|flip the script|got a group|join a conversation|with your group|daily devo\w*|happy easter|prepare him room|heard about god)\b",
     r"^sermon:|\d{1,2}/\d{1,2}\b|^(january|february|march|april|may|june|july|august|september|october|november|december) \d"]), re.I)
-SKIP = re.compile(r'\b(sex\w*|porn\w*|adulter\w*|abus\w*|suicid\w*|abortion)\b', re.I)  # adult topics stay out of a surprise feed
 
 def get(url):
     req = urllib.request.Request(url, headers={'User-Agent': 'feed-refresh/1.0'})
@@ -101,6 +88,7 @@ def video(line):
     except urllib.error.HTTPError as e: return vid, None, f'HTTP {e.code}'   # 401: embedding off, 404: gone
     except OSError as e: return vid, 'keep', str(e)
     name = info['author_name']
+    if not fits(info['title']): return vid, None, 'not fitting: ' + info['title']
     if name not in CHANNELS and not (kind == 'music' and (name in MUSIC or name in NAMES)): return vid, None, f'channel {name!r}'
     row = {'id': 'y-' + vid, 'kind': kind, 'theme': theme, 'video': vid, 'title': re.sub(r'\s*#\w+', '', info['title']).strip(), 'source': NAMES.get(name, name.replace('KeithandKristyn', 'Keith & Kristyn').removesuffix(' - Topic'))}
     if kind == 'music': row['genre'] = line.split()[0].split(',')
@@ -154,18 +142,20 @@ def seconds(s):
         n = n * 60 + int(part)
     return n
 
+ITUNES = '{http://www.itunes.com/dtds/podcast-1.0.dtd}'
 def show(name, url, theme):
     rows = []
     for it in ET.fromstring(get(url)).iter('item'):
         enc, title = it.find('enclosure'), html.unescape((it.findtext('title') or '').strip())
-        if enc is None or not title or SKIP.search(title): continue
+        about = ' '.join(it.findtext(k) or '' for k in ('description', ITUNES + 'summary', ITUNES + 'subtitle', ITUNES + 'keywords'))
+        if enc is None or not title or not fits(title, about) or (it.findtext(ITUNES + 'explicit') or '').strip().lower() in ('yes', 'true', 'explicit'): continue
         audio = enc.get('url', '').replace('http://', 'https://', 1)
         if not audio.startswith('https://'): continue
         key = re.sub(r'[^A-Za-z0-9]+', '-', it.findtext('guid') or audio)[-60:].strip('-')
         date = email.utils.parsedate_to_datetime(it.findtext('pubDate')).date().isoformat() if it.findtext('pubDate') else ''
         link = (it.findtext('link') or '').strip().replace('http://', 'https://', 1)
         rows.append({'id': 'c-' + key, 'theme': theme, 'title': title, 'source': name, 'audio': audio, 'date': date,
-                     'seconds': seconds(it.findtext('{http://www.itunes.com/dtds/podcast-1.0.dtd}duration')), **({'link': link} if link.startswith('https://') else {})})
+                     'seconds': seconds(it.findtext(ITUNES + 'duration')), **({'link': link} if link.startswith('https://') else {})})
     return sorted(rows, key=lambda r: r['date'], reverse=True)
 
 # 'Who Is Jesus? (Part 2 of 6)' belongs to the series 'who is jesus'. seriesOf in app.js does the same.
@@ -181,13 +171,13 @@ def podcasts():
         except Exception as e: new = []; print('podcast', name, repr(e))
         parts += [r for r in new[PER_SHOW:] if series(r)]
         new = new[:PER_SHOW]
-        rows += new or [r for r in before if r['source'] == name]
+        rows += new or [r for r in before if r['source'] == name and fits(r['title'])]
         print(len(new), 'new episodes:', name)
     rows += json.loads((HERE / 'sermons.json').read_text(encoding='utf-8'))  # sermon series without a podcast feed
     save('podcasts.json', rows)
     # Episodes that left the feed, so that a link someone shared keeps working.
     # And the other parts of every series in it, which the shows' own feeds hold for longer than Manna shows them.
-    here, gone = {r['id'] for r in rows}, {r['id']: r for r in old('older_podcasts.json') + before}
+    here, gone = {r['id'] for r in rows}, {r['id']: r for r in old('older_podcasts.json') + before if fits(r['title'])}
     known = {series(r) for r in [*rows, *gone.values()]}
     gone |= {r['id']: r for r in parts if series(r) in known}
     save('older_podcasts.json', sorted((r for k, r in gone.items() if k not in here), key=lambda r: r['date'])[-3000:])
@@ -205,9 +195,10 @@ def shorts_page(handle):
     def read(address):
         found = {}
         for m in re.finditer(r'"accessibilityText":"((?:[^"\\]|\\.)*?), ([\d.,]+) ?(thousand|million)? ?views? - play Short".{0,3000}?"videoId":"([\w-]{11})"', address):
-            title = re.sub(r'\s*#\w[\w ]*$|\s*#\w+|\s*\|\s*(#?shorts?)?\s*$', '', json.loads(f'"{m[1]}"'), flags=re.I).strip()
+            whole = json.loads(f'"{m[1]}"')
+            title = re.sub(r'\s*#\w[\w ]*$|\s*#\w+|\s*\|\s*(#?shorts?)?\s*$', '', whole, flags=re.I).strip()
             views = round(float(m[2].replace(',', '')) * {'thousand': 1e3, 'million': 1e6}.get(m[3], 1))
-            if title and not SKIP.search(title) and not PROMO.search(title): found.setdefault(m[4], (title, views))
+            if title and fits(whole) and fits_short(title) and 's-' + m[4] not in OUT and not PROMO.search(title): found.setdefault(m[4], (title, views))
         return found
     page = get(f'https://www.youtube.com/@{handle}/shorts').decode('utf-8', 'replace')
     channel = re.search(r'"externalId":"UC([\w-]{22})"', page)
@@ -223,20 +214,26 @@ def liked(row):
     if likes: row['likes'] = int(likes[1].replace(',', ''))
     if long: row['long'] = int(long[1])
 
+def clean(v):
+    """Whether YouTube calls a video safe for families, and its description names no subject for adults."""
+    try: page = get('https://www.youtube.com/watch?v=' + v).decode('utf-8', 'replace')
+    except OSError: return True   # YouTube does not always answer. The title has been checked already.
+    about = re.search(r'"shortDescription":"((?:[^"\\]|\\.)*)"', page)
+    return '"isFamilySafe":false' not in page and fits('', json.loads(f'"{about[1]}"') if about else '')
+
 def shorts():
     before, rows = old('shorts.json'), []
     for handle, (name, theme) in SHORTS.items():
-        kept = [r for r in before if r['source'] == name and not (name in CREATORS and DISPUTED.search(r['title']))]
+        kept = [r for r in before if r['source'] == name and fits_short(r['title']) and r['id'] not in OUT]
         try: newest, top = shorts_page(handle)
         except OSError as e: newest = top = {}; print('shorts', name, repr(e))
         views = {v: n for v, (_, n) in [*newest.items(), *top.items()]}
-        # The most watched Shorts are the first thing a new person sees, so for those the disputes stay out on every channel.
-        top = {v: t for v, (t, _) in top.items() if not DISPUTED.search(t) and not SEASON.search(t)}
-        found = {**dict([*top.items()][:POPULAR]), **{v: t for v, (t, _) in newest.items() if name not in CREATORS or not DISPUTED.search(t)}}
+        top = {v: t for v, (t, _) in top.items() if not SEASON.search(t)}
+        found = {**dict([*top.items()][:POPULAR]), **{v: t for v, (t, _) in newest.items()}}
         have = {r['video'] for r in kept}
         new = [v for v in found if v not in have]
         def playable(v):
-            try: return json.loads(get(f'https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/shorts/{v}'))['author_name'] in CHANNELS
+            try: return json.loads(get(f'https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/shorts/{v}'))['author_name'] in CHANNELS and clean(v)
             except (OSError, ValueError): return False   # not allowed in other apps, gone, or checked again tomorrow
         with cf.ThreadPoolExecutor(4) as pool: ok = [v for v, good in zip(new, pool.map(playable, new)) if good]
         add = [{'id': 's-' + v, 'theme': next((t for t, w in THEMES if w.search(found[v])), theme), 'video': v, 'title': found[v], 'source': name, 'tall': True} for v in ok]

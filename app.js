@@ -975,7 +975,7 @@ function historyPage() {
   keepPlace();
   const row = ({ item: i, long }) => {
     const part = played.part(i.id);
-    return `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc([i.source, played.left(i.id) || i.live ? 'Live radio' : i.audio && mins(long || i.seconds)].filter(Boolean).join(', '))}</small>${part ? `<i class="part"><b style="width:${100 * part}%"></b></i>` : ''}</button></li>`;
+    return `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc([i.source, i.live ? 'Live radio' : played.left(i.id) || i.audio && mins(long || i.seconds)].filter(Boolean).join(', '))}</small>${part ? `<i class="part"><b style="width:${100 * part}%"></b></i>` : ''}</button></li>`;
   };
   const unfinished = played.list.filter(e => played.at(e.item.id)).slice(0, 5), rest = played.list.filter(e => !unfinished.includes(e));
   const days = new Map();
@@ -1009,17 +1009,8 @@ function profilePage() {
     <h3>Settings</h3><label class="switch"><input type="checkbox" id="autoplay" ${taste.autoplay ? 'checked' : ''}> Start videos on their own, with the sound off</label>
     <button type="button" id="arrange-too" class="more">Edit sections</button> <button type="button" id="books-too" class="more">Daily devotionals</button> <button type="button" id="topics-too" class="more">Topics</button>
     ${any ? '<button type="button" id="reset" class="more">Start over</button>' : ''}
-    <h3>About</h3><p>Your likes, your history and your streak stay on this device. Verses are from the Berean Standard Bible, which is in the public domain. Prayers come from the Bible or from historic Christian prayer books. Videos and podcasts play from the ministries that made them. The older books, such as Spurgeon’s, are in the public domain. Newer authors appear only in short quotes.</p>
-    ${Move.ready ? '<h3>New address</h3><p>Manna is now at <b>scrollmanna.com</b>. This saved app keeps working. If you save the new one, copy your likes, saved items and streak here first. Then paste them there, at the bottom of Profile.</p><button type="button" id="take" class="more">Copy</button>'
-      : location.origin === OLD ? '' : '<button type="button" id="bring" class="later">Bring your likes from the old app</button>'}`);
+    <h3>About</h3><p>Your likes, your history and your streak stay on this device. Verses are from the Berean Standard Bible, which is in the public domain. Prayers come from the Bible or from historic Christian prayer books. Videos and podcasts play from the ministries that made them. The older books, such as Spurgeon’s, are in the public domain. Newer authors appear only in short quotes.</p>`);
 }
-function bringPage() { open('<h1>Bring your likes</h1><p>In the old app, open Profile, scroll to the bottom and tap <b>Copy</b>. Then paste it here.</p><textarea id="pack" rows="4" aria-label="What you copied"></textarea><button type="button" id="unpack" class="more">Add them here</button>'); }
-$('page').addEventListener('click', e => {
-  const b = e.target;
-  if (b.id === 'take') navigator.clipboard.writeText(Move.pack(store)).then(() => { b.textContent = 'Copied'; }, () => { b.outerHTML = `<textarea rows="4" readonly aria-label="Copy this">${Move.pack(store)}</textarea>`; });
-  if (b.id === 'bring') bringPage();
-  if (b.id === 'unpack') { if (Move.unpack(store, $('pack').value)) location.reload(); else toast('That is not what the old app copied. Try Copy again.'); }
-});
 $('page').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -1102,7 +1093,7 @@ $('tab-taste').onclick = profilePage;
 $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
 addEventListener('keydown', e => {
-  if (sheet.open || e.target.matches('input') || e.metaKey || e.ctrlKey) return;
+  if (sheet.open || $('opening') || e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === '/') { e.preventDefault(); searchPage(); return; }
   if (!$('bible').hidden) {
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); turnChapter(e.key === 'ArrowRight' ? 1 : -1); }
@@ -1137,6 +1128,8 @@ const fromFile = async (f, book, n) => {
 const COLORS = { ffec5b: 'Yellow', b4ffc1: 'Green', bbf4ff: 'Blue', ffdca7: 'Orange', ffcff8: 'Pink', dfdcff: 'Purple' };  // the Bible App's own
 const reader = { book: 'John', chapter: 1, size: 19, saved: [], version: BSB };
 try { Object.assign(reader, JSON.parse(store?.getItem('manna-bible') || '{}')); } catch {}
+reader.saved = Array.isArray(reader.saved) ? reader.saved.filter(proper) : [];
+if (!Number.isInteger(reader.version?.id) || reader.version.file && reader.version.file !== KJV.file) reader.version = BSB;
 const keepReader = () => { try { store?.setItem('manna-bible', JSON.stringify(reader)); } catch {} };
 const yv = new YouVersion(store), marks = new Marks(reader, yv, keepReader);
 let rows = [];  // the verses on the page
@@ -1160,6 +1153,8 @@ async function openBible(book, n, from = 0, to = from) {
     await loadSearch();
     if (!search.verses.length) { $('chapter').innerHTML = '<p>The Bible could not load. Check your connection and tap Bible again.</p>'; return; }
   }
+  if (!search.books.includes(reader.book)) Object.assign(reader, { book: 'John', chapter: 1 });
+  if (!search.chapter(reader.book, reader.chapter).length && !(reader.chapter <= chaptersIn(reader.book) && reader.chapter > 0)) reader.chapter = 1;
   if (reader.marks) {  // highlights from before there were colours and versions
     const old = reader.marks.map(m => m.match(/^(.+) (\d+):(\d+)$/)).filter(Boolean).map(([, b, c, v]) => `${code(b, c)}.${v}`);
     delete reader.marks;

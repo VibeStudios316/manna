@@ -421,3 +421,16 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 #parts span { flex:1; }
 #parts [aria-current] svg { background:var(--pen); color:var(--paper); }
 #parts .gone { padding:10px 0 10px 54px; border-bottom:1px solid var(--line); }
+/* A phone held sideways: the buttons stand at the right, because in a row they would lie over the text. */
+@media (max-height:480px) and (min-width:560px) {
+  [data-buttons=under] .acts, [data-buttons=under] .card.upright .acts { translate:none; left:auto; right:max(12px, env(safe-area-inset-right)); top:calc(var(--bar) + var(--more)); bottom:var(--dock); display:grid; align-content:center; gap:6px; }
+  [data-buttons=under] .short .acts { grid-template-columns:auto auto; }
+  [data-buttons=under] .card:not(.upright) .body { padding:calc(var(--bar) + var(--more) + 2px) 76px calc(var(--dock) + 4px); gap:5px; }
+  [data-buttons=under] .card.upright { --rest:calc(var(--dock) + 100px); }
+  [data-buttons=under] .card.upright .body { padding:calc(var(--bar) + var(--more) + 2px) 12px calc(var(--dock) + 2px); }
+  [data-buttons=under] .card:has(.frame) :is(h2.small, .kind) { display:none; }  /* Info has the title */
+  .card .frame.tall { aspect-ratio:1; }  /* YouTube asks for a player of at least 200 by 200 */
+  [data-buttons=under] .card:not(.upright) .frame { align-self:center; flex:1 1 0; min-height:0; max-width:100%; }
+  .player button { width:52px; height:52px; }
+  .info { min-height:34px; }
+}

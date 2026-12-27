@@ -51,8 +51,9 @@ const Move = {
     const hash = location.hash;
     if (hash.startsWith('#moved=')) {
       const [pack, then] = hash.slice(7).split('&then=');
-      history.replaceState(null, '', './' + (then ? decodeURIComponent(then) : ''));
-      let from = '';
+      let from = '', next = '';
+      try { next = decodeURIComponent(then || ''); } catch {}
+      history.replaceState(null, '', './' + (next[0] === '#' ? next : ''));
       try { from = new URL(document.referrer).origin; } catch {}
       if (store && from === OLD) Move.unpack(store, pack);  // only from the old address, not from a link anyone could make
       return;

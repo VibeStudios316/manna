@@ -25,11 +25,20 @@ const TOPICS = {
   new: { name: 'New to faith', themes: ['gospel'], kinds: ['gospel'], words: /who is jesus|good news|salvation|born again|gospel|doubt|who created|evidence/i },
 };
 
+// Whether something kept in the browser is an item the app can show. What is stored there can be damaged, or come from the text
+// that a person pastes to bring their likes along (see move.js), so its links must be real web addresses.
+const proper = i => !!i && typeof i.id === 'string' && Object.hasOwn(KINDS, i.kind) && ['audio', 'link', 'from', 'url'].every(k => i[k] === undefined || /^https:\/\/[\w.-]+\//.test(i[k]))
+  && ['title', 'text', 'ref', 'source', 'theme', 'video', 'licence', 'date'].every(k => i[k] === undefined || typeof i[k] === 'string') && (i.year === undefined || Number.isInteger(i.year)) && (i.genre === undefined || Array.isArray(i.genre)) && !i.links;
+
 class Taste {
   constructor(store) {
     this.store = store;
     let saved = {};
     try { saved = JSON.parse(store?.getItem('manna') || '{}'); } catch {}
+    if (!saved || typeof saved !== 'object') saved = {};
+    for (const k of ['votes', 'watched', 'seen', 'fits']) if (typeof saved[k] !== 'object' || Array.isArray(saved[k])) delete saved[k];
+    for (const k of ['saved', 'skip', 'days', 'order', 'hidden', 'blocked', 'books', 'topics']) saved[k] = Array.isArray(saved[k]) ? saved[k].filter(x => typeof x === 'string') : undefined;
+    for (const [id, vote] of Object.entries(saved.votes || {})) if (!Array.isArray(vote?.keys)) delete saved.votes[id];
     this.votes = saved.votes || {};     // id -> { v: 1 or -1, keys }
     this.watched = saved.watched || {}; // key -> small bonus for playing or reading to the end
     this.seen = saved.seen || {};       // id -> number of times shown
@@ -186,7 +195,7 @@ class Played {
   constructor(store) {
     this.store = store;
     this.list = [];  // { item, when, at, long }: at and long are seconds, only for podcasts
-    try { this.list = JSON.parse(store?.getItem('manna-played') || '[]'); } catch {}
+    try { this.list = JSON.parse(store?.getItem('manna-played') || '[]').filter(e => proper(e?.item) && Number.isFinite(e.when)); } catch {}
   }
   keep() { try { this.store?.setItem('manna-played', JSON.stringify(this.list)); } catch {} }
   get(id) { return this.list.find(e => e.item.id === id); }
@@ -208,4 +217,4 @@ class Played {
   left(id) { return this.at(id) ? `${Math.max(1, Math.round((this.get(id).long - this.at(id)) / 60))} min left` : ''; }
   clear(list = []) { this.list = list; this.keep(); }
 }
-if (typeof module !== 'undefined') module.exports = { Taste, Played, KINDS, THEMES };
+if (typeof module !== 'undefined') module.exports = { Taste, Played, KINDS, THEMES, proper };
