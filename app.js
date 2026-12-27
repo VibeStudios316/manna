@@ -514,6 +514,9 @@ $('page').addEventListener('click', e => {
   if (group) { shown[group] = (shown[group] || 6) + 40; results(); }
   if (word) { lastSearch = $('q').value = word; shown = {}; results(); }
   if (b.id === 'back') searchPage();
+  if (b.dataset.version) setVersion(+b.dataset.version);
+  if (b.id === 'sign-in') signIn();
+  if (b.id === 'sign-out') { yv.signOut(); sheet.close(); drawChapter(); toast('Signed out. Your highlights stay on this device.'); }
   if (e.target.id === 'reset') { taste.reset(); tastePage(); rethink(); toast('The feed has forgotten your likes'); }
 });
 $('page').addEventListener('change', e => { if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } });
@@ -546,12 +549,18 @@ addEventListener('keydown', e => {
 // ---------- Bible ----------
 // The codes that YouVersion's Bible App uses for the 66 books, in order. 3034 is its number for the Berean Standard Bible.
 const CODES = 'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV'.split(' ');
-const bibleApp = (book, n, verses = '') => `https://www.bible.com/bible/3034/${CODES[search.books.indexOf(book)]}.${n}${verses && '.' + verses}.BSB`;
-const reader = { book: 'John', chapter: 1, size: 19, marks: [], saved: [] };
+const bibleApp = (book, n, verses = '') => `https://www.bible.com/bible/${reader.version.id}/${code(book, n)}${verses && '.' + verses}.${reader.version.abbr}`;
+const code = (book, n) => `${CODES[search.books.indexOf(book)]}.${n}`;  // JHN.3
+const BSB = { id: 3034, abbr: 'BSB', title: 'Berean Standard Bible', copyright: 'Public domain' };
+const COLORS = { ffec5b: 'Yellow', b4ffc1: 'Green', bbf4ff: 'Blue', ffdca7: 'Orange', ffcff8: 'Pink', dfdcff: 'Purple' };  // the Bible App's own
+const reader = { book: 'John', chapter: 1, size: 19, saved: [], version: BSB };
 try { Object.assign(reader, JSON.parse(store?.getItem('manna-bible') || '{}')); } catch {}
 const keepReader = () => { try { store?.setItem('manna-bible', JSON.stringify(reader)); } catch {} };
+const yv = new YouVersion(store), marks = new Marks(reader, yv, keepReader);
+let rows = [];  // the verses on the page
 for (const i of reader.saved) all.set(i.id, i);
 let picked = new Set();
+const yvReady = PREVIEW ? Promise.resolve() : Promise.race([yv.start(), new Promise(r => setTimeout(r, 1500))]);
 const chaptersIn = book => search.verses.reduce((n, v) => v.book === book ? Math.max(n, v.chapter) : n, 0);
 const niceBook = book => book === 'Psalm' ? 'Psalms' : book;
 
@@ -567,9 +576,13 @@ async function openBible(book, n, from = 0, to = from) {
     await loadSearch();
     if (!search.verses.length) { $('chapter').innerHTML = '<p>The Bible could not load. Check your connection and tap Bible again.</p>'; return; }
   }
+  if (reader.marks) {  // highlights from before there were colours and versions
+    const old = reader.marks.map(m => m.match(/^(.+) (\d+):(\d+)$/)).filter(Boolean).map(([, b, c, v]) => `${code(b, c)}.${v}`);
+    delete reader.marks;
+    marks.set(BSB.id, old, 'ffec5b');
+  }
   if (!same) { reader.book = book; reader.chapter = n; reader.top = 0; }
-  drawChapter(from, to);
-  if (same) box.scrollTop = reader.top || 0;
+  yvReady.then(() => { if (!box.hidden) drawChapter(from, to); });
   box.focus({ preventScroll: true });
 }
 // Goes back to the feed. True if the Bible was open.
@@ -581,18 +594,82 @@ function closeBible() {
   if (c && isVideo(c.item) && taste.autoplay && !PREVIEW) startVideo(c, true);
   return true;
 }
-function drawChapter(from = 0, to = 0) {
-  const { book, chapter: n } = reader, rows = search.chapter(book, n), next = nextChapter(1);
+let drawing = 0;
+async function drawChapter(from = 0, to = 0) {
+  const { book, chapter: n, version } = reader, next = nextChapter(1), turn = ++drawing, top = reader.top || 0;
   document.documentElement.style.setProperty('--read', reader.size + 'px');
   $('where').textContent = `${niceBook(book)} ${n}`;
   $('bar').querySelector('[data-turn="-1"]').disabled = !nextChapter(-1);
   $('bar').querySelector('[data-turn="1"]').disabled = !next;
-  $('chapter').innerHTML = `${from && lastSearch ? '<p><button type="button" class="more" id="results-back">Back to search</button></p>' : ''}<h1>${esc(book)} ${n}</h1>`
-    + rows.map(v => `<p class="line${reader.marks.includes(v.ref) || v.verse >= from && v.verse <= to ? ' marked' : ''}" data-verse="${v.verse}" role="button" tabindex="0" aria-pressed="false"><sup>${v.verse}</sup>${esc(v.text)}</p>`).join('')
-    + `<div class="end">${next ? `<button type="button" class="more" data-turn="1">${esc(niceBook(next[0]))} ${next[1]}</button>` : ''}<a class="more" target="_blank" rel="noopener" href="${esc(bibleApp(book, n))}">Open in the Bible App</a></div><small>Berean Standard Bible, public domain</small>`;
+  const head = `${from && lastSearch ? '<p><button type="button" class="more" id="results-back">Back to search</button></p>' : ''}<h1>${esc(book)} ${n}</h1>
+    <p class="how"><button type="button" id="version" aria-label="Bible version: ${esc(version.title)}. Change">Version: ${esc(version.abbr)}</button>${yv.key ? `<button type="button" id="account">${yv.user ? 'YouVersion account' : 'Sign in with YouVersion'}</button>` : ''}</p>`;
+  const end = `<div class="end">${next ? `<button type="button" class="more" data-turn="1">${esc(niceBook(next[0]))} ${next[1]}</button>` : ''}<a class="more" target="_blank" rel="noopener" href="${esc(bibleApp(book, n))}">Open in the Bible App</a></div><small>${esc(version.title)}. ${esc(version.copyright)}</small>`;
+  rows = version.id === BSB.id ? search.chapter(book, n) : [];
   pick(); keepReader();
+  if (version.id !== BSB.id) {
+    $('chapter').innerHTML = `${head}<p>Opening ${esc(version.abbr)}…</p>`; $('bible').scrollTop = 0;
+    let why = '';
+    if (version.books && !version.books.includes(CODES[search.books.indexOf(book)])) why = `${version.title} does not include ${niceBook(book)}.`;
+    else try { const got = await yv.chapter(version.id, code(book, n)); if (turn !== drawing) return; rows = got; }
+    catch (e) { why = e.status === 403 ? `${version.title} is not open to this app.` : e.status === 404 ? `${version.title} does not include this chapter.` : `${version.title} could not load. Check your connection.`; }
+    if (turn !== drawing) return;
+    if (!rows.length) { $('chapter').innerHTML = `${head}<p>${esc(why || 'This chapter is empty in this version.')}</p><p><button type="button" class="more" data-version="${BSB.id}">Read it in the ${BSB.title}</button></p>${end}`; return; }
+  }
+  $('chapter').innerHTML = head
+    + rows.map(v => `<p class="line${v.verse >= from && v.verse <= to ? ' marked' : ''}" data-verse="${v.verse}" role="button" tabindex="0" aria-pressed="false"><sup>${v.verse}</sup>${esc(v.text)}</p>`).join('') + end;
+  paint();
   const at = from && $('chapter').querySelector(`[data-verse="${from}"]`);
-  if (at) at.scrollIntoView({ block: 'center' }); else $('bible').scrollTop = 0;
+  if (at) at.scrollIntoView({ block: 'center' }); else $('bible').scrollTop = top;
+  syncMarks();
+}
+function paint() {
+  for (const p of $('chapter').querySelectorAll('.line')) {
+    const c = marks.color(reader.version.id, `${code(reader.book, reader.chapter)}.${p.dataset.verse}`);
+    p.classList.toggle('colored', !!c);
+    p.style.backgroundColor = c ? `#${c}` : '';
+    // A dark colour, set in another app, needs light letters.
+    p.style.color = c && [0, 2, 4].reduce((s, i, k) => s + parseInt(c.slice(i, i + 2), 16) * [.299, .587, .114][k], 0) < 110 ? '#fff' : '';
+  }
+}
+let told = false;
+async function syncMarks() {
+  if (!yv.key || !yv.user) return;
+  const { version, book, chapter } = reader;
+  try {
+    await marks.sync(version.id, code(book, chapter));
+    told = false;
+    if ($('account')) $('account').textContent = 'Highlights synced';
+    if (reader.version.id === version.id && reader.book === book && reader.chapter === chapter) paint();
+  } catch (e) {
+    const b = $('account');
+    if (b) b.dataset.allow = e.status === 403 ? 'yes' : '';
+    if (b) b.textContent = e.status === 401 ? 'Sign in with YouVersion' : e.status === 403 ? 'Allow highlights in YouVersion' : 'Highlights will sync later';
+    if (told || ![401, 403].includes(e.status)) return;
+    told = true;
+    toast(e.status === 401 ? 'Please sign in to YouVersion again' : 'YouVersion has not allowed Manna to use your highlights');
+  }
+}
+addEventListener('online', () => { if (!$('bible').hidden && search.verses.length) syncMarks(); });
+const signIn = () => yv.signIn(new URL('signin.html', location.href.split('#')[0]).href).catch(() => toast('Sign-in could not start. Try again.'));
+function accountPage() {
+  open(`<h1>YouVersion</h1><p>${yv.user.name ? `Signed in as ${esc(yv.user.name)}.` : 'You are signed in.'} Highlights you make here also show in the Bible App, and the other way around, in the same Bible version.</p>
+    <button type="button" class="more" id="sign-in">Sign in again</button> <button type="button" class="more" id="sign-out">Sign out</button>`);
+}
+let versions = null;
+async function versionPage() {
+  open('<h1>Bible versions</h1><p id="versions">Loading…</p>');
+  if (yv.key && !versions) versions = await yv.versions().catch(() => null);
+  const box = $('versions');
+  if (!box) return;
+  const list = [BSB, ...(versions || []).filter(v => v.id !== BSB.id).sort((a, b) => a.title.localeCompare(b.title))];
+  box.outerHTML = `<ul id="versions">${list.map(v => `<li><button type="button" data-version="${v.id}" ${v.id === reader.version.id ? 'aria-current="true"' : ''}><small>${esc(v.abbr)}</small><b>${esc(v.title)}</b></button></li>`).join('')}</ul>${versions ? '<p>Search, the feed and reading offline always use the Berean Standard Bible.</p>' : '<p>Other versions need a connection to YouVersion.</p>'}`;
+}
+function setVersion(id) {
+  const v = id === BSB.id ? BSB : versions?.find(v => v.id === id);
+  if (!v) return;
+  reader.version = v; reader.top = 0;
+  if (sheet.open) sheet.close();
+  drawChapter();
 }
 function nextChapter(d) {
   const b = search.books.indexOf(reader.book), n = reader.chapter + d;
@@ -620,7 +697,7 @@ function chooseChapter(book) {
 const runs = list => list.reduce((r, n) => { const last = r.at(-1); if (last && last[1] === n - 1) last[1] = n; else r.push([n, n]); return r; }, []);
 function passagePicked() {
   const list = [...picked].sort((a, b) => a - b), { book, chapter } = reader, parts = runs(list);
-  const words = ([a, b]) => search.chapter(book, chapter).filter(v => v.verse >= a && v.verse <= b).map(v => v.text).join(' ');
+  const words = ([a, b]) => rows.filter(v => v.verse >= a && v.verse <= b).map(v => v.text).join(' ');
   return { list, first: parts[0], ref: `${book} ${chapter}:${parts.map(([a, b]) => a === b ? a : `${a}-${b}`).join(', ')}`, text: parts.map(words).join(' … ') };
 }
 function pick(n) {
@@ -629,13 +706,15 @@ function pick(n) {
   const box = $('picked');
   box.hidden = !picked.size;
   if (box.hidden) return;
-  const { ref, list, first } = passagePicked(), marked = list.every(v => reader.marks.includes(`${reader.book} ${reader.chapter}:${v}`));
-  box.innerHTML = `<p>${esc(ref)}</p><div><button type="button" data-verses="mark">${marked ? 'Remove highlight' : 'Highlight'}</button><button type="button" data-verses="save">${taste.saved.includes('b-' + ref) ? 'Unsave' : 'Save'}</button><button type="button" data-verses="share">Share</button><a target="_blank" rel="noopener" href="${esc(bibleApp(reader.book, reader.chapter, first[0] === first[1] ? `${first[0]}` : `${first[0]}-${first[1]}`))}">Bible App</a></div>`;
+  const { ref, list, first } = passagePicked(), now = list.map(v => marks.color(reader.version.id, `${code(reader.book, reader.chapter)}.${v}`));
+  box.innerHTML = `<p>${esc(ref)}</p><div class="colors">${Object.entries(COLORS).map(([c, name]) => `<button type="button" data-verses="mark" data-color="${c}" aria-label="Highlight in ${name.toLowerCase()}" aria-pressed="${now.every(x => x === c)}"><i style="background:#${c}"></i></button>`).join('')}${now.some(Boolean) ? '<button type="button" data-verses="mark" data-color="">Clear</button>' : ''}</div>
+    <div><button type="button" data-verses="save">${taste.saved.includes(savedId(ref)) ? 'Unsave' : 'Save'}</button><button type="button" data-verses="share">Share</button><a target="_blank" rel="noopener" href="${esc(bibleApp(reader.book, reader.chapter, first[0] === first[1] ? `${first[0]}` : `${first[0]}-${first[1]}`))}">Bible App</a></div>`;
 }
+const savedId = ref => `b-${reader.version.id === BSB.id ? '' : reader.version.abbr + '-'}${ref}`;
 $('picked').addEventListener('click', e => {
-  const what = e.target.closest('[data-verses]')?.dataset.verses;
+  const b = e.target.closest('[data-verses]'), what = b?.dataset.verses;
   if (!what) return;
-  const { ref, text, list } = passagePicked(), i = { id: 'b-' + ref, kind: 'verse', theme: 'faith', text, ref, source: 'Berean Standard Bible' };
+  const { ref, text, list } = passagePicked(), i = { id: savedId(ref), kind: 'verse', theme: 'faith', text, ref, source: reader.version.title };
   if (what === 'share') return share(i);
   if (what === 'save') {
     all.set(i.id, i);
@@ -644,10 +723,8 @@ $('picked').addEventListener('click', e => {
     if (on) reader.saved.push(i);
     toast(on ? 'Saved' : 'Removed from saved');
   } else {
-    const refs = list.map(v => `${reader.book} ${reader.chapter}:${v}`), off = refs.every(r => reader.marks.includes(r));
-    reader.marks = reader.marks.filter(r => !refs.includes(r));
-    if (!off) reader.marks.push(...refs);
-    for (const v of list) $('chapter').querySelector(`[data-verse="${v}"]`).classList.toggle('marked', !off);
+    marks.set(reader.version.id, list.map(v => `${code(reader.book, reader.chapter)}.${v}`), b.dataset.color || null);
+    paint(); syncMarks();
   }
   keepReader(); pick();
 });
@@ -656,6 +733,9 @@ $('bible').addEventListener('click', e => {
   if (line) return pick(+line.dataset.verse);
   if (!b) return;
   if (b.dataset.turn) turnChapter(+b.dataset.turn);
+  if (b.id === 'version') versionPage();
+  if (b.id === 'account') yv.user && b.dataset.allow !== 'yes' ? accountPage() : signIn();
+  if (b.dataset.version) setVersion(+b.dataset.version);
   if (b.id === 'where' && search.verses.length) chooseBook();
   if (b.id === 'look' || b.id === 'results-back') searchPage();
   if (b.id === 'letters') { reader.size = { 17: 19, 19: 22, 22: 26, 26: 17 }[reader.size] || 19; document.documentElement.style.setProperty('--read', reader.size + 'px'); keepReader(); }
@@ -781,6 +861,7 @@ $('kinds').addEventListener('click', e => {
   path = items.filter(i => i.part).map(i => i.use ? all.get(i.use) : i).filter(Boolean);
   for (const i of items.filter(i => i.use)) items.splice(items.indexOf(i), 1);  // a pointer to a video, not a card
   $('loading').remove(); chips(); more();
+  if (location.hash === '#bible') { history.replaceState(null, '', './'); openBible(); }  // back from signing in
   load(await slow); chips();
 })();
 if (!PREVIEW && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -1,0 +1,64 @@
+const test = require('node:test'), assert = require('node:assert');
+const { YouVersion, Marks } = require('../youversion.js');
+const box = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) }; };
+const jwt = o => `x.${Buffer.from(JSON.stringify(o)).toString('base64url')}.x`;
+const answer = (status, body) => new Response(status === 204 ? null : JSON.stringify(body), { status });
+function make(reply) {
+  const went = [], calls = [], yv = new YouVersion(box(), u => went.push(new URL(u)));
+  yv.key = 'KEY';
+  globalThis.fetch = async (url, o = {}) => { calls.push([o.method || 'GET', String(url), o]); return reply(new URL(url), o, calls.length); };
+  return { yv, went, calls };
+}
+const session = (yv, left = 3600e3, id = 'me') => { yv.write('yv-session', { access: 'A', refresh: 'R', until: Date.now() + left }); yv.write('yv-user', yv.user = { id, name: 'Dana' }); };
+
+test('signing in goes there, hands the state back, then trades the code', async () => {
+  let nonce;
+  const { yv, went, calls } = make(() => answer(200, { access_token: 'A', refresh_token: 'R', expires_in: '3599', id_token: jwt({ sub: 'u1', name: 'Zoë', nonce, aud: 'KEY' }) }));
+  await yv.signIn('https://x.test/signin.html');
+  const q = went[0].searchParams, state = q.get('state'); nonce = q.get('nonce');
+  assert.equal(q.get('client_id'), 'KEY'); assert.equal(q.get('requested_permissions'), 'highlights'); assert.match(q.get('code_challenge'), /^[\w-]{43}$/);
+  await assert.rejects(yv.finish('?state=other&code=1'));
+  assert.equal(await yv.finish(`?state=${encodeURIComponent(state)}&granted_permissions=highlights`), false);
+  assert.equal(went[1].pathname, '/auth/callback'); assert.equal(went[1].searchParams.get('state'), state);
+  assert.equal(await yv.finish(`?state=${encodeURIComponent(state)}&code=c`), true);
+  assert.equal(calls[0][2].body.get('redirect_uri'), 'https://x.test/signin.html');
+  assert.deepEqual(yv.user, { id: 'u1', name: 'Zoë' });
+  await assert.rejects(yv.finish(`?state=${encodeURIComponent(state)}&code=c`), /already been used/);
+});
+test('an old sign-in is renewed once, also when two things ask', async () => {
+  const { yv, calls } = make(u => u.pathname === '/auth/token' ? answer(200, { access_token: 'B', refresh_token: 'S', expires_in: 3599 }) : answer(204));
+  session(yv, -1);
+  await Promise.all([yv.highlights(3034, 'JHN.3'), yv.highlights(3034, 'JHN.4')]);
+  assert.equal(calls.filter(c => c[1].endsWith('/auth/token')).length, 1);
+  assert.equal(calls.at(-1)[2].headers.Authorization, 'Bearer B');
+});
+test('a sign-in that can no longer be renewed signs out', async () => {
+  const { yv } = make(() => answer(400, {}));
+  session(yv, -1);
+  await assert.rejects(yv.highlights(3034, 'JHN.3'), e => e.status === 401);
+  assert.equal(yv.user, null);
+});
+test('changes wait until YouVersion can be told, and its own highlights come in', async () => {
+  let down = true;
+  const { yv, calls } = make((u, o) => down ? answer(503, {}) : o.method === 'POST' || o.method === 'DELETE' ? answer(o.method === 'POST' ? 201 : 204, {}) : answer(200, { data: [{ bible_id: 3034, passage_id: 'JHN.3.16-17', color: 'B4FFC1' }] }));
+  const state = {}, m = new Marks(state, yv, () => {});
+  m.set(3034, ['JHN.3.1', 'JHN.4.1'], 'ffec5b'); m.set(3034, ['JHN.4.1'], null);
+  session(yv);
+  await assert.rejects(m.sync(3034, 'JHN.3'));
+  assert.equal(m.color(3034, 'JHN.3.1'), 'ffec5b');
+  down = false; calls.length = 0;
+  await m.sync(3034, 'JHN.3');
+  assert.deepEqual(calls.map(c => c[0]), ['POST', 'DELETE', 'GET']);
+  assert.deepEqual(JSON.parse(calls[0][2].body).highlight, { bible_id: 3034, passage_id: 'JHN.3.1', color: 'ffec5b' });
+  assert.deepEqual(state.queue, {});
+  assert.deepEqual(state.colors, { '3034/JHN.3.16': 'b4ffc1', '3034/JHN.3.17': 'b4ffc1' });  // theirs replaces the chapter
+});
+test('a second account does not get the first one’s highlights', async () => {
+  const { yv, calls } = make((u, o) => answer(200, { data: [] }));
+  const state = {}, m = new Marks(state, yv, () => {});
+  session(yv); await m.sync(3034, 'JHN.3');
+  m.set(3034, ['JHN.3.1'], 'ffec5b');
+  session(yv, 3600e3, 'someone else'); calls.length = 0;
+  await m.sync(3034, 'JHN.3');
+  assert.ok(calls.every(c => c[0] === 'GET')); assert.deepEqual(state.colors, {});
+});

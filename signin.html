@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Signing in to Manna</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="signin"><h1>Manna</h1><p id="say" role="status">Signing you in…</p><p><a class="more" href="./#bible">Back to Manna</a></p></main>
+<script src="youversion.js"></script>
+<script>
+(async () => {
+  const yv = new YouVersion(localStorage);
+  try {
+    if (!await yv.start()) throw new Error('YouVersion sign-in is not available right now.');
+    if (await yv.finish(location.search)) location.replace('./#bible');
+  } catch (e) {
+    history.replaceState(null, '', 'signin.html');
+    document.getElementById('say').textContent = `You are not signed in. ${e instanceof TypeError ? 'YouVersion could not be reached. Check your connection and try again.' : e.message}`;
+  }
+})();
+</script>
+</body>
+</html>

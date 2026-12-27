@@ -20,3 +20,7 @@ Nothing in the feed is generated. Every verse, prayer, reading and quote comes f
 - `scripts/videos.txt` lists the videos and `CHANNELS` in `scripts/refresh.py` lists the channels allowed. `SHOWS` lists the podcasts.
 - Shorts come from the channels in `SHORTS` in `scripts/refresh.py`. YouTube gives their length only to a player, so the app checks it before a Short comes into view (`measure` in `app.js`).
 - `.github/workflows/refresh.yml` runs `refresh.py` every day. It loads new Shorts and podcast episodes and drops videos that no longer play.
+
+## YouVersion
+
+`youversion.js` handles sign-in, highlight syncing and Bible versions other than the built-in one. The app key is the GitHub Actions secret `YOUVERSION_APP_KEY`; `deploy.yml` writes it to `youversion.json` on the site, and without it these features stay off. The key is the app's public ID, not a password. The callback URL in the YouVersion app settings must be the site's address followed by `signin.html`. New versions show up by themselves once YouVersion allows the key to open them.
