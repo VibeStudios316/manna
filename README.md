@@ -4,7 +4,7 @@ An endless feed of Bible verses, prayers, devotionals, hymns, historic Christian
 
 - Run it: `python3 -m http.server`, then open http://localhost:8000
 - Test it: `node --test test/taste.test.js`
-- Host it: Settings > Pages > Deploy from a branch > `main`, `/ (root)`
+- Host it: Settings > Pages > Source > GitHub Actions. `.github/workflows/deploy.yml` puts every change online.
 
 `taste.js` picks what comes next, `app.js` runs the feed, `scenes.js` draws the landscapes.
 
