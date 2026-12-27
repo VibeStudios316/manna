@@ -770,12 +770,18 @@ function resourcesPage() {
 }
 // Each person's own order of the sections in the top row and the menu, and which of them to show.
 function sectionsPage() {
-  const grip = icon('<path d="M5 9h14M5 15h14"/>');
-  open(`<h1>Edit sections</h1><p>Drag the two lines to move a section. Switch it off to hide it.</p>
+  const arrow = (k, to) => `<button type="button" data-move="${to}" aria-label="Move ${KINDS[k].name} ${to}">${icon(to === 'up' ? '<path d="m6 15 6-6 6 6"/>' : '<path d="m6 9 6 6 6-6"/>')}</button>`;
+  open(`<h1>Edit sections</h1><p>Tap an arrow to move a section. Switch it off to hide it.</p>
     <ul id="sections" class="sections"><li class="fixed"><span>For you</span><small>Always first</small></li>${taste.sections().map(k => `<li data-section="${k}">
-      <button type="button" class="grip" aria-label="Move ${KINDS[k].name}. Use the up and down arrow keys.">${grip}</button><span>${KINDS[k].name}</span>
+      ${arrow(k, 'up')}${arrow(k, 'down')}<span>${KINDS[k].name}</span>
       <button type="button" class="onoff" role="switch" aria-checked="${!taste.hidden.includes(k)}" aria-label="Show ${KINDS[k].name}"><i></i></button></li>`).join('')}</ul>
     <button type="button" id="standard" class="later">Back to the standard order</button>`);
+  endArrows();
+}
+// The first section cannot go up, and the last one cannot go down.
+function endArrows() {
+  const rows = [...document.querySelectorAll('[data-section]')];
+  for (const b of document.querySelectorAll('[data-move]')) b.disabled = b.closest('li') === (b.dataset.move === 'up' ? rows[0] : rows.at(-1));
 }
 // Which daily devotionals to show: any number of them.
 function booksPage() {
@@ -799,48 +805,15 @@ $('page').addEventListener('click', e => {
   if (b) { b.ariaChecked = b.ariaChecked !== 'true'; b.dataset.devo ? keepBooks() : keepSections(); }
   if (e.target.id === 'standard') { taste.arrange([], []); chips(); sectionsPage(); }
 });
-$('page').addEventListener('keydown', e => {
-  const row = e.target.closest('.grip')?.parentNode, d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-  if (!row || !d) return;
-  e.preventDefault();
-  const to = d > 0 ? row.nextElementSibling : row.previousElementSibling;
-  if (!to?.dataset.section) return;
-  d > 0 ? row.before(to) : row.after(to);
+$('page').addEventListener('click', e => {
+  const b = e.target.closest('[data-move]'), row = b?.closest('li');
+  if (!row) return;
+  const up = b.dataset.move === 'up', other = up ? row.previousElementSibling : row.nextElementSibling, from = [row, other].map(r => r.getBoundingClientRect().top);
+  up ? row.after(other) : row.before(other);  // the row itself stays in the page, so its button keeps the focus
+  if (!still.matches) [row, other].forEach((r, n) => r.animate({ translate: [`0 ${from[n] - r.getBoundingClientRect().top}px`, '0 0'] }, { duration: 180, easing: 'ease-out' }));
+  endArrows();
+  if (b.disabled) row.querySelector('[data-move]:not(:disabled)')?.focus();
   keepSections();
-});
-// The dragged row follows the finger. Its neighbours move around it, because moving the row itself would end the touch.
-$('page').addEventListener('pointerdown', e => {
-  const grip = e.target.closest('.grip'), row = grip?.parentNode;
-  if (!row || e.button) return;
-  e.preventDefault();
-  const hold = e.clientY - row.getBoundingClientRect().top;
-  let y = e.clientY, frame = 0;
-  grip.setPointerCapture(e.pointerId);
-  row.classList.add('drag');
-  const step = () => {
-    const box = sheet.getBoundingClientRect(), edge = 48;
-    if (y < box.top + edge) sheet.scrollTop -= 6; else if (y > box.bottom - edge) sheet.scrollTop += 6;
-    const place = () => { row.style.translate = 'none'; return row.getBoundingClientRect().top; };
-    let top = place();
-    for (;;) {
-      const up = row.previousElementSibling, down = row.nextElementSibling, at = y - hold;
-      if (up?.dataset.section && at < top - up.offsetHeight / 2) row.after(up);
-      else if (down && at > top + down.offsetHeight / 2) row.before(down);
-      else break;
-      top = place();
-    }
-    row.style.translate = `0 ${y - hold - top}px`;
-    frame = requestAnimationFrame(step);
-  };
-  const move = m => { y = m.clientY; };
-  const end = () => {
-    cancelAnimationFrame(frame);
-    grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', end); grip.removeEventListener('pointercancel', end);
-    row.classList.remove('drag'); row.style.translate = '';
-    keepSections();
-  };
-  grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
-  step();
 });
 const nameOf = i => clip(i.title || i.quote || i.text || i.part || i.verses[0], 90);
 const savedTabs = on => `<div class="two">${['Saved', 'History'].map(t => `<button type="button" data-list="${t}" ${t === on ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</div>`;
@@ -933,7 +906,7 @@ sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); })
 let tug = null;
 sheet.addEventListener('touchstart', e => {
   const t = e.touches[0];
-  tug = e.touches.length > 1 || sheet.scrollTop > 0 || e.target.closest('.grip, input[type=search]') ? null : { x: t.clientX, y: t.clientY, at: e.timeStamp, far: 0, on: false };
+  tug = e.touches.length > 1 || sheet.scrollTop > 0 || e.target.closest('input[type=search]') ? null : { x: t.clientX, y: t.clientY, at: e.timeStamp, far: 0, on: false };
 }, { passive: true });
 sheet.addEventListener('touchmove', e => {
   if (!tug) return;

@@ -266,18 +266,19 @@ dialog .more { background:var(--pen); color:var(--paper); margin-top:12px; }
 #arrange-too, #books-too { display:flex; margin:12px 0; }
 .sections li { position:relative; display:flex; align-items:center; gap:6px; min-height:54px; border-bottom:1px solid var(--line); background:var(--paper); }
 .sections span { flex:1; font-weight:600; }
-.sections .fixed { padding-left:50px; }
+.sections .fixed { padding-left:106px; }
 .sections small { opacity:.7; }
 #page .sections button { display:grid; place-items:center; width:auto; padding:0; border:0; flex:none; }
-#page .sections .grip { width:44px; height:52px; cursor:grab; touch-action:none; -webkit-user-select:none; user-select:none; }
-.sections .grip svg { width:24px; height:24px; opacity:.6; }
+#page .sections [data-move] { width:44px; height:44px; margin:5px 0; border-radius:50%; background:var(--tint); touch-action:manipulation; }
+.sections [data-move] svg { width:22px; height:22px; }
+.sections [data-move]:disabled { opacity:.3; cursor:default; }
+.sections [data-move] + span { margin-left:6px; }
 #page .sections .onoff { width:56px; height:52px; justify-items:end; }
 .sections .onoff i { width:48px; height:28px; padding:3px; border-radius:14px; background:var(--line); transition:background .15s; }
 .sections .onoff i::before { content:""; display:block; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px #0004; transition:translate .15s; }
 .sections .onoff[aria-checked=true] i { background:#d9694f; }
 .sections .onoff[aria-checked=true] i::before { translate:20px 0; }
 .sections li:has(.onoff[aria-checked=false]) span { opacity:.55; }
-.sections .drag { z-index:1; border-radius:12px; border-color:transparent; box-shadow:0 6px 20px #0004; cursor:grabbing; }
 
 #page .sections li:has([data-devo]) span { opacity:1; }
 #page .sections span small { opacity:.8; font-weight:500; line-height:1.35; }
