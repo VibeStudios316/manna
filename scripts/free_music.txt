@@ -1,7 +1,9 @@
-# archive.org-id | genre[,genre] | theme | performer    Recordings without ads that may be shared, also in an app that earns money.
-# A recording belongs here only if the song itself is out of copyright (its writers died before 1956) and the recording is
-# either out of copyright (Library of Congress National Jukebox, issued before 1926) or shared by the performers
-# themselves under Creative Commons Attribution. refresh.py checks the licence and the year.
+# archive.org-id[/part of a file name] | genre[,genre] | theme | performer [| title]
+# Recordings without ads that may be shared, also in an app that earns money. For one song of an album, name its file and title.
+# A recording belongs here only if the song itself is out of copyright (its writers died before 1956) or is the performer's own,
+# and the recording is either out of copyright (Library of Congress National Jukebox, issued before 1926; US military bands)
+# or was given to the public domain or shared under Creative Commons Attribution (or Attribution-ShareAlike) by the
+# performers themselves. No NonCommercial or NoDerivatives licences. refresh.py checks the licence and the year.
 loc-jukebox-128141-swing-low-sweet-chariot | gospel | hope | Fisk University Jubilee Singers
 loc-jukebox-665185-were-you-there | gospel | gospel | Fisk University Jubilee Singers
 loc-jukebox-128181-there-is-a-balm-in-gilead | gospel | comfort | Fisk University Jubilee Singers
@@ -75,3 +77,151 @@ HighlandBaptistChurchToGodBetheGlory | hymns | praise | Highland Baptist Church 
 HighlandBaptistChurchMoreAboutJesus | hymns | faith | Highland Baptist Church Choir
 HighlandBaptistChurchIStandAmazedinthePresence | hymns | praise | Highland Baptist Church Choir
 LindaLongI_mAChildOftheKing | hymns | hope | Linda Long
+ScottDenhamYouAreFaithful | worship | faith | Scott Denham
+ScottDenhamIWillBlessYouOLord_2 | worship | praise | Scott Denham
+ScottDenhamMyFatherMyGod | worship | praise | Scott Denham
+ScottDenhamHeavenlyFather | worship | prayer | Scott Denham
+ScottDenhamHowWondrousAreYouLord | worship | praise | Scott Denham
+ScottDenhamMyStrength_0 | worship | strength | Scott Denham
+ScottDenhamBringMeIn | worship | prayer | Scott Denham
+ScottDenhamReviveUs | worship | prayer | Scott Denham
+ScottDenhamVeraCruz_1 | instrumental | peace | Scott Denham
+TJReidStandStill | rock,contemporary | strength | TJ Reid
+TJReidYourtheOne | rock,contemporary | praise | TJ Reid | You're the One
+TJReidMakeYourStand | rock,contemporary | courage | TJ Reid
+TJReidOnestepatatime | rock,contemporary | faith | TJ Reid
+TJReidForgiveme | rock,contemporary | forgiveness | TJ Reid
+TJReidThisMan | rock,contemporary | gospel | TJ Reid
+TJReidSignsofthetime | rock,contemporary | hope | TJ Reid
+TJReidIreallydo | rock,contemporary | faith | TJ Reid
+TJReidDontyouknow | rock,contemporary | faith | TJ Reid | Don't You Know
+PhilTaylorChangetheWorld | contemporary | hope | Phil Taylor
+PhilTaylorRisenOne | worship | praise | Phil Taylor
+PhilTaylorYouLoveMe | worship | grace | Phil Taylor
+SamuelLiuPsalm104_3 | worship,prayer,instrumental | praise | Samuel Liu
+SamuelLiuBeautifulFlow | worship,prayer | prayer | Samuel Liu
+SamuelLiuPsalm19Prayer | worship,prayer | prayer | Samuel Liu
+SamuelLiuGlory | worship,prayer | praise | Samuel Liu
+SamuelLiuHigher | worship,prayer | praise | Samuel Liu
+jhopteamPassoverPrayer | worship,prayer | prayer | JHOP Team
+jhopteamPsalm45Prayer | worship,prayer | prayer | JHOP Team
+jhopteamRiverFlow | worship,prayer | prayer | JHOP Team
+jamendo-278826 | gospel,contemporary | faith | Intimate Praise | I Wanna Know You
+jamendo-223300 | gospel,contemporary | grace | Intimate Praise | Crumbs From the Master's Table
+jamendo-283901 | gospel,contemporary | wisdom | Intimate Praise | The Big Book (The Bible)
+jamendo-273221 | gospel,contemporary | praise | Intimate Praise | Jehovah
+jamendo-266772 | gospel,contemporary | faith | Intimate Praise | I Am Not
+jamendo-221401 | rock,folk | strength | Jeremy M Jones | You Are the Rock
+jamendo-455181 | contemporary,gospel | faith | Gospel Goody | Miracle Worker
+jamendo-225651 | gospel | praise | The Firebrands | Illuminate
+jamendo-258249 | gospel,worship | praise | Tim Praiz | Praise Your Name
+jamendo-185163 | worship | prayer | Odunayo Solomon | Holy Spirit
+jamendo-333406 | gospel | gospel | Lawrence Beamen | Go Tell It on the Mountain
+jamendo-334940 | gospel | praise | Lawrence Beamen | Rapture to My Soul
+jamendo-447862 | contemporary,gospel | faith | Thato Mathe | Trust in the Lord
+jamendo-218817 | contemporary | praise | Jeff-J | My God Is So Good
+jamendo-228435 | rock,gospel | praise | Joe Christian and Wisdom K | Bless the Lord
+jamendo-116024 | rock | comfort | Lorenzo's Music | God Rest Ye Merry Gentlemen
+jamendo-499537 | contemporary | courage | Kingdom Priest | Stand Up for Jesus
+jamendo-136622/Worship In God | instrumental | prayer | Quality Sounds | Worship in God's Presence
+jamendo-136622/Let Your Light | instrumental | faith | Quality Sounds | Let Your Light Shine
+jamendo-136622/Worthy Is The Lamb | instrumental | praise | Quality Sounds | Worthy Is the Lamb
+jamendo-118007/Come Christians Join | hymns,contemporary | praise | Phillip Sandifer | Come, Christians, Join to Sing
+jamendo-118007/Take My Life | hymns,contemporary | prayer | Phillip Sandifer | Take My Life and Let It Be
+jamendo-118007/Crown Him With Many | hymns,contemporary | praise | Phillip Sandifer | Crown Him with Many Crowns
+jamendo-118007/Love Divine | hymns,contemporary | grace | Phillip Sandifer | Love Divine, All Loves Excelling
+jamendo-118007/Be Thou My Vision | hymns,contemporary | prayer | Phillip Sandifer | Be Thou My Vision
+jamendo-118007/Blessed Assurance | hymns,contemporary | faith | Phillip Sandifer | Blessed Assurance
+jamendo-118007/Jesus What A Friend | hymns,contemporary | comfort | Phillip Sandifer | Jesus, What a Friend for Sinners
+jamendo-118007/There Is A Fountain | hymns,contemporary | gospel | Phillip Sandifer | There Is a Fountain
+jamendo-118007/Come Thou Fount | hymns,contemporary | grace | Phillip Sandifer | Come, Thou Fount of Every Blessing
+jamendo-156675/Prayers and Promises.mp3 | folk | prayer | Ryan Sheeler | Prayers and Promises
+jamendo-156675/Watchmans Prayer | folk | prayer | Ryan Sheeler | Watchman's Prayer
+jamendo-156675/Near the Cross | folk | gospel | Ryan Sheeler | Near the Cross
+jamendo-156675/Amazing Grace | folk | grace | Ryan Sheeler | Amazing Grace
+jamendo-165254/Abide in Christ | prayer,instrumental | faith | Angelo God's Minstrel | Abide in Christ
+jamendo-165254/The kingdom of God | prayer,instrumental | hope | Angelo God's Minstrel | The Kingdom of God
+jamendo-165254/My refuge | prayer,instrumental | comfort | Angelo God's Minstrel | My refuge
+jamendo-165254/I love you | prayer,instrumental | prayer | Angelo God's Minstrel | I love You
+jamendo-165254/Freedom | prayer,instrumental | grace | Angelo God's Minstrel | Freedom
+jamendo-165254/I give you my heart | prayer,instrumental | prayer | Angelo God's Minstrel | I give You my heart
+jamendo-165254/Hope in you | prayer,instrumental | hope | Angelo God's Minstrel | Hope in You
+ComeThouFount_672 | folk,hymns | grace | Neal Locke and Tom Bozarth | Come Thou Fount
+NealsAmazingGrace | worship | grace | Neal Locke and the Faithbridge Praise Team | Amazing Grace
+ShineForYou | contemporary | praise | Neal Locke and the Faithbridge Youth Band
+lucasgonze_nearthecross | instrumental,folk | gospel | Lucas Gonze
+DanWielunskiGoTellItOnTheMountain | gospel | gospel | Dan Wielunski
+DanWielunskiGodRestYe_MerryGentlemen | instrumental | comfort | Dan Wielunski
+ByronChesneyManOfSorrowsWhatAName | hymns | gospel | Byron Chesney | Man of Sorrows, What a Name
+ByronChesneyNeartheCross | hymns | gospel | Byron Chesney
+JenniferChesneyWhiteIStandAmazed | southern | praise | Jennifer Chesney White
+HighlandBaptistChurchChoirSavedbytheBloodoftheCrucifiedOne | southern | gospel | Highland Baptist Church Choir
+HighlandBaptistChurchChoirSavedtotheUttermost | southern | grace | Highland Baptist Church Choir
+ChrisSuAshaPassmenot | folk,hymns | prayer | Chris Su Asha | Pass Me Not
+StephenBradford_ArrangedbyJeremyWestcottIWillBlessTheLord_Psalm34_ | worship | praise | Jeremy Westcott | I Will Bless the Lord (Psalm 34)
+StephenBradford_JeremyWestcottAngelsWatchingOverMe | folk | comfort | Stephen Bradford and Jeremy Westcott
+JenniferArmstrongWhatAFriendWeHaveInJesus_0 | folk | comfort | Jennifer Armstrong | What a Friend We Have in Jesus
+HisEyeIsOnTheSparrow_88 | gospel | comfort | U.S. Air Force Band | His Eye Is on the Sparrow
+WhatChildIsThis_710 | choir | gospel | U.S. Army Field Band Soldiers' Chorus | What Child Is This
+AwayInAManger | instrumental,kids | gospel | U.S. Marine Corps Band | Away in a Manger
+NavyHymn/chorusWithWords | choir | comfort | U.S. Navy Band | Eternal Father, Strong to Save
+JesusLovesMe_946 | kids | grace | Sookietex | Jesus Loves Me
+JesusLoveMethisIKnow | kids,folk | grace | Duncan Wells | Jesus Loves Me (This I Know)
+DestineToShine | hiphop | hope | saintC | Destine to Shine
+05-so-real-feat-stephanie-joseph/01  | hiphop | comfort | Young D.A | My Comforter
+05-so-real-feat-stephanie-joseph/06  | hiphop | hope | Young D.A | Christ Is Coming
+05-so-real-feat-stephanie-joseph/08  | hiphop | gospel | Young D.A | Jesus Lives
+05-christ-in-your-circle-feat-legacy/01  | hiphop | praise | Young D.A | Embrace My God
+05-christ-in-your-circle-feat-legacy/03  | hiphop | gospel | Young D.A | When My Jesus Came
+05-christ-in-your-circle-feat-legacy/04  | hiphop | faith | Young D.A | God Is Real
+05-christ-in-your-circle-feat-legacy/05  | hiphop | faith | Young D.A | Christ in Your Circle
+05-christ-in-your-circle-feat-legacy/07  | hiphop | faith | Young D.A | God Isn't Dead
+06-aint-no-turning-back/02  | hiphop | faith | Young D.A | God in My Life
+06-aint-no-turning-back/06  | hiphop | courage | Young D.A | Ain't No Turning Back
+06-aint-no-turning-back/10  | hiphop | praise | Young D.A | Jehovah
+06-aint-no-turning-back/11  | hiphop | peace | Young D.A | God in Control
+08-rebuke-their-agenda-feat-legacy/04  | hiphop | wisdom | Young D.A | Take Time to Know My God
+08-rebuke-their-agenda-feat-legacy/03  | hiphop | courage | Young D.A | We Are the Messengers
+hymn_collection_001_0909_librivox/allglory | hymns | praise | LibriVox volunteers | All Glory, Laud and Honor
+hymn_collection_001_0909_librivox/amazinggrace | hymns | grace | LibriVox volunteers | Amazing Grace
+hymn_collection_001_0909_librivox/bethoumyvision | hymns | prayer | LibriVox volunteers | Be Thou My Vision
+hymn_collection_001_0909_librivox/blessedassurance | hymns | faith | LibriVox volunteers | Blessed Assurance
+hymn_collection_001_0909_librivox/comethoufount_lw | hymns | grace | LibriVox volunteers | Come, Thou Fount of Every Blessing
+hymn_collection_001_0909_librivox/dearlord | hymns | prayer | LibriVox volunteers | Dear Lord and Father of Mankind
+hymn_collection_001_0909_librivox/forthebeauty | hymns | praise | LibriVox volunteers | For the Beauty of the Earth
+hymn_collection_001_0909_librivox/hiseye | hymns | comfort | LibriVox volunteers | His Eye Is on the Sparrow
+hymn_collection_001_0909_librivox/wayfaring | hymns,folk | hope | LibriVox volunteers | I Am a Poor Wayfaring Stranger
+hymn_collection_001_0909_librivox/isingalmighty | hymns | praise | LibriVox volunteers | I Sing the Almighty Power of God
+hymn_collection_001_0909_librivox/isurrenderall | hymns | prayer | LibriVox volunteers | I Surrender All
+hymn_collection_001_0909_librivox/itiswell | hymns | peace | LibriVox volunteers | It Is Well with My Soul
+hymn_collection_001_0909_librivox/justasiam | hymns | gospel | LibriVox volunteers | Just As I Am
+hymn_collection_001_0909_librivox/myjesus | hymns | praise | LibriVox volunteers | My Jesus, I Love Thee
+hymn_collection_001_0909_librivox/softly | hymns | gospel | LibriVox volunteers | Softly and Tenderly
+hymn_collection_001_0909_librivox/tissosweet | hymns | faith | LibriVox volunteers | 'Tis So Sweet to Trust in Jesus
+hymn_collection_001_0909_librivox/trustandobey | hymns | faith | LibriVox volunteers | Trust and Obey
+hymn_collection_001_0909_librivox/wegather | hymns | praise | LibriVox volunteers | We Gather Together
+voicesofedwardsville/01  | folk,choir | praise | Sacred Harp singers, Edwardsville, Alabama | Holy Manna
+voicesofedwardsville/02  | folk,choir | grace | Sacred Harp singers, Edwardsville, Alabama | Lenox
+voicesofedwardsville/03  | folk,choir | comfort | Sacred Harp singers, Edwardsville, Alabama | Green Fields
+voicesofedwardsville/07  | folk,choir | grace | Sacred Harp singers, Edwardsville, Alabama | New Britain (Amazing Grace)
+voicesofedwardsville/10  | folk,choir | praise | Sacred Harp singers, Edwardsville, Alabama | Ortonville
+voicesofedwardsville/12  | folk,choir | hope | Sacred Harp singers, Edwardsville, Alabama | Northfield
+voicesofedwardsville/21  | folk,choir | praise | Sacred Harp singers, Edwardsville, Alabama | Exhortation
+voicesofedwardsville/25  | folk,choir | praise | Sacred Harp singers, Edwardsville, Alabama | Bridgewater
+voicesofspringdale/02  | folk,choir | praise | Sacred Harp singers, Springdale, Arkansas | Coronation (All Hail the Power)
+voicesofspringdale/05  | folk,choir | gospel | Sacred Harp singers, Springdale, Arkansas | Wondrous Love
+voicesofspringdale/16  | folk,choir | praise | Sacred Harp singers, Springdale, Arkansas | Primrose
+voicesofspringdale/10  | folk,choir | hope | Sacred Harp singers, Springdale, Arkansas | Sweet Canaan
+voicesofspringdale/34  | folk,choir | hope | Sacred Harp singers, Springdale, Arkansas | All Is Well
+voicesofspringdale/23  | folk,choir | praise | Sacred Harp singers, Springdale, Arkansas | Schenectady
+voicesofcleburnecounty/02  | folk,choir | praise | Sacred Harp singers, Cleburne County, Alabama | Ocean
+voicesofcleburnecounty/12  | folk,choir | prayer | Sacred Harp singers, Cleburne County, Alabama | Bower of Prayer
+voicesofcleburnecounty/15  | folk,choir | hope | Sacred Harp singers, Cleburne County, Alabama | Amsterdam
+voicesofcleburnecounty/31  | folk,choir | prayer | Sacred Harp singers, Cleburne County, Alabama | Olney
+voicesofcleburnecounty/28  | folk,choir | praise | Sacred Harp singers, Cleburne County, Alabama | Rainbow
+voicesofcleburnecounty/36  | folk,choir | hope | Sacred Harp singers, Cleburne County, Alabama | I'm Going Home
+voicesofcleburnecounty/64  | folk,choir | comfort | Sacred Harp singers, Cleburne County, Alabama | Manchester
+voicesofcleburnecounty/60  | folk,choir | grace | Sacred Harp singers, Cleburne County, Alabama | Return Again
+voicesofcleburnecounty/73  | folk,choir | comfort | Sacred Harp singers, Cleburne County, Alabama | David's Lamentation
+voicesofhenagar2/02  | folk,choir | praise | Sacred Harp singers, Henagar, Alabama | Jubilee
+voicesofhenagar2/03  | folk,choir | hope | Sacred Harp singers, Henagar, Alabama | Christian's Farewell

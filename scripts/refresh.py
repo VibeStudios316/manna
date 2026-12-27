@@ -113,23 +113,31 @@ def videos():
     print(len(rows), 'videos of', len(lines))
 
 # Songs without ads, from archive.org. What is known about a recording does not change, so each is looked up once.
+# The licences a recording without ads may have. No NonCommercial or NoDerivatives ones: the app may earn money one day.
+FREE = re.compile(r'publicdomain/(mark|zero)/1\.0|licenses/publicdomain|licenses/by(-sa)?/\d\.\d(/\w\w)?')
+
 def free_music():
-    known, rows = {r['id']: r for r in old('free_music.json')}, []
+    known, pages, rows = {r['id']: r for r in old('free_music.json') if 'year' in r or 'licence' in r}, {}, []
     for line in (HERE / 'free_music.txt').read_text().splitlines():
         if not line.strip() or line[0] == '#': continue
-        name, genre, theme, artist = [x.strip() for x in line.split('|')]
-        row = known.get('m-' + name)
+        name, genre, theme, artist, *title = [x.strip() for x in line.split('|')]
+        name, _, part = name.partition('/')
+        key = 'm-' + name + ('-' + re.sub(r'\W+', '-', part.lower()).strip('-') if part else '')
+        row = known.get(key)
         if not row:
-            try: page = json.loads(get('https://archive.org/metadata/' + name))
-            except (OSError, ValueError) as e: print('song', name, e); continue
-            about, files = page.get('metadata', {}), [f for f in page.get('files', []) if f['name'].endswith('.mp3')]
+            if name not in pages:
+                try: pages[name] = json.loads(get('https://archive.org/metadata/' + name))
+                except (OSError, ValueError) as e: print('song', key, e); continue
+            about = pages[name].get('metadata', {})
+            files = [f for f in pages[name].get('files', []) if f['name'].lower().endswith('.mp3') and (f['name'].split('/')[-1].startswith(part) if part.isdigit() else part in f['name'])]
             free, year = about.get('licenseurl', '').split('creativecommons.org/')[-1].strip('/'), int((about.get('date') or '0')[:4])
-            if not files or free not in ('publicdomain/mark/1.0', 'licenses/by/2.5') or free[0] == 'p' and not 0 < year < 1926: print('song', name, 'left out:', free, year); continue
+            jukebox = name.startswith('loc-jukebox')
+            if not files or not FREE.fullmatch(free) or jukebox and not 0 < year < 1926: print('song', key, 'left out:', free, year); continue
             best = next((f for f in files if f.get('source') == 'original'), files[0])
-            row = {'id': 'm-' + name, 'kind': 'music', 'title': about['title'].strip(), 'audio': f"https://archive.org/download/{name}/{urllib.parse.quote(best['name'])}",
-                   'seconds': round(float(best['length'])), 'link': 'https://archive.org/details/' + name}
-            if free[0] == 'p': row |= {'year': year, 'from': 'https://www.loc.gov/item/' + about['external-identifier']}
-        rows.append(row | {'theme': theme, 'source': artist, 'genre': genre.split(',')})
+            row = {'id': key, 'kind': 'music', 'title': about['title'].strip(), 'audio': f"https://archive.org/download/{name}/{urllib.parse.quote(best['name'])}",
+                   'seconds': seconds(best['length']) or round(float(best['length'])), 'link': 'https://archive.org/details/' + name}
+            row |= {'year': year, 'from': 'https://www.loc.gov/item/' + about['external-identifier']} if jukebox else {'licence': free}
+        rows.append(row | {'theme': theme, 'source': artist, 'genre': genre.split(',')} | ({'title': title[0]} if title else {}))
     save('free_music.json', rows)
     print(len(rows), 'songs without ads')
 

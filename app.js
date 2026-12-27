@@ -172,7 +172,7 @@ $('genres').addEventListener('click', e => {
   const row = $('genres').lastElementChild, at = row.scrollLeft;
   if (b.id === 'adfree') {
     taste.adfree = !taste.adfree; taste.keep();
-    toast(taste.adfree ? `Ad-free is on. There is less to choose from: ${items.filter(i => i.kind === 'music' && i.audio).length} recordings, mostly older hymns and gospel songs.` : 'All music is back. YouTube may show ads.', null, 6000);
+    toast(taste.adfree ? `Ad-free is on. There is less to choose from: ${items.filter(i => i.kind === 'music' && i.audio).length} recordings, mostly hymns and songs by lesser known singers.` : 'All music is back. YouTube may show ads.', null, 6000);
   } else if (b.dataset.genre === genre && now < 1) return;
   else genre = b.dataset.genre;
   genres(); restart();
@@ -563,6 +563,9 @@ function toast(t, undo, ms = undo ? 7000 : 2200) {
   }
   clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').className = '', ms);
 }
+const licence = ({source, licence: l}) => /^licenses\/by/.test(l)
+  ? `Shared by ${esc(source)} under the <a target="_blank" rel="noopener" href="https://creativecommons.org/${esc(l)}/">Creative Commons Attribution${l.includes('by-sa') ? '-ShareAlike' : ''} ${esc(l.split('/')[2])}</a> license.`
+  : `Sung or played by ${esc(source)} and in the public domain.`;
 const label = i => isVideo(i) || i.audio ? i.source : i.theme;
 // Sharing sends one sentence with a link to that very card. In a link, a verse from the Bible tab is written as b-John_3:16.
 const SITE = 'https://vibestudios316.github.io/manna/';
@@ -825,7 +828,7 @@ function infoPage(i) {
   const date = i.date && new Date(i.date + 'T12:00').toLocaleDateString('en-US', { dateStyle: 'long' });
   open(`<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${esc([KINDS[i.kind].one, date, mins(i.seconds)].filter(Boolean).join(', '))}</span></p>
     ${series ? `<h3>All parts of ${esc(series.name)}</h3><ul id="parts" data-of="${esc(i.id)}"><li>Loading…</li></ul>` : ''}
-    ${isVideo(i) ? link(watch(i), 'Open in YouTube') : i.kind === 'music' ? `<p>${i.year ? `Recorded in ${i.year}. It is in the public domain and comes from the <a target="_blank" rel="noopener" href="${esc(i.from)}">National Jukebox of the Library of Congress</a>.` : `Shared by ${esc(i.source)} under the <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/2.5/">Creative Commons Attribution 2.5</a> license.`}</p>${link(i.link, 'Open the page')}`
+    ${isVideo(i) ? link(watch(i), 'Open in YouTube') : i.kind === 'music' ? `<p>${i.year ? `Recorded in ${i.year}. It is in the public domain and comes from the <a target="_blank" rel="noopener" href="${esc(i.from)}">National Jukebox of the Library of Congress</a>.` : licence(i)}</p>${link(i.link, 'Open the page')}`
       : `${i.link ? `<h3>Episode page</h3>${link(i.link, 'Open the page')}<h3>Audio file</h3>` : ''}${link(i.audio, 'Open the audio')}`}`);
   if (series) listParts(i);
 }
