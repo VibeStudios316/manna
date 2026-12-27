@@ -42,7 +42,7 @@ button { cursor:pointer; border:0; background:none; touch-action:manipulation; }
 #ask p { max-width:30em; margin:0 auto 14px; }
 .topics { display:grid; grid-template-columns:1fr 1fr; gap:8px; max-width:520px; margin:0 auto 14px; padding:0; }
 .topics button { min-height:52px; padding:6px 10px; border-radius:16px; background:var(--tint); font-weight:600; line-height:1.2; }
-.topics [aria-pressed=true] { background:var(--pen); color:var(--paper); }
+.topics [aria-pressed=true], .topics [aria-current] { background:var(--pen); color:var(--paper); }
 #ask .more { justify-content:center; width:100%; max-width:520px; min-height:50px; border-radius:25px; background:var(--pen); color:var(--paper); font-size:17px; }
 #ask .more:disabled { opacity:.35; }
 @media (max-height:640px) { #ask { padding-top:16px; } #ask h1 { font-size:23px; } #ask p { font-size:15px; line-height:1.35; margin-bottom:10px; } .topics button { min-height:46px; font-size:15px; } #ask .later { margin-top:0; } }
@@ -108,8 +108,12 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 .body { position:relative; width:min(680px, 100%); height:100%; padding:calc(var(--bar) + var(--more) + 12px) 76px 34dvh 20px; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:12px; }
 .body > * { margin:0; }
 .kind { font-weight:700; font-size:15px; display:flex; flex-wrap:wrap; gap:0 10px; }
-.kind span, .by span { font-weight:500; opacity:.8; }
+.kind span, .kind button, .by span { font-weight:500; opacity:.8; }
 .kind span::first-letter { text-transform:uppercase; }
+.kind button { position:relative; display:flex; align-items:center; gap:2px; padding:0; font-size:inherit; }
+.kind button::after { content:""; position:absolute; inset:-13px -10px; }  /* room for a finger */
+.kind svg { width:16px; height:16px; }
+.behind .scene > circle:nth-of-type(-n+2) { opacity:.13; }
 .big { line-height:1.22; }
 .xl { font-size:calc(clamp(32px, 5.4vh + 1vw, 52px)*var(--fit,1)); }
 .l { font-size:calc(clamp(25px, 3.6vh + .6vw, 40px)*var(--fit,1)); }

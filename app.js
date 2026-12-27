@@ -106,10 +106,19 @@ const poster = i => PREVIEW
 
 const isVideo = i => i.kind === 'video' || i.kind === 'music' && !i.audio && !i.links || i.kind === 'short';
 
+// Every item belongs to one of these. The label on a card opens the list (themesPage), and theme is the one that was picked.
+const THEMES = ['comfort', 'courage', 'faith', 'forgiveness', 'gospel', 'grace', 'gratitude', 'hope', 'love', 'peace', 'praise', 'strength', 'wisdom'];
+const capital = s => s[0].toUpperCase() + s.slice(1);
+let theme = '';
+function tag(i) {
+  if (i.part || i.day) return `<span>${esc(i.part || 'Proverbs for the day')}</span>`;
+  const music = i.genre && (theme || !taste.why(i)), name = music ? GENRES[i.genre[0]] : !theme && taste.why(i) || capital(i.theme);
+  return `<button type="button" data-do="${music ? 'genres' : 'themes'}" aria-haspopup="dialog" aria-label="${esc(name)}. ${music ? 'All kinds of music' : 'All categories'}">${esc(name)}${icon('<path d="m6 9.500 6 6 6-6"/>')}</button>`;
+}
 function fill(card) {
-  const i = card.item, v = taste.votes[i.id]?.v || 0, why = taste.why(i);
+  const i = card.item, v = taste.votes[i.id]?.v || 0;
   card.el.innerHTML = `${isVideo(i) ? '' : drawScene(i)}
-    <div class="body"><p class="kind">${KINDS[i.kind].one}<span>${esc(i.part || (i.day ? 'Proverbs for the day' : why || (i.genre ? GENRES[i.genre[0]] : i.theme)))}</span></p>${BODY[i.kind](i)}</div>
+    <div class="body"><p class="kind">${KINDS[i.kind].one}${tag(i)}</p>${BODY[i.kind](i)}</div>
     <div class="acts">
       ${i.kind === 'short' && !PREVIEW ? `<button type="button" data-do="pause"></button><button type="button" data-do="sound" aria-pressed="${!sound}" aria-label="Mute">${icon(sound ? LOUD : QUIET)}</button>` : ''}
       <button type="button" data-do="up" aria-pressed="${v === 1}" aria-label="More like this">${icon(THUMB)}</button>
@@ -133,6 +142,11 @@ function fit(el) {
   el.classList.remove('long'); el.style.setProperty('--fit', 1);
   if (spills()) el.classList.add('long');
   for (let f = 1; f > .7 && spills(); f -= .05) el.style.setProperty('--fit', f);
+  // Light words on a light moon cannot be read, so a moon behind the text is dimmed.
+  const card = el.card && sceneFor(el.card.item), moon = el.querySelector('svg circle')?.getBoundingClientRect();
+  if (!moon || card.ink < '#888888') return;
+  const over = [...body.children].some(b => { const t = b.getBoundingClientRect(); return t.bottom > moon.top && t.top < moon.bottom && t.right > moon.left && t.left < moon.right; });
+  el.classList.toggle('behind', over);
 }
 let resized;
 addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(() => { cards.forEach(c => c.full && !isVideo(c.item) && fit(c.el)); if (live) place(live, shortCard); }, 150); });
@@ -161,15 +175,18 @@ const GENRES = { radio: 'Radio', worship: 'Modern worship', contemporary: 'Conte
 let genre = '';
 // The radio stations have a place of their own and come to an end: they are only in Radio.
 const sings = i => !i.genre.includes('radio') && (only === 'music' ? !genre || i.genre.includes(genre) : !i.genre.includes('kids') && (taste.adfree || !i.audio)) && (!taste.adfree || !!i.audio);
+function genresThere() {
+  const there = new Set(items.filter(i => i.kind === 'music' && (!taste.adfree || !isVideo(i))).flatMap(i => i.genre));
+  return Object.entries(GENRES).filter(([k]) => there.has(k));
+}
 function genres() {
   const nav = $('genres');
   nav.hidden = only !== 'music';
   document.body.toggleAttribute('data-genres', !nav.hidden);
   if (nav.hidden) return;
-  const there = new Set(items.filter(i => i.kind === 'music' && (!taste.adfree || !isVideo(i))).flatMap(i => i.genre));
-  if (!there.has(genre)) genre = '';
+  if (!genresThere().some(([k]) => k === genre)) genre = '';
   $('adfree').ariaChecked = taste.adfree;
-  nav.lastElementChild.innerHTML = [['', 'All'], ...Object.entries(GENRES).filter(([k]) => there.has(k))].map(([k, n]) => `<button type="button" data-genre="${k}" aria-pressed="${k === genre}">${n}</button>`).join('');
+  nav.lastElementChild.innerHTML = [['', 'All'], ...genresThere()].map(([k, n]) => `<button type="button" data-genre="${k}" aria-pressed="${k === genre}">${n}</button>`).join('');
 }
 $('genres').addEventListener('click', e => {
   const b = e.target.closest('button');
@@ -194,10 +211,11 @@ function more(n = 8) {
     for (const i of items.filter(i => i.genre?.includes('radio')).slice(cards.length)) { taste.took(i); add(i); }
     return;
   }
-  const shorts = items.filter(i => i.kind === 'short'), others = only === 'short' ? [] : items.filter(i => i.kind !== 'short' && (i.kind !== 'music' || sings(i)) && (i.kind !== 'devotional' || isToday(i) && chosen(i) && !taste.recent.includes(i.id)));
+  const pool = theme ? items.filter(i => i.theme === theme) : items;
+  const shorts = pool.filter(i => i.kind === 'short'), others = only === 'short' ? [] : pool.filter(i => i.kind !== 'short' && (i.kind !== 'music' || sings(i)) && (i.kind !== 'devotional' || isToday(i) && chosen(i) && !taste.recent.includes(i.id)));
   for (let k = 0; k < n; k++) {
     // YouTube decides about ads and does not tell. So the app never opens on a video, but on something to read.
-    const list = !only && !cards.length ? others.filter(i => ['verse', 'author', 'prayer'].includes(i.kind)) : !only || only === 'short' ? [...others, ...taste.shortlist(shorts, known)] : others, kind = !only && fresh && MIX[cards.length];
+    const list = !only && !cards.length ? others.filter(i => ['verse', 'author', 'prayer'].includes(i.kind)) : !only || only === 'short' ? [...others, ...taste.shortlist(shorts, known)] : others, kind = !only && !theme && fresh && MIX[cards.length];
     const asked = kind ? list.filter(i => i.kind === kind && taste.topic(i)) : [], i = taste.pick(asked.length ? asked : list, only || kind);
     if (i) add(i);
   }
@@ -360,7 +378,8 @@ async function measure() {
 }
 // Gives a card that nobody has reached yet another Short.
 function replace(c) {
-  const i = taste.pick(taste.shortlist(items.filter(i => i.kind === 'short'), known), 'short');
+  const all = items.filter(i => i.kind === 'short'), fits = all.filter(i => !theme || i.theme === theme);
+  const i = taste.pick(taste.shortlist(fits.length ? fits : all, known), 'short');
   if (!i) return;
   c.item = i; c.enjoyed = false; dress(c);
   if (c.full) fill(c);
@@ -648,7 +667,7 @@ addEventListener('hashchange', async () => {
   const item = await shared();
   if (!item) return;
   if (sheet.open) sheet.close();
-  closeBible(); only = ''; chips(); restart(item);
+  closeBible(); only = theme = ''; chips(); restart(item);
 });
 function step(d) { cards[Math.max(0, now + d)]?.el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
 
@@ -723,6 +742,8 @@ feed.addEventListener('click', e => {
     case 'share': share(i); break;
     case 'read': readAll(i); break;
     case 'info': infoPage(i); break;
+    case 'themes': themesPage(i.theme); break;
+    case 'genres': genresPage(i.genre[0]); break;
     case 'books': booksPage(); break;
     case 'book': openBible(b.dataset.book, 1); break;
     case 'chapter': { const [, book, n, from, to] = /^(.+?) (\d+)(?::(\d+)(?:[-,] ?(\d+)\b(?!:))?)?/.exec(i.ref); openBible(book.replace('Psalms', 'Psalm'), +n, +(from || 0), +(to || from || 0)); break; }
@@ -738,13 +759,26 @@ function goTo(item) {
   if (item.links) return gospelPage();
   if (sheet.open) sheet.close();
   closeBible();
-  if (only && only !== item.kind) { only = item.kind === 'short' ? 'short' : ''; chips(); restart(); }
+  if (only && only !== item.kind || theme && theme !== item.theme) { only = only && item.kind === 'short' ? 'short' : ''; theme = ''; chips(); restart(); }
   for (const c of cards.splice(now + 1)) { near.unobserve(c.el); here.unobserve(c.el); c.el.remove(); }
   taste.took(item); add(item); more();
   const c = cards[now + 1];
   c.el.scrollIntoView();
   return c;
 }
+
+// The categories, or the kinds of music, with the one that was tapped marked.
+const pickList = (key, rows, here) => `<div class="topics">${rows.map(([k, n]) => `<button type="button" data-${key}="${k}"${k === here ? ' aria-current="true"' : ''}>${n}</button>`).join('')}</div>`;
+function themesPage(here) { open(`<h1>Categories</h1>${pickList('theme', [['', 'Everything'], ...THEMES.map(t => [t, capital(t)])], here)}`); }
+function genresPage(here) { open(`<h1>Music</h1>${pickList('genre', [['', 'All music'], ...genresThere()], here)}`); }
+$('page').addEventListener('click', e => {
+  const { theme: t, genre: g } = e.target.closest('.topics button')?.dataset || {};
+  if (t === undefined && g === undefined) return;
+  sheet.close();
+  now = -1;  // deal a new set of cards, also for the category that is open already
+  if (g !== undefined) genre = g;
+  show(g === undefined ? '' : 'music', t);
+});
 
 // ---------- search ----------
 const search = new Search();
@@ -1044,14 +1078,14 @@ for (const type of ['touchend', 'touchcancel']) sheet.addEventListener(type, e =
   const glide = sheet.animate({ translate: [`0 ${t.far}px`, away ? '0 100%' : '0 0'] }, { duration: still.matches ? 0 : 180, easing: 'ease-out' });
   if (away) glide.onfinish = () => sheet.close();
 });
-function show(kind) {
+function show(kind, about = '') {
   if (kind === 'gospel') return gospelPage();  // a page, not a feed
-  if (kind === only && now > 0) return toTop();
-  only = kind; chips(); restart();
+  if (kind === only && about === theme && now > 0) return toTop();
+  only = kind; theme = about; chips(); restart();
   const row = $('kinds'), b = row.querySelector('[aria-pressed=true]');
   if (b) row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2;
 }
-$('tab-feed').onclick = () => { if (closeBible() && only !== 'short') return; show(only === 'short' ? '' : only); };
+$('tab-feed').onclick = () => { if (closeBible() && only !== 'short') return; show(only === 'short' ? '' : only, theme); };
 $('tab-shorts').onclick = () => { if (closeBible() && only === 'short') return; show('short'); };
 $('tab-bible').onclick = () => openBible();
 $('tab-saved').onclick = savedPage;
@@ -1419,7 +1453,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 function slide(from, to, ms) { return still.matches ? null : feed.animate({ transform: [`translateX(${from})`, `translateX(${to})`] }, { duration: ms, easing: 'ease-out' }); }
 // Goes to the section on the right (1) or left (-1) in the row at the top. False at either end.
 function turn(d) {
-  const row = [...$('kinds').children].map(b => b.dataset.kind), to = row[row.indexOf(only) + d];
+  const row = [...$('kinds').querySelectorAll('[data-kind]')].map(b => b.dataset.kind), to = row[row.indexOf(only) + d];
   if (to === undefined) return false;
   show(to);
   slide(`${d * 100}%`, '0', 220);
@@ -1508,8 +1542,9 @@ function tabs() {
 function chips() {
   tabs(); genres();
   const row = [['', 'For you'], ...taste.sections().filter(k => !taste.hidden.includes(k) && items.some(i => i.kind === k)).map(k => [k, KINDS[k].name])];
-  $('kinds').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${k === only}">${n}</button>`).join('');
-  $('menu').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}"${k === only ? ' aria-current="true"' : ''}>${n}</button>`).join('')
+  const at = k => k === only && !theme;  // a picked category stands next to For you
+  $('kinds').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${at(k)}">${n}</button>${theme && !k ? `<button type="button" id="picked-theme" aria-haspopup="dialog" aria-pressed="true">${capital(theme)}</button>` : ''}`).join('');
+  $('menu').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}"${at(k) ? ' aria-current="true"' : ''}>${n}</button>`).join('')
     + `<button type="button" id="arrange">${icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>')}Edit sections</button>`
     + '<button type="button" id="about">About</button><button type="button" data-kind="gospel">The Gospel</button><button type="button" id="resources">Resources</button><a href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support Us</a>'
     + `<button type="button" id="mode" role="switch" aria-checked="${document.documentElement.dataset.mode === 'dark'}">Dark mode<i></i></button>`;
@@ -1520,7 +1555,7 @@ for (const id of ['kinds', 'menu']) $(id).addEventListener('click', e => {
   if (!b) return;
   if (b.id === 'mode') { const dark = b.ariaChecked !== 'true'; b.ariaChecked = dark; return setMode(dark); }
   menu(false);
-  if (b.id === 'about') aboutPage(); else if (b.id === 'arrange') sectionsPage(); else if (b.id === 'resources') resourcesPage(); else show(b.dataset.kind);
+  if (b.id === 'picked-theme') themesPage(theme); else if (b.id === 'about') aboutPage(); else if (b.id === 'arrange') sectionsPage(); else if (b.id === 'resources') resourcesPage(); else show(b.dataset.kind);
 });
 // The list of every category, under the name of the app.
 function menu(open) {
