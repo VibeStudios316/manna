@@ -33,8 +33,9 @@ const LOOKS = {
     dark: ['#0b2433 #1c5066 #e2f3f8 #1a475a #113445 #061721 #dcf0ee', '#2a1730 #5c3350 #fbe8ea #4b2c4b #302247 #130d22 #f8d3b0', '#0a2826 #1c554e #e2f6ef #194a44 #103633 #051917 #e0f3dc', '#141d2e #32455f #e9eef8 #2b3c55 #1d2b40 #0a111d #e5e9f0'] },
   space: { name: 'Space', light: ['#141a3a #38386e #f1eefc #4b4a8c #2b2d5e #0d1029 #f6e6b8', '#ddd6f5 #f3c9da #2a1c52 #b3a3e0 #7f6cc0 #3b2c7a #fff6e4', '#d0e8f0 #d8d4f4 #1a2b52 #9db4e0 #6280bf #2a407c #fffbe8', '#fbd5c6 #eeb3c4 #401a45 #d391b5 #9a5f9a #4f2a68 #fff4dc'],
     dark: ['#10142e #30305f #f1eefc #3e3d78 #24264f #0a0c20 #f6e6b8', '#17112e #3d2f63 #efeafb #473775 #241c40 #0e091d #efdff5', '#0b1730 #27406b #e6eefb #2c4a78 #172743 #070e1e #dcebf5', '#26112a #57304f #fae9f2 #5a3355 #311a31 #150816 #f8d6c2'] },
-  animals: { name: 'Animals', light: ['#dfeec6 #bcdc9e #1b3518 #8abd74 #539556 #23562f #fffbe0', '#fbdfa4 #f6ba72 #42220c #d79a4c #a96b2e #63380f #fff6da', '#e2d6ee #f0bfc0 #2f1d46 #ab95c6 #76609f #3b2b66 #fff3e4', '#d2e7e4 #abd3cc #12383a #76b0aa #3f8482 #17514f #fffce8'],
-    dark: ['#14261a #2f5836 #eaf5de #264b2e #1a3722 #0a1a0f #eeefc2', '#2a1b09 #5e4016 #faeccc #4c3412 #37250c #191004 #f6dc98', '#1d1632 #463868 #f0eafa #392e5a #291f45 #110c21 #e9daf0', '#0c2526 #1f5250 #e4f5f1 #1b4745 #123433 #061918 #dcf0e0'] },
+  // Only soft gradients of black, white and gray, with no drawing.
+  plain: { name: 'Plain', light: ['#fbfbfb #d2d2d2 #1b1b1b #c4c4c4 #8a8a8a #3a3a3a #ffffff', '#dcdcdc #f7f7f7 #1b1b1b #c4c4c4 #8a8a8a #3a3a3a #ffffff', '#efefef #b9b9b9 #161616 #a8a8a8 #777777 #333333 #ffffff', '#1d1d1d #5a5a5a #fafafa #4a4a4a #333333 #161616 #f2f2f2'],
+    dark: ['#121212 #3a3a3a #f1f1f1 #333333 #262626 #0c0c0c #ececec', '#2c2c2c #101010 #f1f1f1 #333333 #262626 #0c0c0c #ececec', '#1b1b1b #474747 #f4f4f4 #3b3b3b #2a2a2a #0e0e0e #ececec', '#0a0a0a #2e2e2e #ededed #2b2b2b #1f1f1f #080808 #e4e4e4'] },
 };
 let look = 'landscapes';
 try { const l = localStorage.getItem('manna-look'); if (LOOKS[l]) look = l; } catch {}
@@ -47,19 +48,13 @@ function sceneFor(item, theme = look) {
   return { sky, low, ink, far, mid, near, orb };
 }
 
-// Small, still animals in one colour, standing at 0,0 and looking right.
-const ANIMAL = {
-  sheep: c => `<path d="M-11 -14V0M-5 -14V0M7 -14V0M13 -14V0" stroke="${c.near}" stroke-width="3.500"/><g fill="${c.orb}"><ellipse cy="-22" rx="20" ry="12"/><circle cx="-14" cy="-28" r="7"/><circle cx="-4" cy="-32" r="8"/><circle cx="7" cy="-31" r="8"/><circle cx="15" cy="-25" r="7"/></g><ellipse cx="24" cy="-28" rx="7.500" ry="5" fill="${c.near}" transform="rotate(24 24 -28)"/>`,
-  deer: c => `<path d="M-22 -34C-10 -40 6 -37 13 -39L19 -56 14 -63 23 -61 34 -54 32 -50 25 -50 22 -32C21 -26 17 -24 16 -21L16.500 0H12.500L11 -20-12 -21-13 0H-17L-20 -20C-25 -24 -26 -30 -22 -34Z" fill="${c.near}"/><path d="M21 -60C17 -70 22 -77 19 -85M19.500 -72 11 -78M24 -60C26 -69 32 -73 33 -82M28 -69 37 -73" fill="none" stroke="${c.near}" stroke-width="2.500" stroke-linecap="round"/>`,
-  rabbit: c => `<g fill="${c.near}"><path d="M-17 0C-20 -14 -10 -23 0 -21 9 -19 13 -10 13 0Z"/><circle cx="13" cy="-23" r="7.500"/><ellipse cx="8" cy="-38" rx="3" ry="10" transform="rotate(-12 8 -38)"/><ellipse cx="15" cy="-38" rx="3" ry="10" transform="rotate(8 15 -38)"/></g><circle cx="-18" cy="-6" r="4.500" fill="${c.orb}"/>`,
-};
-
-function drawScene(item, theme = look) {
+// shape is the width of the place it goes in, divided by the height.
+function drawScene(item, theme = look, shape = innerWidth / (innerHeight * .36)) {
   const name = theme === 'landscapes' ? SCENE_FOR[item.theme] || 'dawn' : theme, c = sceneFor(item, theme), dark = document.documentElement.dataset.mode === 'dark';
   let seed = 7;
   for (const ch of item.id) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
   const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
-  const H = 400, W = Math.round(Math.max(440, Math.min(2400, H * innerWidth / (innerHeight * .36))));  // match the card, so nothing is cropped
+  const H = 400, W = Math.round(Math.max(440, Math.min(2400, H * shape)));  // match the card, so nothing is cropped
   let line = [];  // the hill drawn last, for things that stand on it
   const ridge = (base, amp, n, fill, sharp) => {
     const p = Array.from({ length: n + 1 }, (_, i) => [i * W / n, base - amp * (i % 2 ? .55 + rnd() * .45 : rnd() * .45)]);
@@ -80,7 +75,8 @@ function drawScene(item, theme = look) {
   const ox = W * (.2 + rnd() * .45), oy = name === 'night' ? 60 : 130, r = name === 'night' ? 30 : 58;
   let s = `<circle cx="${ox}" cy="${oy}" r="${r * 1.9}" fill="${c.orb}" opacity=".25"/><circle cx="${ox}" cy="${oy}" r="${r}" fill="${c.orb}"/>`;
   if (name === 'night') for (let i = 0; i < W / 22; i++) s += `<circle cx="${rnd() * W}" cy="${rnd() * 210}" r="${1 + rnd() * 1.8}" fill="${c.orb}"/>`;
-  if (name === 'desert') {
+  if (name === 'plain') s = '';
+  else if (name === 'desert') {
     for (let x = -40 + rnd() * 60; x < W; x += 210 + rnd() * 150) {  // flat rocks far away
       const w = 90 + rnd() * 90, t = 150 + rnd() * 50;
       s += `<path d="M${x} 300L${x + 16} ${t + 34}H${x + 26}L${x + 32} ${t}H${x + w}L${x + w + 8} ${t + 34}H${x + w + 18}L${x + w + 36} 300Z" fill="${c.far}"/>`;
@@ -127,16 +123,6 @@ function drawScene(item, theme = look) {
       + `<circle cx="${qx}" cy="${190 + rnd() * 30}" r="${q}" fill="${c.far}"/>` + ridge(320, 60, 4, c.mid);
     for (let x = 30 + rnd() * 50; x < W; x += 90 + rnd() * 90) { const w = 14 + rnd() * 16; s += `<ellipse cx="${x}" cy="${ground(x) + 26 + rnd() * 10}" rx="${w}" ry="${w * .3}" fill="${c.near}" opacity=".4"/>`; }
     s += ridge(385, 50, 3, c.near);
-  } else if (name === 'animals') {
-    s += ridge(255, 80, 5, c.far);  // the animals stand here, clear of the buttons
-    const kind = ['sheep', 'deer', 'rabbit', 'birds'][HOUR[item.theme] || 0];
-    if (kind === 'birds' || rnd() < .4) for (let i = 0, n = kind === 'birds' ? 6 : 3, x0 = ox < W / 2 ? W * .6 : W * .1; i < n; i++) {
-      const w = 9 + rnd() * 5;
-      s += `<path d="M${x0 + i * 24 + rnd() * 12} ${70 + Math.abs(i - 2) * 16 + rnd() * 10}q${w * .5} ${-w * .7} ${w} 0q${w * .5} ${-w * .7} ${w} 0" fill="none" stroke="${dark ? c.orb : c.near}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
-    }
-    if (kind !== 'birds') for (let i = 0, n = kind === 'deer' ? 2 : 3, x = W * (.14 + rnd() * .2); i < n && x < W - 30; i++, x += (kind === 'deer' ? 110 : 80) + rnd() * 60)
-      s += `<g transform="translate(${x} ${ground(x) + (kind === 'sheep' ? 42 : 3)}) scale(${(rnd() < .5 ? -1 : 1) * (i ? .82 : 1)} ${i ? .82 : 1})">${ANIMAL[kind](c)}</g>`;
-    s += ridge(330, 50, 4, c.mid) + ridge(385, 45, 3, c.near);
   } else if (name === 'water') {
     s += ridge(210, 90, 5, c.far) + `<path d="M0 215H${W}V${H}H0Z" fill="${c.mid}"/>`;
     for (let i = 0; i < 9; i++) { const w = 130 - i * 9 + rnd() * 40; s += `<rect x="${ox - w / 2 + (rnd() - .5) * 30}" y="${228 + i * 15}" width="${w}" height="4" rx="2" fill="${c.orb}" opacity="${.75 - i * .06}"/>`; }

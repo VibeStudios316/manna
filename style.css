@@ -49,6 +49,8 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 .card { position:relative; height:100%; scroll-snap-align:start; scroll-snap-stop:always; overflow:hidden; color:var(--ink); background:linear-gradient(var(--sky) 45%, var(--low)); display:flex; justify-content:center; }
 .scene { position:absolute; inset:auto 0 40px; width:100%; height:36%; stroke:none; overflow:visible; }
 .card::after { content:""; position:absolute; inset:auto 0 0; height:41px; background:var(--near); }  /* the ground under the hills */
+.card.plain:not(.video, .music, .short)::after { display:none; }
+.card.plain .acts button { box-shadow:0 1px 6px #0002; }
 .long .scene { transform:translateY(33%); }
 .long .body { padding-bottom:23dvh; }
 .body { position:relative; width:min(680px, 100%); height:100%; padding:calc(var(--bar) + 12px) 76px 34dvh 20px; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:12px; }
@@ -313,6 +315,11 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 .looks label { position:relative; display:grid; gap:6px; text-align:center; font-size:14px; font-weight:600; cursor:pointer; }
 .looks input { position:absolute; opacity:0; inset:0; width:100%; height:100%; margin:0; cursor:pointer; }
 .looks i { position:relative; display:block; aspect-ratio:1; border-radius:16px; overflow:hidden; }
+.looks i::after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px #0002; }
 .looks .scene { bottom:0; height:82%; }
 .looks input:checked + i { box-shadow:0 0 0 3px var(--paper), 0 0 0 6px var(--pen); }
 .looks input:focus-visible + i { outline:3px solid var(--pen); outline-offset:8px; }
+
+/* The picture of a card, where it cannot go straight to the share menu */
+.picture { display:block; max-width:100%; max-height:58dvh; margin:12px auto 0; border-radius:16px; }
+.ways { display:flex; flex-wrap:wrap; justify-content:center; gap:0 10px; }

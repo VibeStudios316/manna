@@ -97,7 +97,7 @@ function empty(card) {
 
 function dress({ el, item }) {
   const c = sceneFor(item);
-  el.className = 'card ' + item.kind + (el.classList.contains('upright') && item.tall ? ' upright' : '');
+  el.className = 'card ' + item.kind + (look === 'plain' ? ' plain' : '') + (el.classList.contains('upright') && item.tall ? ' upright' : '');
   el.style.cssText = `--sky:${c.sky};--low:${c.low};--ink:${c.ink};--near:${c.near};--orb:${c.orb}`;
   el.setAttribute('aria-label', KINDS[item.kind].one);
 }
@@ -391,21 +391,47 @@ function toast(t) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').className = '', 2200);
 }
 const label = i => isVideo(i) || i.kind === 'podcast' ? i.source : i.theme;
-const asText = i => {
-  if (isVideo(i)) return `${i.title}\n${i.source}\n${watch(i)}`;
-  if (i.kind === 'podcast') return `${i.title}\n${i.source}\n${i.link || i.audio}`;
-  if (i.links) return `${i.part}\n\n${i.links.filter(l => l.url[0] !== '#').map(l => `${l.name}, ${l.by}\n${l.url}`).join('\n\n')}`;
-  if (i.kind === 'hymn') return `${i.title}\n\n${i.stanzas[0]}\n\n${i.source}`;
-  if (i.day) return `${i.ref}\n\n${i.verses.map((t, k) => `${k + 1} ${t}`).join('\n')}\n\n${i.source}`;
-  if (i.kind === 'devotional') return `${i.quote ? `“${i.quote}” ` : ''}${i.ref}\n\n${i.text}\n\n${i.source}`;
-  return `${i.title ? i.title + '\n\n' : ''}${i.text}\n\n${[isBible(i) ? '' : i.source, i.ref].filter(Boolean).join(', ')}`;
-};
+let picture = null;  // the one showing in the share sheet
 async function share(i) {
-  const text = asText(i);
   try {
-    if (navigator.share && !PREVIEW) return await navigator.share({ text });
-    await navigator.clipboard.writeText(text); toast('Copied. Paste it anywhere to share it.');
-  } catch (e) { if (e.name !== 'AbortError') toast('Sharing is not available here.'); }
+    if (isVideo(i) || i.kind === 'podcast') return await shareLink(i.title, isVideo(i) ? watch(i) : i.link || i.audio, i.kind === 'podcast' && !i.link);
+    if (i.links) return await shareLink(i.part, SITE + '#read=gospel');
+    picture = await drawPicture(i);
+    if (PREVIEW || !canSend()) return picturePage();
+    await send();
+  } catch (e) {
+    if (e.name === 'AbortError') return;  // closed by the person
+    if (e.name === 'NotAllowedError' && picture) return picturePage();  // drawing took too long for the tap to count
+    toast('Sharing is not available here.');
+  }
+}
+async function shareLink(title, url, bare) {  // a link shows its own picture and title, except to a bare audio file
+  if (navigator.share && !PREVIEW) return navigator.share(bare ? { title, text: title, url } : { title, url });
+  await navigator.clipboard.writeText(`${title}\n${url}`); toast('Link copied. Paste it anywhere to share it.');
+}
+const canSend = () => !!navigator.canShare?.({ files: [picture.file] });
+const send = () => navigator.share(picture.link ? { files: [picture.file], url: picture.link } : { files: [picture.file] });
+// For browsers that cannot hand a picture to other apps.
+function picturePage() {
+  if (picture.src) URL.revokeObjectURL(picture.src);
+  picture.src = URL.createObjectURL(picture.file);
+  const copies = !PREVIEW && window.ClipboardItem && navigator.clipboard?.write;
+  open(`<h1>Share</h1><img class="picture" src="${picture.src}" alt="${esc([picture.title, picture.text, picture.by].filter(Boolean).join('. '))}">
+    <p class="ways">${!PREVIEW && canSend() ? '<button type="button" class="more" id="send">Share picture</button>' : `${copies ? '<button type="button" class="more" id="copy-picture">Copy picture</button>' : ''}<a class="more" href="${picture.src}" download="${esc(picture.file.name)}">Save picture</a>`}${picture.link ? `<button type="button" class="more" data-copy="${esc(picture.link)}">Copy link to the full text</button>` : ''}</p>`);
+}
+$('page').addEventListener('click', e => {
+  if (e.target.id === 'send') send().catch(e => { if (e.name !== 'AbortError') toast('Sharing is not available here.'); });
+  if (e.target.id === 'copy-picture') navigator.clipboard.write([new ClipboardItem({ 'image/png': picture.file })]).then(() => { e.target.textContent = 'Copied'; }, () => toast('Copying is not available here. Save the picture instead.'));
+});
+// A link to one text, from something that was shared.
+addEventListener('hashchange', openShared);
+function openShared() {
+  const id = location.hash.startsWith('#read=') && decodeURIComponent(location.hash.slice(6));
+  if (!id) return;
+  const i = all.get(id);
+  if (!i && id !== 'gospel') return;
+  history.replaceState(null, '', './');
+  if (i) readAll(i); else gospelPage();
 }
 function step(d) { cards[Math.max(0, now + d)]?.el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
 
@@ -959,7 +985,7 @@ $('picked').addEventListener('click', e => {
   const b = e.target.closest('[data-verses]'), what = b?.dataset.verses;
   if (!what) return;
   const { ref, text, list } = passagePicked(), i = { id: savedId(ref), kind: 'verse', theme: 'faith', text, ref, source: reader.version.title };
-  if (what === 'share') return share({ ...i, ref: ref.replace(reader.book, inBook(reader.book)) });
+  if (what === 'share') return share({ ...i, ref: ref.replace(reader.book, inBook(reader.book)), full: bibleApp(reader.book, reader.chapter, `${list[0]}-${list.at(-1)}`) });
   if (what === 'save') {
     all.set(i.id, i);
     const on = taste.save(i);
@@ -1180,7 +1206,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) setT
   for (const i of items.filter(i => i.use)) items.splice(items.indexOf(i), 1);  // a pointer to a video, not a card
   $('loading').remove(); chips(); more(); setTimeout(guide, 2500);
   if (location.hash === '#bible') { history.replaceState(null, '', './'); openBible(); }  // back from signing in
-  load(await slow); chips();
+  openShared();
+  load(await slow); chips(); openShared();
   if (only === 'devotional') more();
 })();
 if (!PREVIEW && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
