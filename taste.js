@@ -1,5 +1,6 @@
 // What the feed has learned, and how it picks the next item. Everything stays in this browser.
 const KINDS = {
+  gospel:     { name: 'The Gospel', one: 'The Gospel', base: 1 },
   short:      { name: 'Shorts', one: 'Short', base: 3 },
   verse:      { name: 'Verses', one: 'Bible verse', base: 5 },
   video:      { name: 'Videos', one: 'Video', base: 2 },

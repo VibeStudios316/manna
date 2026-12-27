@@ -12,12 +12,13 @@ official = dict(line.split('\t')[:2] for line in raw.decode('utf-8-sig').splitli
 load = lambda name: json.loads((DATA / name).read_text(encoding='utf-8'))
 bad, titles, count = [], [], 0
 
-for row in load('verses.json') + load('bible_prayers.json'):
+gospel = [r for r in load('gospel.json') if r['type'] == 'verse']
+for row in load('verses.json') + load('bible_prayers.json') + gospel:
     m = re.fullmatch(r'(.+) (\d+):(\d+)(?:-(\d+))?', row['ref'])
     first, last = int(m[3]), int(m[4] or m[3])
     want = ' '.join(re.sub(r'\s+', ' ', official[f'{m[1]} {m[2]}:{n}']).strip() for n in range(first, last + 1))
     count += last - first + 1
-    if set(row) != {'id', 'theme', 'text', 'ref', 'source'}: bad.append((row['ref'], 'unexpected fields', sorted(row)))
+    if set(row) - {'part', 'type'} != {'id', 'theme', 'text', 'ref', 'source'}: bad.append((row['ref'], 'unexpected fields', sorted(row)))
     if row['text'] == want: continue
     if m[1] in ('Psalm', 'Habakkuk') and row['text'] in want:
         titles.append((row['ref'], want.replace(row['text'], ' … ').strip()))
@@ -26,7 +27,7 @@ for row in load('verses.json') + load('bible_prayers.json'):
 shipped = (DATA / 'bible.txt').read_text(encoding='utf-8').splitlines()
 if shipped != [f'{ref}\t{text}' for ref, text in official.items()]: bad.append(('bible.txt', 'differs from the official text'))
 
-for name in ('author_prayers.json', 'library.json', 'hymns.json', 'devotionals.json'):
+for name in ('author_prayers.json', 'library.json', 'hymns.json', 'devotionals.json', 'passages.json', 'old_soul.json', '../scripts/next_passages.json'):
     for row in load(name):
         if not row.get('source') or 'this app' in row['source']: bad.append((name, row['id'], 'no source'))
 

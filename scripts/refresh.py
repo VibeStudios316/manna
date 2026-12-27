@@ -3,9 +3,10 @@
 Videos come from the list in videos.txt, checked with YouTube's public oEmbed service.
 Shorts come from the Shorts page of each channel in SHORTS. YouTube does not give their length there, so the app checks
 it when a Short starts and passes over any that is not 15 to 60 seconds long (see startShort in app.js).
+New author passages come from next_passages.json, which build_more.py fills.
 Podcasts come from the shows' own RSS feeds. If a source cannot be read, its previous entries are kept.
 """
-import concurrent.futures as cf, email.utils, html, json, pathlib, re, sys, urllib.error, urllib.request
+import concurrent.futures as cf, datetime, email.utils, html, json, pathlib, re, sys, urllib.error, urllib.request
 import xml.etree.ElementTree as ET
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -132,4 +133,13 @@ def shorts():
         print(f'{name}: {len(found)} suitable Shorts on the page, {len(add)} new')
     save('shorts.json', rows)
 
-shorts(); videos(); podcasts()
+def passages():
+    """Three times a week, the next author passage in line goes into the app."""
+    line = HERE / 'next_passages.json'
+    waiting = json.loads(line.read_text(encoding='utf-8'))
+    if datetime.date.today().weekday() in (0, 2, 4) and waiting:
+        save('passages.json', old('passages.json') + waiting[:1])
+        save('../scripts/next_passages.json', waiting[1:])
+    print(len(waiting), 'author passages in line')
+
+shorts(); videos(); podcasts(); passages()
