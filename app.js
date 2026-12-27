@@ -1008,6 +1008,7 @@ function load(rows) { for (const r of rows) if (KINDS[r.kind] && !all.has(r.id))
 function tabs() {
   const here = !$('bible').hidden ? 'bible' : only === 'short' ? 'shorts' : 'feed';
   for (const t of ['feed', 'shorts', 'bible']) $('tab-' + t).ariaCurrent = t === here ? 'page' : null;
+  $('tabs').style.setProperty('--at', ['feed', 'shorts', 'bible'].indexOf(here));
 }
 function chips() {
   tabs();
