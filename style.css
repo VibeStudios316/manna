@@ -319,7 +319,3 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 .looks .scene { bottom:0; height:82%; }
 .looks input:checked + i { box-shadow:0 0 0 3px var(--paper), 0 0 0 6px var(--pen); }
 .looks input:focus-visible + i { outline:3px solid var(--pen); outline-offset:8px; }
-
-/* The picture of a card, where it cannot go straight to the share menu */
-.picture { display:block; max-width:100%; max-height:58dvh; margin:12px auto 0; border-radius:16px; }
-.ways { display:flex; flex-wrap:wrap; justify-content:center; gap:0 10px; }

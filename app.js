@@ -391,48 +391,40 @@ function toast(t) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').className = '', 2200);
 }
 const label = i => isVideo(i) || i.kind === 'podcast' ? i.source : i.theme;
-let picture = null;  // the one showing in the share sheet
+// Sharing sends one sentence with a link to that very card. In a link, a verse from the Bible tab is written as b-John_3:16.
+const SITE = 'https://vibestudios316.github.io/manna/';
 async function share(i) {
+  const text = `I’m using Manna, check it out at ${SITE}#read=${encodeURI(i.links ? 'gospel' : i.id.replace(/ /g, '_'))}`;
   try {
-    if (isVideo(i) || i.kind === 'podcast') return await shareLink(i.title, isVideo(i) ? watch(i) : i.link || i.audio, i.kind === 'podcast' && !i.link);
-    if (i.links) return await shareLink(i.part, SITE + '#read=gospel');
-    picture = await drawPicture(i);
-    if (PREVIEW || !canSend()) return picturePage();
-    await send();
-  } catch (e) {
-    if (e.name === 'AbortError') return;  // closed by the person
-    if (e.name === 'NotAllowedError' && picture) return picturePage();  // drawing took too long for the tap to count
-    toast('Sharing is not available here.');
-  }
+    if (navigator.share && !PREVIEW) return await navigator.share({ text });
+    await navigator.clipboard.writeText(text); toast('Copied. Paste it anywhere to share it.');
+  } catch (e) { if (e.name !== 'AbortError') toast('Sharing is not available here.'); }
 }
-async function shareLink(title, url, bare) {  // a link shows its own picture and title, except to a bare audio file
-  if (navigator.share && !PREVIEW) return navigator.share(bare ? { title, text: title, url } : { title, url });
-  await navigator.clipboard.writeText(`${title}\n${url}`); toast('Link copied. Paste it anywhere to share it.');
-}
-const canSend = () => !!navigator.canShare?.({ files: [picture.file] });
-const send = () => navigator.share(picture.link ? { files: [picture.file], url: picture.link } : { files: [picture.file] });
-// For browsers that cannot hand a picture to other apps.
-function picturePage() {
-  if (picture.src) URL.revokeObjectURL(picture.src);
-  picture.src = URL.createObjectURL(picture.file);
-  const copies = !PREVIEW && window.ClipboardItem && navigator.clipboard?.write;
-  open(`<h1>Share</h1><img class="picture" src="${picture.src}" alt="${esc([picture.title, picture.text, picture.by].filter(Boolean).join('. '))}">
-    <p class="ways">${!PREVIEW && canSend() ? '<button type="button" class="more" id="send">Share picture</button>' : `${copies ? '<button type="button" class="more" id="copy-picture">Copy picture</button>' : ''}<a class="more" href="${picture.src}" download="${esc(picture.file.name)}">Save picture</a>`}${picture.link ? `<button type="button" class="more" data-copy="${esc(picture.link)}">Copy link to the full text</button>` : ''}</p>`);
-}
-$('page').addEventListener('click', e => {
-  if (e.target.id === 'send') send().catch(e => { if (e.name !== 'AbortError') toast('Sharing is not available here.'); });
-  if (e.target.id === 'copy-picture') navigator.clipboard.write([new ClipboardItem({ 'image/png': picture.file })]).then(() => { e.target.textContent = 'Copied'; }, () => toast('Copying is not available here. Save the picture instead.'));
-});
-// A link to one text, from something that was shared.
-addEventListener('hashchange', openShared);
-function openShared() {
-  const id = location.hash.startsWith('#read=') && decodeURIComponent(location.hash.slice(6));
-  if (!id) return;
-  const i = all.get(id);
-  if (!i && id !== 'gospel') return;
+// Opens what a shared link points to, also when it has left the feed since.
+async function openShared() {
+  if (!location.hash.startsWith('#read=')) return;
+  let id = '';
+  try { id = decodeURIComponent(location.hash.slice(6)); } catch {}
   history.replaceState(null, '', './');
-  if (i) readAll(i); else gospelPage();
+  if (id === 'gospel') return gospelPage();
+  const verse = id.match(/^b-(?:.*-)?([^-]+)_(\d+):(\d+)(?:.*?(\d+))?$/);
+  if (verse) {
+    await loadSearch();
+    const book = verse[1].replace(/_/g, ' ');
+    return search.books.includes(book) ? openBible(book, +verse[2], +verse[3], +(verse[4] || verse[3])) : toast('This is no longer in Manna.');
+  }
+  const find = async (file, kind) => (await get(file, kind)).find(r => r.id === id);
+  const video = id.match(/^([sy])-([\w-]{11})$/);
+  let item = all.get(id) || (id.startsWith('d-') ? await find('devotionals', 'devotional') : id.startsWith('o-') ? await find('old_soul', 'author') : id.startsWith('c-') ? await find('older_podcasts', 'podcast') : null);
+  if (!item && video) {  // only from the channels in Manna, so nobody can make a link that shows something else here
+    const about = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${video[2]}`)}`).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (items.some(i => isVideo(i) && i.source === about?.author_name)) item = { id, kind: video[1] === 's' ? 'short' : 'video', theme: 'faith', video: video[2], title: about.title, source: about.author_name, ...(video[1] === 's' && { tall: true }) };
+  }
+  if (!item) return toast('This is no longer in Manna.');
+  all.set(id, item);
+  goTo(item);
 }
+addEventListener('hashchange', openShared);
 function step(d) { cards[Math.max(0, now + d)]?.el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
 
 // Back to the first card. From far down, jump most of the way and glide the rest.
@@ -985,7 +977,7 @@ $('picked').addEventListener('click', e => {
   const b = e.target.closest('[data-verses]'), what = b?.dataset.verses;
   if (!what) return;
   const { ref, text, list } = passagePicked(), i = { id: savedId(ref), kind: 'verse', theme: 'faith', text, ref, source: reader.version.title };
-  if (what === 'share') return share({ ...i, ref: ref.replace(reader.book, inBook(reader.book)), full: bibleApp(reader.book, reader.chapter, `${list[0]}-${list.at(-1)}`) });
+  if (what === 'share') return share({ ...i, ref: ref.replace(reader.book, inBook(reader.book)) });
   if (what === 'save') {
     all.set(i.id, i);
     const on = taste.save(i);
@@ -1207,7 +1199,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) setT
   $('loading').remove(); chips(); more(); setTimeout(guide, 2500);
   if (location.hash === '#bible') { history.replaceState(null, '', './'); openBible(); }  // back from signing in
   openShared();
-  load(await slow); chips(); openShared();
+  load(await slow); chips();
   if (only === 'devotional') more();
 })();
 if (!PREVIEW && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

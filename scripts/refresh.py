@@ -100,6 +100,9 @@ def podcasts():
         rows += new or [r for r in before if r['source'] == name]
         print(len(new), 'new episodes:', name)
     save('podcasts.json', rows)
+    # Episodes that left the feed, so that a link someone shared keeps working.
+    here, gone = {r['id'] for r in rows}, {r['id']: r for r in old('older_podcasts.json') + before}
+    save('older_podcasts.json', [r for k, r in gone.items() if k not in here][-3000:])
 
 THEMES = [(t, re.compile(rf'\b({w})', re.I)) for t, w in [
     ('gratitude', 'thank|grateful'), ('forgiveness', 'forgiv|mercy|merciful|repent|sin\\b|sins\\b|guilt|restored'),
