@@ -1,5 +1,7 @@
 # Manna
 
+The app: https://vibestudios316.github.io/manna/
+
 An endless feed of Bible verses, prayers, devotionals, hymns, historic Christian authors, videos, music and podcasts. Thumbs up and down teach it what each person likes. It is a plain web app with no build step and no server: likes are kept in the browser.
 
 - Run it: `python3 -m http.server`, then open http://localhost:8000
