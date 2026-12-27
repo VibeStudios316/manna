@@ -341,3 +341,10 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 #page .part { display:block; height:4px; margin-top:8px; border-radius:2px; background:var(--line); overflow:hidden; }
 #page .part b { display:block; height:100%; background:#d9694f; }
 @media (max-height:640px) { .card.devotional .scene { transform:translateY(33%); } }  /* the text needs the room */
+
+/* The parts of a podcast series, on the Info page */
+#page #parts button { display:flex; align-items:center; gap:14px; padding:10px 0; }
+#parts svg { flex:none; width:40px; height:40px; padding:9px; border-radius:50%; background:var(--tint); }
+#parts span { flex:1; }
+#parts [aria-current] svg { background:var(--pen); color:var(--paper); }
+#parts .gone { padding:10px 0 10px 54px; border-bottom:1px solid var(--line); }

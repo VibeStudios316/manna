@@ -155,10 +155,10 @@ class Played {
   place(id, at, long) {
     const e = this.get(id);
     if (!e || !long) return;
-    Object.assign(e, { at: long - at < 15 ? 0 : Math.floor(at), long: Math.round(long) });
+    Object.assign(e, { at: long - at < 15 ? 0 : Math.floor(at), long: Math.round(long), ...(long - at < 15 && { done: true }) });
     this.keep();
   }
-  finish(id) { const e = this.get(id); if (e) { e.at = 0; this.keep(); } }
+  finish(id) { const e = this.get(id); if (e) { e.at = 0; e.done = true; this.keep(); } }
   at(id) { const at = this.get(id)?.at || 0; return at < 10 ? 0 : at; }  // the first seconds are not worth keeping
   part(id) { return this.at(id) ? Math.min(1, this.at(id) / this.get(id).long) : 0; }
   left(id) { return this.at(id) ? `${Math.max(1, Math.round((this.get(id).long - this.at(id)) / 60))} min left` : ''; }

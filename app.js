@@ -608,7 +608,9 @@ function goTo(item) {
   if (only && only !== item.kind) { only = item.kind === 'short' ? 'short' : ''; chips(); restart(); }
   for (const c of cards.splice(now + 1)) { near.unobserve(c.el); here.unobserve(c.el); c.el.remove(); }
   taste.took(item); add(item); more();
-  cards[now + 1].el.scrollIntoView();
+  const c = cards[now + 1];
+  c.el.scrollIntoView();
+  return c;
 }
 
 // ---------- search ----------
@@ -683,12 +685,41 @@ function readAll(i) {
   else open(`${i.title ? `<h2>${esc(i.title)}</h2>` : ''}<p class="poem">${esc(i.text)}</p><p class="by">${esc([isBible(i) ? '' : i.source, i.ref].filter(Boolean).join(', '))}</p>`);
   taste.enjoyed(i);
 }
+// 'Who Is Jesus? (Part 2 of 6)' is part 2 of the series 'who is jesus'. scripts/refresh.py keeps the parts that have left the feed.
+function seriesOf(i) {
+  const m = i.kind === 'podcast' && /^(.+?)[\s,(:–—-]+(?:Part|Pt\.?)\s+(\d+)\b(?:\s+of\s+(\d+))?/i.exec(i.title);
+  return m ? { name: m[1], key: `${i.source} ${m[1].toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()}`, n: +m[2], of: +(m[3] || 0) } : null;
+}
+// The parts in order. A show can air a series again, so of two episodes with one number the one nearest in time counts.
+async function partsOf(i) {
+  const mine = seriesOf(i), away = x => Math.abs(new Date(x.date) - new Date(i.date)), parts = [];
+  for (const x of await get('older_podcasts', 'podcast')) if (!all.has(x.id)) all.set(x.id, x);
+  for (const x of all.values()) {
+    const s = seriesOf(x);
+    if (s?.key === mine.key && s.of === mine.of && (!parts[s.n] || away(x) < away(parts[s.n]))) parts[s.n] = x;
+  }
+  parts[mine.n] = i;
+  return Array.from({ length: Math.max(mine.of, parts.length - 1) }, (_, n) => parts[n + 1]);
+}
+async function listParts(i) {
+  const list = await partsOf(i), box = $('parts');
+  if (box?.dataset.of !== i.id) return;  // another page was opened meanwhile
+  box.innerHTML = list.map((x, n) => {
+    if (!x) return `<li class="gone"><b>Part ${n + 1}</b><small>Not in the show’s podcast feed${i.link ? `. <a target="_blank" rel="noopener" href="${esc(new URL(i.link).origin)}">Look on ${esc(new URL(i.link).hostname.replace('www.', ''))}</a>` : ''}</small></li>`;
+    const part = played.part(x.id), date = x.date && new Date(x.date + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    return `<li><button type="button" data-part="${esc(x.id)}" ${x === i ? 'aria-current="true"' : ''} aria-label="Play part ${n + 1}">${icon(PLAY)}<span><b>Part ${n + 1}</b><small>${esc([x === i && 'This episode', date, played.left(x.id) || (played.get(x.id)?.done ? 'Played' : mins(x.seconds))].filter(Boolean).join(', '))}</small>${part ? `<i class="part"><b style="width:${100 * part}%"></b></i>` : ''}</span></button></li>`;
+  }).join('');
+}
 // Where a video or podcast episode comes from, and its links.
 function infoPage(i) {
+  keepPlace();
+  const series = seriesOf(i);
   const link = (url, open) => `<p class="link">${esc(url)}</p><p class="tries"><a class="more" target="_blank" rel="noopener" href="${esc(url)}">${open}</a><button type="button" class="more" data-copy="${esc(url)}">Copy link</button></p>`;
   const date = i.date && new Date(i.date + 'T12:00').toLocaleDateString('en-US', { dateStyle: 'long' });
   open(`<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${esc([KINDS[i.kind].one, date, mins(i.seconds)].filter(Boolean).join(', '))}</span></p>
+    ${series ? `<h3>All parts of ${esc(series.name)}</h3><ul id="parts" data-of="${esc(i.id)}"><li>Loading…</li></ul>` : ''}
     ${isVideo(i) ? link(watch(i), 'Open in YouTube') : `${i.link ? `<h3>Episode page</h3>${link(i.link, 'Open the page')}<h3>Audio file</h3>` : ''}${link(i.audio, 'Open the audio')}`}`);
+  if (series) listParts(i);
 }
 // One page that stays the same, built from the cards of data/gospel.json marked for it.
 function gospelPage() {
@@ -852,6 +883,15 @@ $('page').addEventListener('click', e => {
   if (group) { shown[group] = (shown[group] || 6) + 40; results(); }
   if (word) { lastSearch = $('q').value = word; shown = {}; results(); }
   if (b.dataset.unblock) { const top = sheet.scrollTop; taste.unblock(b.dataset.unblock); profilePage(); sheet.scrollTop = top; rethink(); toast(`${b.dataset.unblock} is back.`); }
+  if (b.dataset.part) {  // plays at once, unless it is playing already
+    const i = all.get(b.dataset.part);
+    if (audioCard?.item === i) { sheet.close(); if (audio.paused) audio.play(); return; }
+    const c = cards[now]?.item === i ? cards[now] : goTo(i);
+    if (sheet.open) sheet.close();
+    if (!c.full) fill(c);
+    const play = c.el.querySelector('[data-do=play]');
+    if (play) toggleAudio(c, play);
+  }
   if (b.dataset.list) b.dataset.list === 'Saved' ? savedPage() : historyPage();
   if (b.id === 'forget') { const was = played.list; stopAudio(); played.clear(); historyPage(); toast('History cleared.', () => { played.clear(was); if (sheet.open && $('page').querySelector('[data-list=History][aria-current]')) historyPage(); }); }
   if (b.id === 'back') searchPage();

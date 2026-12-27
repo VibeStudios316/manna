@@ -20,7 +20,7 @@ CHANNELS = {'Desiring God', 'The Gospel Coalition', 'Gospel in Life', 'Grace to 
             'Gavin Ortlund', 'Sean McDowell', 'THE BEAT by Allen Parr', 'Daily Disciple', 'Spoken Gospel', 'Got Questions Ministries', 'Union Theology', 'Stand to Reason',
             'Every Woman a Theologian', 'The Village Church - Flower Mound'}
 SHOWS = [('Ask Pastor John', 'https://feed.desiringgod.org/ask-pastor-john.rss', 'wisdom'),
-         ('Renewing Your Mind', 'https://feeds.ligonier.org/RenewingYourMind', 'faith'),
+         ('Renewing Your Mind', 'https://renewingyourmind.ligonier.org/rss', 'faith'),  # the old feed, feeds.ligonier.org, stopped in 2024 and names this one
          ('Things Unseen with Sinclair Ferguson', 'https://thingsunseen.libsyn.com/rss', 'comfort'),
          ('Truth For Life with Alistair Begg', 'https://feeds.feedburner.com/TruthForLife', 'gospel')]
 PER_SHOW = 20
@@ -107,19 +107,30 @@ def show(name, url, theme):
         link = (it.findtext('link') or '').strip().replace('http://', 'https://', 1)
         rows.append({'id': 'c-' + key, 'theme': theme, 'title': title, 'source': name, 'audio': audio, 'date': date,
                      'seconds': seconds(it.findtext('{http://www.itunes.com/dtds/podcast-1.0.dtd}duration')), **({'link': link} if link.startswith('https://') else {})})
-    return sorted(rows, key=lambda r: r['date'], reverse=True)[:PER_SHOW]
+    return sorted(rows, key=lambda r: r['date'], reverse=True)
+
+# 'Who Is Jesus? (Part 2 of 6)' belongs to the series 'who is jesus'. seriesOf in app.js does the same.
+PART = re.compile(r'^(.+?)[\s,(:–—-]+(?:Part|Pt\.?)\s+(\d+)\b', re.I)
+def series(row):
+    m = PART.match(row['title'])
+    return m and (row['source'], re.sub(r'\W+', ' ', m[1].lower()).strip())
 
 def podcasts():
-    before, rows = old('podcasts.json'), []
+    before, rows, parts = old('podcasts.json'), [], []
     for name, url, theme in SHOWS:
         try: new = show(name, url, theme)
         except Exception as e: new = []; print('podcast', name, repr(e))
+        parts += [r for r in new[PER_SHOW:] if series(r)]
+        new = new[:PER_SHOW]
         rows += new or [r for r in before if r['source'] == name]
         print(len(new), 'new episodes:', name)
     save('podcasts.json', rows)
     # Episodes that left the feed, so that a link someone shared keeps working.
+    # And the other parts of every series in it, which the shows' own feeds hold for longer than Manna shows them.
     here, gone = {r['id'] for r in rows}, {r['id']: r for r in old('older_podcasts.json') + before}
-    save('older_podcasts.json', [r for k, r in gone.items() if k not in here][-3000:])
+    known = {series(r) for r in [*rows, *gone.values()]}
+    gone |= {r['id']: r for r in parts if series(r) in known}
+    save('older_podcasts.json', sorted((r for k, r in gone.items() if k not in here), key=lambda r: r['date'])[-3000:])
 
 THEMES = [(t, re.compile(rf'\b({w})', re.I)) for t, w in [
     ('gratitude', 'thank|grateful'), ('forgiveness', 'forgiv|mercy|merciful|repent|sin\\b|sins\\b|guilt|restored'),
