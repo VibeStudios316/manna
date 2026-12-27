@@ -155,9 +155,8 @@ function more(n = 8) {
     for (const i of readings().slice(cards.length)) { taste.took(i); add(i); }
     return;
   }
-  let pool = items.filter(i => known(i) && (i.kind !== 'devotional' || isToday(i) && chosen(i) && !taste.recent.includes(i.id)));
-  if (only === 'short' && pool.filter(i => i.kind === 'short').length < 4) pool = items;
-  for (let k = 0; k < n; k++) { const i = taste.pick(pool, only); if (i) add(i); }
+  const shorts = items.filter(i => i.kind === 'short'), others = only === 'short' ? [] : items.filter(i => i.kind !== 'short' && (i.kind !== 'devotional' || isToday(i) && chosen(i) && !taste.recent.includes(i.id)));
+  for (let k = 0; k < n; k++) { const i = taste.pick(!only || only === 'short' ? [...others, ...taste.shortlist(shorts, known)] : others, only); if (i) add(i); }
   measure();
 }
 // After a vote, drop the cards that have not been reached yet and pick them again.
@@ -271,7 +270,7 @@ const youtube = () => apiLoad ||= new Promise((ok, no) => {
 // ---------- lengths ----------
 // YouTube tells how long a Short is only to a player that holds it. A second, unseen player holds the ones that
 // could come next, without playing them, so the feed picks Shorts that are known to be 15 to 60 seconds long.
-const STOCK = 12;
+const STOCK = 24;
 const tried = new Set();
 let gauge = null, measuring = false;
 const known = i => i.kind !== 'short' || PREVIEW || !!taste.fits[i.id];
@@ -315,8 +314,7 @@ async function measure() {
 }
 // Gives a card that nobody has reached yet another Short.
 function replace(c) {
-  const shorts = items.filter(i => i.kind === 'short'), ready = shorts.filter(known);
-  const i = taste.pick(ready.length > 3 ? ready : shorts, 'short');
+  const i = taste.pick(taste.shortlist(items.filter(i => i.kind === 'short'), known), 'short');
   if (!i) return;
   c.item = i; c.enjoyed = false; dress(c);
   if (c.full) fill(c);

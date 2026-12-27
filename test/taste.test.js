@@ -87,3 +87,15 @@ test('the history keeps the place in a podcast, and unfinished episodes stay lon
   again.place('c-1', 1790, 1800); assert.equal(again.at('c-1'), 0);
   again.place('c-1', 4, 1800); assert.equal(again.left('c-1'), '');
 });
+test('no Short comes back before all the others were shown, also after opening the app again', () => {
+  const kept = {}, store = { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } };
+  const shorts = Array.from({ length: 60 }, (_, n) => ({ id: 's' + n, kind: 'short', theme: 'hope', source: 'channel ' + n % 10 })), shown = [];
+  for (let open = 0; open < 6; open++) {
+    const t = new Taste(store);
+    if (!open) t.vote(shorts[0], 1);
+    for (let n = 0; n < 10; n++) { const i = t.pick(t.shortlist(shorts, i => +i.id.slice(1) % 2), 'short'); shown.push(i.id); t.show(i); }
+  }
+  assert.equal(new Set(shown).size, 60);
+  const t = new Taste(store); t.vote(shorts[3], -1);
+  assert.ok(t.shortlist(shorts, () => true).every(i => i.source !== 'channel 3'));
+});

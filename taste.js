@@ -31,6 +31,7 @@ class Taste {
     this.blocked = saved.blocked || []; // YouTube channels never to show again, after a thumbs down on one of their Shorts
     this.books = saved.books || ['spurgeon'];  // the daily devotionals to show
     this.recent = [];
+    this.channels = [];  // of the last few Shorts
     this.lastKind = '';
     this.weigh();
   }
@@ -121,7 +122,18 @@ class Taste {
     this.took(item);
     return item;
   }
+  // The Shorts that may come next: those seen least, so that none returns before the others have had their turn.
+  // Among them the ones known to have the right length go first, and the last few channels wait.
+  shortlist(shorts, known) {
+    const open = shorts.filter(i => this.votes[i.id]?.v !== -1 && !this.skip.includes(i.id) && !this.hides(i)), taken = new Set(this.recent);
+    const free = open.filter(i => !taken.has(i.id)), pool = free.length ? free : open.length ? open : shorts;
+    const least = Math.min(...pool.map(i => this.seen[i.id] || 0));
+    let list = pool.filter(i => (this.seen[i.id] || 0) === least);
+    for (const test of [known, i => !this.channels.includes(i.source)]) if (list.some(test)) list = list.filter(test);
+    return list;
+  }
   took(item) {
+    if (item.kind === 'short') this.channels = [...this.channels, item.source].slice(-4);
     this.lastKind = item.kind;
     this.recent.push(item.id);
     if (this.recent.length > 600) this.recent.shift();
