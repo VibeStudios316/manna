@@ -1,15 +1,37 @@
 // Keeps the app and its text readable offline. The network comes first, so updates show up on the next visit.
-const CACHE = 'manna-61';
-const FILES = ['./', 'style.css', 'scenes.js', 'taste.js', 'search.js', 'youversion.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png',
+const CACHE = 'manna-62';
+const FILES = ['./', 'style.css', 'move.js', 'scenes.js', 'taste.js', 'search.js', 'youversion.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png',
   'data/bible.txt', ...['gospel', 'verses', 'bible_prayers', 'author_prayers', 'hymns', 'library', 'passages', 'old_soul', 'shorts', 'videos', 'free_music', 'radio', 'podcasts', 'older_podcasts', 'devotionals', 'proverbs', 'languages', 'versions'].map(f => `data/${f}.json`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+
+// Manna moved from vibestudios316.github.io/manna to scrollmanna.com. The old address then answers every request by
+// pointing to the new one, and a browser keeps likes and saved items for each address apart. So where Manna was saved to a
+// home screen at the old address, it stays there, and its files come from the new one.
+const HOME = 'https://scrollmanna.com/', OLD = 'https://vibestudios316.github.io';
+let moved = false;
+async function load(request, keep) {
+  if (location.origin !== OLD) return fetch(request, keep);
+  const u = new URL(request.url);
+  if (u.origin !== OLD) return fetch(request, keep);
+  if (!moved) {
+    const r = await fetch(u.href, { ...keep, redirect: 'manual' });
+    if (r.type !== 'opaqueredirect') return r;
+    moved = true;
+  }
+  const r = await fetch(HOME + u.pathname.slice(new URL(registration.scope).pathname.length), keep);
+  if (!r.ok) throw r;
+  return new Response(r.body, { status: r.status, headers: r.headers });  // as if it had come from here
+}
 self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url), font = u.hostname.startsWith('fonts.');
-  if (e.request.method !== 'GET' || (u.origin !== location.origin && !font) || u.pathname.endsWith('/signin.html')) return;
+  const u = new URL(e.request.url), font = u.hostname.startsWith('fonts.'), signin = u.pathname.endsWith('/signin.html');
+  if (e.request.method !== 'GET' || (u.origin !== location.origin && !font)) return;
+  if (signin) { if (location.origin === OLD) e.respondWith(load(e.request, { cache: 'no-cache' })); return; }  // never kept
   // The browser may hold a file for ten minutes. Ask whether it changed, so the page and its code are always the same version.
-  e.respondWith(fetch(e.request, font ? {} : { cache: 'no-cache' }).then(r => {
-    if (r.ok) { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy))); }
+  e.respondWith(load(e.request, font ? {} : { cache: 'no-cache' }).then(r => {
+    // One copy of each file, whatever version its address names, so that offline the page and its code belong together.
+    if (r.ok) { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(font ? e.request : u.origin + u.pathname, copy))); }
+    if (r.status >= 500) throw r;
     return r;
-  }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || Response.error())));
+  }).catch(() => caches.match(e.request, { ignoreSearch: !font }).then(r => r || Response.error())));
 });

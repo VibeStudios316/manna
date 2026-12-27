@@ -611,9 +611,9 @@ const licence = ({source, licence: l}) => /^licenses\/by/.test(l)
   : `Sung or played by ${esc(source)} and in the public domain.`;
 const label = i => isVideo(i) || i.audio ? i.source : i.theme;
 // Sharing sends one sentence with a link to that very card. In a link, a verse from the Bible tab is written as b-John_3:16.
-const SITE = 'https://vibestudios316.github.io/manna/';
+const site = () => location.origin === OLD && !Move.ready ? OLD + '/manna/' : HOME;
 async function share(i) {
-  const text = `I’m using Manna, check it out at ${SITE}#read=${encodeURI(i.id.replace(/ /g, '_'))}`;
+  const text = `I’m using Manna, check it out at ${site()}#read=${encodeURI(i.id.replace(/ /g, '_'))}`;
   try {
     if (navigator.share && !PREVIEW) return await navigator.share({ text });
     await navigator.clipboard.writeText(text); toast('Copied. Paste it anywhere to share it.');
@@ -1009,8 +1009,17 @@ function profilePage() {
     <h3>Settings</h3><label class="switch"><input type="checkbox" id="autoplay" ${taste.autoplay ? 'checked' : ''}> Start videos on their own, with the sound off</label>
     <button type="button" id="arrange-too" class="more">Edit sections</button> <button type="button" id="books-too" class="more">Daily devotionals</button> <button type="button" id="topics-too" class="more">Topics</button>
     ${any ? '<button type="button" id="reset" class="more">Start over</button>' : ''}
-    <h3>About</h3><p>Your likes, your history and your streak stay on this device. Verses are from the Berean Standard Bible, which is in the public domain. Prayers come from the Bible or from historic Christian prayer books. Videos and podcasts play from the ministries that made them. The older books, such as Spurgeon’s, are in the public domain. Newer authors appear only in short quotes.</p>`);
+    <h3>About</h3><p>Your likes, your history and your streak stay on this device. Verses are from the Berean Standard Bible, which is in the public domain. Prayers come from the Bible or from historic Christian prayer books. Videos and podcasts play from the ministries that made them. The older books, such as Spurgeon’s, are in the public domain. Newer authors appear only in short quotes.</p>
+    ${Move.ready ? '<h3>New address</h3><p>Manna is now at <b>scrollmanna.com</b>. This saved app keeps working. If you save the new one, copy your likes, saved items and streak here first. Then paste them there, at the bottom of Profile.</p><button type="button" id="take" class="more">Copy</button>'
+      : location.origin === OLD ? '' : '<button type="button" id="bring" class="later">Bring your likes from the old app</button>'}`);
 }
+function bringPage() { open('<h1>Bring your likes</h1><p>In the old app, open Profile, scroll to the bottom and tap <b>Copy</b>. Then paste it here.</p><textarea id="pack" rows="4" aria-label="What you copied"></textarea><button type="button" id="unpack" class="more">Add them here</button>'); }
+$('page').addEventListener('click', e => {
+  const b = e.target;
+  if (b.id === 'take') navigator.clipboard.writeText(Move.pack(store)).then(() => { b.textContent = 'Copied'; }, () => { b.outerHTML = `<textarea rows="4" readonly aria-label="Copy this">${Move.pack(store)}</textarea>`; });
+  if (b.id === 'bring') bringPage();
+  if (b.id === 'unpack') { if (Move.unpack(store, $('pack').value)) location.reload(); else toast('That is not what the old app copied. Try Copy again.'); }
+});
 $('page').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
