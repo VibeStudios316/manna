@@ -235,6 +235,21 @@ dialog .more { background:var(--pen); color:var(--paper); margin-top:12px; }
 #toast.on { opacity:1; }
 
 @media (max-height:640px) { .body { padding-bottom:26dvh; gap:8px; } .scene { height:25%; } .acts { gap:8px; } .acts button { width:46px; height:46px; } }
+/* How to save Manna to the home screen */
+dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-bottom:12px; text-align:center; }
+.guide img { width:60px; height:60px; border-radius:14px; display:block; margin:0 auto 10px; }
+.guide h1 { margin:0 auto 6px; font-size:26px; max-width:15em; }
+.guide p { margin:0 0 8px; }
+.guide ol { list-style:none; counter-reset:step; margin:0 auto; padding:0; max-width:420px; text-align:left; }
+.guide li { counter-increment:step; display:flex; align-items:center; gap:14px; min-height:56px; padding:6px 0; border-bottom:1px solid var(--line); line-height:1.4; }
+.guide li::before { content:counter(step); flex:none; width:30px; height:30px; border-radius:50%; background:var(--pen); color:var(--paper); display:grid; place-items:center; font-weight:700; font-size:16px; }
+.guide li span { flex:1; font-size:17px; }
+.guide #page li b { display:inline; }
+.guide li svg { stroke-width:2.2; flex:none; width:44px; height:44px; padding:9px; border-radius:12px; background:var(--tint); }
+.guide .more { background:var(--pen); color:var(--paper); padding:0 32px; font-size:17px; }
+.guide #install { margin-top:10px; }
+.guide .later { display:block; margin:6px auto 0; min-height:44px; padding:0 20px; font-weight:600; text-decoration:underline; text-underline-offset:4px; }
+
 /* Every card centered, with its buttons in a row below. Switched on by data-buttons in index.html. */
 [data-buttons=under] .card:not(.upright) .body { padding-left:20px; padding-right:20px; align-items:center; text-align:center; }
 [data-buttons=under] .kind { justify-content:center; }

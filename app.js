@@ -548,7 +548,7 @@ $('page').addEventListener('submit', e => { e.preventDefault(); clearTimeout(typ
 $('find').onclick = searchPage;
 
 // ---------- sheets ----------
-function open(html) { rest(true); $('page').innerHTML = html; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
+function open(html) { rest(true); sheet.className = ''; $('page').innerHTML = html; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
 const paras = t => t.split(/\n+/).map(p => `<p>${esc(p)}</p>`).join('');
 function readAll(i) {
   if (i.day) open(`<h2>${esc(i.ref)}</h2>${i.verses.map((t, k) => `<p class="line"><sup>${k + 1}</sup>${esc(t)}</p>`).join('')}<p class="by">${esc(i.source)}</p>`);
@@ -1044,13 +1044,63 @@ $('top').addEventListener('keydown', e => {
   if (d || e.key === 'Escape') e.stopPropagation();
 });
 
+// ---------- a guide to saving Manna to the home screen ----------
+// It comes back on every visit in a browser until Manna is saved, and never shows in the saved app. An iPhone keeps
+// the saved app and Safari apart, so Safari there cannot know that Manna is saved already.
+const agent = navigator.userAgent, isIPad = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+const inApp = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches;
+const SHARE = icon('<path d="M12 15V3.500M8 7l4-4 4 4M7.500 10.500H5V21h14V10.500h-2.500"/>'), DOTS = icon('<path stroke-width="4" d="M5 12v.1M12 12v.1M19 12v.1"/>');
+const note = (key, value) => { try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch {} };
+let install = null;  // Chrome and Edge hand over their own install window
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; if (!inApp) setTimeout(guide, 2500); });
+addEventListener('appinstalled', () => { note('manna-saved', 'yes'); install = null; if (sheet.className === 'guide') sheet.close(); });
+if (inApp) note('manna-saved', 'yes');
+
+function guideSteps() {
+  const add = [icon('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/>'), 'Scroll down to <b>Add to Home Screen</b>. It may be under <b>View More</b>.'], done = ['', 'Tap <b>Add</b>.'];
+  if (/iP(hone|od|ad)/.test(agent) || isIPad) {
+    // Browsers inside other apps, such as Instagram, cannot save a page.
+    if (/FBAN|FBAV|Instagram|Snapchat|TikTok|musical_ly|BytedanceWebview|Line\/|LinkedIn|Pinterest|GSA\//.test(agent) || !/Safari\//.test(agent)) return [[DOTS, 'Tap the menu here and open this page in <b>Safari</b>.'], ['', 'Safari will show you how to save Manna.']];
+    const version = +(agent.match(/Version\/(\d+)/)?.[1] || 0), other = /CriOS|FxiOS|EdgiOS/.test(agent);
+    if (other || isIPad || /iPad/.test(agent) || version < 26) return [[SHARE, `Tap <b>Share</b>${other || isIPad || /iPad/.test(agent) ? ' near the address' : ' at the bottom of the screen'}.`], add, done];
+    return [[version > 26 ? icon('<path d="M4 7h16M4 12h16M4 17h16"/>') : DOTS, `Tap ${version > 26 ? 'the lines' : 'the dots'} next to the address. Skip this if you see <b>Share</b>.`], [SHARE, 'Tap <b>Share</b>.'], add, done];
+  }
+  if (install) return [];
+  if (/Android/.test(agent)) return [[icon('<path stroke-width="4" d="M12 5v.1M12 12v.1M12 19v.1"/>'), 'Tap your browser’s menu.'], [icon('<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/>'), 'Tap <b>Add to Home screen</b> or <b>Install app</b>.'], ['', 'Tap <b>Install</b> or <b>Add</b>.']];
+  return null;
+}
+const HOURS = 4;  // the same tab, opened again after this long, counts as a new visit
+let guided = 0;
+try { guided = +sessionStorage.getItem('manna-guide') || 0; } catch {}
+function guide() {
+  if (PREVIEW || inApp || note('manna-saved') || Date.now() - guided < HOURS * 36e5 || document.hidden) return;
+  const steps = guideSteps();
+  if (!steps) return;
+  if (sheet.open || !$('menu').hidden || !$('bible').hidden) return setTimeout(guide, 5000);  // not over something they are doing
+  guided = Date.now();
+  try { sessionStorage.setItem('manna-guide', guided); } catch {}
+  open(`<img src="icons/icon-192.png" alt=""><h1>Save Manna to your ${/Android|iP(hone|od|ad)/.test(agent) || isIPad ? 'home screen' : 'computer'}</h1><p>It opens like an app, with one tap.</p>`
+    + (steps.length ? `<ol>${steps.map(([i, t]) => `<li><span>${t}</span>${i}</li>`).join('')}</ol>` : '<button type="button" class="more" id="install">Install</button>')
+    + '<button type="button" class="later" id="later">Not now</button>');
+  sheet.className = 'guide';
+}
+$('page').addEventListener('click', async e => {
+  if (e.target.id === 'later') sheet.close();
+  if (e.target.id !== 'install' || !install) return;
+  const window = install; install = null;
+  sheet.close();
+  window.prompt();
+  if ((await window.userChoice).outcome === 'accepted') note('manna-saved', 'yes');
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(guide, 2500); });
+
 (async () => {
   const slow = get('devotionals', 'devotional');
   for (const rows of await Promise.all([get('gospel', 'gospel'), get('verses', 'verse'), get('bible_prayers', 'prayer'), get('author_prayers', 'prayer'), get('hymns', 'hymn'), get('proverbs', 'devotional'),
     get('library', 'author'), get('passages', 'author'), get('old_soul', 'author').then(r => r.filter(i => dates.includes(i.date))), get('shorts', 'short'), get('videos'), get('podcasts', 'podcast')])) load(rows);
   if (!items.length) { $('loading').textContent = 'The feed could not load. Check your connection and open the app again.'; return; }
   for (const i of items.filter(i => i.use)) items.splice(items.indexOf(i), 1);  // a pointer to a video, not a card
-  $('loading').remove(); chips(); more();
+  $('loading').remove(); chips(); more(); setTimeout(guide, 2500);
   if (location.hash === '#bible') { history.replaceState(null, '', './'); openBible(); }  // back from signing in
   load(await slow); chips();
   if (only === 'devotional') more();
