@@ -911,9 +911,11 @@ function chips() {
   tabs();
   const row = [['', 'For you'], ...Object.entries(KINDS).map(([k, v]) => [k, v.name])].filter(([k]) => !k || items.some(i => i.kind === k));
   $('kinds').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${k === only}">${n}</button>`).join('');
-  $('menu').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}"${k === only ? ' aria-current="true"' : ''}>${n}</button>`).join('');
+  $('menu').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}"${k === only ? ' aria-current="true"' : ''}>${n}</button>`).join('')
+    + '<a href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support</a>';
 }
 for (const id of ['kinds', 'menu']) $(id).addEventListener('click', e => {
+  if (e.target.closest('a')) menu(false);
   const b = e.target.closest('button');
   if (!b) return;
   menu(false);
