@@ -4,7 +4,7 @@ Usage: python3 scripts/check_text.py [bsb.txt]      Without a file, it downloads
 Runs on every change (see .github/workflows/check.yml). Compares every character, punctuation included.
 The one thing left out of a passage is a psalm's title or closing music note ("For the choirmaster. A Psalm of David.").
 """
-import json, pathlib, re, sys, urllib.request
+import hashlib, json, pathlib, re, sys, urllib.request
 
 DATA = pathlib.Path(__file__).resolve().parent.parent / 'data'
 raw = open(sys.argv[1], 'rb').read() if len(sys.argv) > 1 else urllib.request.urlopen('https://bereanbible.com/bsb.txt', timeout=60).read()
@@ -28,6 +28,9 @@ for row in load('proverbs.json'):
     want = [text for ref, text in official.items() if ref.startswith(row['ref'] + ':')]
     count += len(want)
     if [re.sub(r'\s+', ' ', t).strip() for t in want] != row['verses']: bad.append((row['ref'], 'differs from the official text'))
+
+# What scripts/build_kjv.py made from three copies of the King James Version.
+if hashlib.sha256((DATA / 'kjv.txt').read_bytes()).hexdigest() != 'c632ef8507a233da6f53aeabc0cd51071e20a4fb0e0166bf8cd12e5b88a7b5d3': bad.append(('kjv.txt', 'has been changed'))
 
 shipped = (DATA / 'bible.txt').read_text(encoding='utf-8').splitlines()
 if shipped != [f'{ref}\t{text}' for ref, text in official.items()]: bad.append(('bible.txt', 'differs from the official text'))

@@ -60,11 +60,18 @@ class YouVersion {
   }
 
   // ---------- requests ----------
+  // YouVersion counts the requests of everyone who uses the app together, and asking again too soon makes the wait longer.
+  // So after a refusal, leave it alone for a while. The browser is not told the reason: it only sees that the request failed.
+  rest() { this.write('yv-rest', Date.now() + 6 * 60e3); }
+  resting() { return Math.max(0, (this.read('yv-rest') || 0) - Date.now()); }
   async call(path, { method = 'GET', body, mine } = {}) {
+    if (this.resting()) throw Object.assign(new Error('Waiting for YouVersion'), { status: 429 });
     let access = mine && await this.access();
     for (let again = false; ; again = true) {
       const r = await fetch(YV_API + path, { method, body: body && JSON.stringify(body),
-        headers: { 'X-YVP-App-Key': this.key, ...(body && { 'Content-Type': 'application/json' }), ...(mine && { Authorization: `Bearer ${access}` }) } });
+        headers: { 'X-YVP-App-Key': this.key, ...(body && { 'Content-Type': 'application/json' }), ...(mine && { Authorization: `Bearer ${access}` }) } })
+        .catch(e => { if (globalThis.navigator?.onLine === false) throw e; this.rest(); throw Object.assign(e, { status: 429 }); });
+      if (r.status === 429) this.rest();
       if (r.status === 401 && mine && !again) { access = await this.access(access); continue; }
       if (!r.ok) throw Object.assign(new Error(`YouVersion answered ${r.status}`), { status: r.status });
       const text = await r.text();

@@ -573,6 +573,18 @@ const CODES = 'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH E
 const bibleApp = (book, n, verses = '') => `https://www.bible.com/bible/${reader.version.id}/${code(book, n)}${verses && '.' + verses}.${reader.version.abbr}`;
 const code = (book, n) => `${CODES[search.books.indexOf(book)]}.${n}`;  // JHN.3
 const BSB = { id: 3034, abbr: 'BSB', title: 'Berean Standard Bible', copyright: 'Public domain' };
+const KJV = { id: 1, abbr: 'KJV', title: 'King James Version', copyright: 'Public domain', file: 'data/kjv.txt' };
+// Well-known versions that Manna may not show itself unless the publisher allows it. They open at the same place in the Bible App.
+const ELSEWHERE = [[111, 'NIV', 'New International Version'], [59, 'ESV', 'English Standard Version'], [116, 'NLT', 'New Living Translation'], [114, 'NKJV', 'New King James Version'], [1713, 'CSB', 'Christian Standard Bible'], [2692, 'NASB2020', 'New American Standard Bible'], [1588, 'AMP', 'Amplified Bible']];
+const files = {};  // versions that come with the app: { 'data/kjv.txt': Map of chapter -> verses }
+const fromFile = async (f, book, n) => {
+  files[f] ||= fetch(f).then(r => r.ok ? r.text() : Promise.reject(new Error(r.status))).then(t => {
+    const out = new Map();
+    for (const l of t.trimEnd().split('\n')) { const [, c, v, text] = /^(.+):(\d+)\t(.*)$/.exec(l); if (!out.has(c)) out.set(c, []); out.get(c).push({ verse: +v, text }); }
+    return out;
+  }).catch(e => { delete files[f]; throw e; });
+  return (await files[f]).get(`${book} ${n}`) || [];
+};
 const COLORS = { ffec5b: 'Yellow', b4ffc1: 'Green', bbf4ff: 'Blue', ffdca7: 'Orange', ffcff8: 'Pink', dfdcff: 'Purple' };  // the Bible App's own
 const reader = { book: 'John', chapter: 1, size: 19, saved: [], version: BSB };
 try { Object.assign(reader, JSON.parse(store?.getItem('manna-bible') || '{}')); } catch {}
@@ -633,8 +645,8 @@ async function drawChapter(from = 0, to = 0) {
     $('chapter').innerHTML = `${head}<p>Opening ${esc(version.abbr)}…</p>`; $('bible').scrollTop = 0;
     let why = '';
     if (version.books && !version.books.includes(CODES[search.books.indexOf(book)])) why = `${version.title} does not include ${niceBook(book)}.`;
-    else try { const got = await yv.chapter(version.id, code(book, n)); if (turn !== drawing) return; rows = got; }
-    catch (e) { why = e.status === 403 ? `${version.title} is not open to this app.` : e.status === 404 ? `${version.title} does not include this chapter.` : `${version.title} could not load just now. Check your connection, or try again in a few minutes.`; }
+    else try { const got = version.file ? await fromFile(version.file, book, n) : await yv.chapter(version.id, code(book, n)); if (turn !== drawing) return; rows = got; }
+    catch (e) { why = e.status === 403 ? `${version.title} is not open to this app.` : e.status === 404 ? `${version.title} does not include this chapter.` : `${version.title} could not load. ${e.status === 429 ? `YouVersion is taking a break from requests. Try again in ${Math.max(1, Math.ceil(yv.resting() / 60e3))} minutes.` : 'Check your connection.'}`; }
     if (turn !== drawing) return;
     if (!rows.length) { $('chapter').innerHTML = `${head}<p>${esc(why || 'This chapter is empty in this version.')}</p><p><button type="button" class="more" data-version="${BSB.id}">Read it in the ${BSB.title}</button></p>${end}`; return; }
   }
@@ -654,13 +666,20 @@ function paint() {
     p.style.color = c && [0, 2, 4].reduce((s, i, k) => s + parseInt(c.slice(i, i + 2), 16) * [.299, .587, .114][k], 0) < 110 ? '#fff' : '';
   }
 }
-let told = false;
-async function syncMarks() {
+let told = false, syncing;
+const synced = {};  // chapter -> when, so that leafing through the Bible does not use up YouVersion's requests
+function syncMarks() {
+  clearTimeout(syncing);
   if (!yv.key || !yv.user) return;
+  const k = `${reader.version.id}/${code(reader.book, reader.chapter)}`;
+  if (Date.now() - synced[k] < 10 * 60e3 && !Object.keys(reader.queue).length) { if ($('account')) $('account').textContent = 'Highlights synced'; return; }
+  syncing = setTimeout(syncNow, 1500, k);
+}
+async function syncNow(k) {
   const { version, book, chapter } = reader;
   try {
     await marks.sync(version.id, code(book, chapter));
-    told = false;
+    told = false; synced[k] = Date.now();
     if ($('account')) $('account').textContent = 'Highlights synced';
     if (reader.version.id === version.id && reader.book === book && reader.chapter === chapter) paint();
   } catch (e) {
@@ -687,8 +706,12 @@ async function versionPage(k = base(reader.version)) {
   if (yv.key && !versions[k]) versions[k] = await yv.versions(k).catch(() => null);
   const box = $('versions');
   if (box?.dataset.of !== k) return;  // something else was opened meanwhile
-  const got = versions[k], list = [...(k === 'en' ? [BSB] : []), ...(got || []).filter(v => v.id !== BSB.id).sort((a, b) => a.title.localeCompare(b.title))];
-  box.outerHTML = `${yv.key ? `<p><button type="button" class="more" id="languages">Language: ${esc(language(k))}</button></p>` : ''}<ul id="versions">${list.map(v => `<li><button type="button" data-version="${v.id}" data-of="${esc(k)}" ${v.id === reader.version.id ? 'aria-current="true"' : ''}><small>${esc(v.abbr)}</small><b lang="${esc(v.tag || 'en')}" dir="auto">${esc(v.title)}</b></button></li>`).join('')}</ul>${got ? '<p>Search, the feed and reading offline always use the Berean Standard Bible.</p>' : '<p>Other versions could not load. They need a connection to YouVersion.</p>'}`;
+  const got = versions[k], own = k === 'en' ? [BSB, KJV] : [], others = (got || []).filter(v => !own.some(o => o.id === v.id)).sort((a, b) => a.title.localeCompare(b.title));
+  const list = (rows, id = '') => `<ul${id}>${rows.map(v => `<li><button type="button" data-version="${v.id}" data-of="${esc(k)}" ${v.id === reader.version.id ? 'aria-current="true"' : ''}><small>${esc(v.abbr)}</small><b lang="${esc(v.tag || 'en')}" dir="auto">${esc(v.title)}</b></button></li>`).join('')}</ul>`;
+  const links = ELSEWHERE.filter(([id]) => !others.some(v => v.id === id)).map(([id, abbr, title]) => `<li><a target="_blank" rel="noopener" href="https://www.bible.com/bible/${id}/${code(reader.book, reader.chapter)}.${abbr}"><small>${abbr}</small><b>${title}</b></a></li>`).join('');
+  box.outerHTML = `${yv.key ? `<p><button type="button" class="more" id="languages">Language: ${esc(language(k))}</button></p>` : ''}${list(own.length ? own : others, ' id="versions"')}
+    ${own.length ? `${links ? `<h3>Read in the Bible App</h3><ul>${links}</ul>` : ''}${others.length ? `<h3>More versions here</h3>${list(others)}` : ''}` : ''}
+    ${got ? '<p>Search, the feed and reading offline use the Berean Standard Bible.</p>' : '<p>Other versions could not load. They need a connection to YouVersion.</p>'}`;
 }
 const MAIN = 'en es de fr pt it nl pl uk zh hi ar id fil ja'.split(' ');  // listed first, the rest by name
 async function languagePage() {
@@ -706,10 +729,10 @@ function tongues() {
   $('tongues').innerHTML = list.map(k => `<li><button type="button" data-language="${esc(k)}" ${k === base(reader.version) ? 'aria-current="true"' : ''}><b lang="${esc(k)}">${esc(language(k))}</b><small>${called(k).length > 1 ? `${esc(called(k)[0])}, ` : ''}${languages[k]} ${languages[k] === 1 ? 'version' : 'versions'}</small></button></li>`).join('') || '<li>No language by that name.</li>';
 }
 async function setVersion(id, k) {
-  let v = id === BSB.id ? BSB : versions[k]?.find(v => v.id === id);
+  const v = id === BSB.id ? BSB : id === KJV.id ? KJV : versions[k]?.find(v => v.id === id);
   if (!v) return;
   if (sheet.open) sheet.close();
-  if (v !== BSB && !v.shelf) v.shelf = await yv.books(v.id).catch(() => null);
+  if (v !== BSB && !v.file && !v.shelf) v.shelf = await yv.books(v.id).catch(() => null);
   reader.version = v; reader.top = 0;
   reader.chapter = Math.min(reader.chapter, chaptersIn(reader.book));  // some versions divide a book differently
   drawChapter();
