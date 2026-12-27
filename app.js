@@ -757,7 +757,7 @@ function aboutPage() {
     <p>The name comes from Exodus 16, where God fed His people in the wilderness with manna, bread from heaven, day by day. We hope what you find here encourages you every day.</p>
     <h3>Where the words come from</h3>
     <p>Bible verses in the feed are from the Berean Standard Bible. Every prayer, quote and devotional names its author or source.</p>
-    <h3>Contact us</h3><p class="link">${CONTACT}</p><p class="tries"><a class="more" href="mailto:${CONTACT}">Send an email</a><button type="button" class="more" data-copy="${CONTACT}">Copy address</button></p>`);
+    <h3>Contact Us</h3><p class="link">${CONTACT}</p><p class="tries"><a class="more" href="mailto:${CONTACT}">Send an email</a><button type="button" class="more" data-copy="${CONTACT}">Copy address</button></p>`);
 }
 const RESOURCES = [
   ['Blue Letter Bible', 'Greek and Hebrew, commentaries, cross references', 'https://www.blueletterbible.org/'],
@@ -1397,7 +1397,7 @@ function chips() {
   $('kinds').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${k === only}">${n}</button>`).join('');
   $('menu').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}"${k === only ? ' aria-current="true"' : ''}>${n}</button>`).join('')
     + `<button type="button" id="arrange">${icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>')}Edit sections</button>`
-    + '<button type="button" id="about">About</button><button type="button" data-kind="gospel">The Gospel</button><button type="button" id="resources">Resources</button><a href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support us</a>'
+    + '<button type="button" id="about">About</button><button type="button" data-kind="gospel">The Gospel</button><button type="button" id="resources">Resources</button><a href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support Us</a>'
     + `<button type="button" id="mode" role="switch" aria-checked="${document.documentElement.dataset.mode === 'dark'}">Dark mode<i></i></button>`;
 }
 for (const id of ['kinds', 'menu']) $(id).addEventListener('click', e => {
