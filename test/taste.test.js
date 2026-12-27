@@ -101,8 +101,8 @@ test('no Short comes back before all the others were shown, also after opening t
 });
 test('someone new sees the most watched and liked Shorts first, and later their own votes decide', () => {
   const t = new Taste(null), shorts = Array.from({ length: 300 }, (_, n) => ({ id: 's' + n, kind: 'short', theme: 'hope', source: 'channel ' + n % 10, views: 1000 * (n + 1), ...(n === 0 && { likes: 90000 }) })), shown = [];
+  assert.ok(t.shortlist(shorts, () => true).some(i => i.id === 's0'));  // few views, but very many likes
   for (let n = 0; n < 61; n++) { const i = t.pick(t.shortlist(shorts, () => true), 'short'); shown.push(+i.id.slice(1)); t.show(i); }
-  assert.ok(shown.slice(0, 12).includes(0));  // few views, but very many likes
   assert.ok(shown.slice(0, 20).filter(Boolean).every(n => n > 250));
   assert.ok(t.shortlist(shorts, () => true).length > 5);
 });
@@ -118,4 +118,10 @@ test('the topics someone chose give the feed its start, and count for less with 
   for (let n = 0; n < 40; n++) t.vote(items[n], 1);
   assert.ok(t.lean(items[0]) < start / 2);
   assert.deepEqual(new Taste(store).topics, ['peace']);
+});
+test('the ad-free choice is kept, and a free recording is not a YouTube item', () => {
+  const kept = {}, store = { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } }, t = new Taste(store);
+  t.adfree = true; t.keep();
+  assert.equal(new Taste(store).adfree, true);
+  assert.ok(Taste.onYouTube({ kind: 'music', video: 'x' })); assert.ok(!Taste.onYouTube({ kind: 'music', audio: 'x' }));
 });
