@@ -127,8 +127,6 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 
 /* Swipes and taps go through the shared player to the card under it. */
 #stage { position:absolute; z-index:1; border-radius:14px; overflow:hidden; background:#000; opacity:0; pointer-events:none; }
-.short .frame { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
-.short .frame img { pointer-events:none; }
 #stage.on { opacity:1; transition:opacity .2s; }
 #gauge { position:fixed; left:0; top:0; width:200px; height:200px; z-index:-1; opacity:0; pointer-events:none; }
 #stage iframe { display:block; width:100%; height:100%; border:0; }
@@ -310,6 +308,7 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 [data-buttons=under] .from .by { margin:0; }
 [data-buttons=under] .acts { right:auto; left:50%; bottom:calc(var(--dock) + 16px); translate:-50% 0; display:flex; gap:14px; }
 [data-buttons=under] .acts button { width:48px; height:48px; }
+[data-buttons=under] .short .acts { gap:8px; }
 [data-buttons=under] .card.upright .acts { position:absolute; }
 [data-buttons=under] .card:is(.video, .music, .short) .body { padding-bottom:calc(var(--dock) + 72px); }
 [data-buttons=under] .card.upright { --rest:calc(var(--dock) + 210px); }

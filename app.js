@@ -97,7 +97,7 @@ BODY.music = BODY.short = BODY.video;
 const watch = i => `https://www.youtube.com/${i.tall ? 'shorts/' : 'watch?v='}${encodeURIComponent(i.video)}`;
 const poster = i => PREVIEW
   ? `<a target="_blank" rel="noopener" href="${watch(i)}">${drawScene(i)}<b>${icon(PLAY)}</b><span>Watch on YouTube</span></a>`
-  : `<button type="button" data-do="video" aria-label="${i.kind === 'short' ? 'Sound on or off, hold to pause' : `Play ${esc(i.title)}`}">${drawScene(i)}<img alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(i.video)}/hqdefault.jpg"><b>${icon(PLAY)}</b></button>`;
+  : `<button type="button" data-do="video" aria-label="${i.kind === 'short' ? 'Sound on or off' : `Play ${esc(i.title)}`}">${drawScene(i)}<img alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(i.video)}/hqdefault.jpg"><b>${icon(PLAY)}</b></button>`;
 
 const isVideo = i => i.kind === 'video' || i.kind === 'music' || i.kind === 'short';
 
@@ -106,7 +106,7 @@ function fill(card) {
   card.el.innerHTML = `${isVideo(i) ? '' : drawScene(i)}
     <div class="body"><p class="kind">${KINDS[i.kind].one}<span>${esc(i.part || (i.day ? 'Proverbs for the day' : why || i.theme))}</span></p>${BODY[i.kind](i)}</div>
     <div class="acts">
-      ${i.kind === 'short' && !PREVIEW ? `<button type="button" data-do="sound" aria-pressed="${!sound}" aria-label="Mute">${icon(sound ? LOUD : QUIET)}</button>` : ''}
+      ${i.kind === 'short' && !PREVIEW ? `<button type="button" data-do="pause"></button><button type="button" data-do="sound" aria-pressed="${!sound}" aria-label="Mute">${icon(sound ? LOUD : QUIET)}</button>` : ''}
       <button type="button" data-do="up" aria-pressed="${v === 1}" aria-label="More like this">${icon(THUMB)}</button>
       <button type="button" data-do="down" aria-pressed="${v === -1}" aria-label="Less like this">${icon(`<g transform="rotate(180 12 12)">${THUMB}</g>`)}</button>
       <button type="button" data-do="save" aria-pressed="${taste.saved.includes(i.id)}" aria-label="Save">${icon('<path d="M12 20 4.800 12.900a4.700 4.700 0 0 1 6.600-6.700l.6.600.6-.6a4.700 4.700 0 0 1 6.600 6.700z"/>')}</button>
@@ -116,6 +116,7 @@ function fill(card) {
   if (i.tall && document.body.dataset.buttons !== 'under') card.el.querySelector('.frame').after(card.el.querySelector('.acts'));  // a row under the video
   card.el.querySelector('img')?.addEventListener('error', e => e.target.remove());
   card.full = true;
+  if (i.kind === 'short') pauseIcon(card);
   if (!isVideo(i)) fit(card.el);
 }
 // Long text gets less landscape, then smaller type, until it fits the card.
@@ -256,7 +257,7 @@ function stopVideo(c) { if (shortCard === c) stopShort(); clearTimeout(c.liked);
 const SHORTEST = 15, LONGEST = 60;
 const stage = document.createElement('div');
 stage.id = 'stage';
-let yt = null, ytReady = false, shortCard = null;
+let yt = null, ytReady = false, shortCard = null, paused = false;
 
 let apiLoad = null;
 const youtube = () => apiLoad ||= new Promise((ok, no) => {
@@ -322,12 +323,13 @@ function replace(c) {
 
 function startShort(c, tapped) {
   if (shortCard === c && ytReady) {
-    if (tapped) yt.getPlayerState() === 2 ? yt.playVideo() : setSound(!sound);  // holding it pauses, see below
+    if (tapped) yt.getPlayerState() === 2 ? pauseShort(c) : setSound(!sound);
     return;
   }
   if (tapped && yt && !ytReady) return window.open(watch(c.item), '_blank', 'noopener');  // YouTube's player could not load
   stage.className = '';
-  shortCard = c;
+  shortCard = c; paused = false;
+  pauseIcon(c);
   if (!yt) return loadPlayer();
   if (ytReady) playShort();
 }
@@ -341,9 +343,9 @@ function loadPlayer() {
       playerVars: { autoplay: 1, mute: 1, playsinline: 1, controls: 0, disablekb: 1, rel: 0, origin: location.origin },
       events: {
         onReady: () => { ytReady = true; if (shortCard) playShort(); },
-        onStateChange: e => { if (shortCard) e.data === 1 ? shortRunning() : e.data === 0 && shortEnded(); },
+        onStateChange: e => { if (shortCard) e.data === 1 ? shortRunning() : e.data === 0 ? shortEnded() : e.data === 2 && pauseIcon(shortCard); },
         onError: e => { if (shortCard && [2, 100, 101, 150].includes(e.data)) swapShort(); },  // removed, or not allowed in other apps
-        onAutoplayBlocked: () => { if (sound) { setSound(false); yt.playVideo(); } },
+        onAutoplayBlocked: () => { if (sound) { setSound(false); yt.playVideo(); } else if (shortCard) { paused = true; pauseIcon(shortCard); } },
       },
     });
   }).catch(() => { yt = null; shortCard = null; stage.textContent = ''; });
@@ -365,8 +367,12 @@ function shortRunning() {
   // Lengths are checked before a Short comes into view (see measure). If this one was not, it plays once and
   // does not come back, because changing the video while someone watches looks like a glitch.
   judge(shortCard.item, yt.getDuration());
-  if (stage.className !== 'on') heard(shortCard);
+  const first = stage.className !== 'on';
   stage.className = 'on';
+  if (first && paused) return yt.pauseVideo();  // paused while it was still loading
+  if (first) heard(shortCard);
+  paused = false;
+  pauseIcon(shortCard);
 }
 function shortEnded() {
   if (!shortCard.enjoyed) { shortCard.enjoyed = true; taste.enjoyed(shortCard.item); }
@@ -384,8 +390,10 @@ function swapShort() {
   playShort();
 }
 function stopShort() {
-  clearTimeout(shortCard?.heard);
-  shortCard = null; stage.className = '';
+  const c = shortCard;
+  clearTimeout(c?.heard);
+  shortCard = null; stage.className = ''; paused = false;
+  if (c) pauseIcon(c);
   if (ytReady) yt.pauseVideo();
 }
 function setSound(on) {
@@ -393,29 +401,21 @@ function setSound(on) {
   if (ytReady) on ? yt.unMute() : yt.mute();
   for (const b of feed.querySelectorAll('[data-do=sound]')) { b.ariaPressed = !on; b.innerHTML = icon(on ? LOUD : QUIET); }
 }
-// Holding a Short pauses it until the finger is off. Nothing lies over YouTube's player: touches pass through it to the card.
-let hold = null;
-feed.addEventListener('pointerdown', e => {
-  const c = e.target.closest('.card')?.card;
-  if (e.button || !e.isPrimary || !c || shortCard !== c || !ytReady || !e.target.closest('.frame')) return;
-  letGo();
-  hold = { x: e.clientX, y: e.clientY, on: false, timer: setTimeout(() => { hold.on = true; yt.pauseVideo(); }, 300) };
-});
-feed.addEventListener('pointermove', e => { if (hold && !hold.on && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) letGo(); });
-function letGo() {
-  if (!hold) return;
-  clearTimeout(hold.timer);
-  if (hold.on && shortCard) yt.playVideo();
-  hold = null;
+// The pause button of a Short. It stays paused until the button or the video is pressed again.
+function pauseShort(c) {
+  if (shortCard !== c) return startShort(c, true);
+  paused = !(paused || ytReady && yt.getPlayerState() === 2);
+  if (ytReady) paused ? yt.pauseVideo() : yt.playVideo();
+  pauseIcon(c);
 }
-for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => {
-  if (hold?.on) { held = true; setTimeout(() => { held = false; }, 80); }  // the click that follows is not a tap
-  letGo();
-});
-let held = false;
-feed.addEventListener('click', e => { if (held) { held = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
-feed.addEventListener('contextmenu', e => { if (e.target.closest('.short .frame')) e.preventDefault(); });
-const rest = away => { if (shortCard && ytReady) away ? yt.pauseVideo() : taste.autoplay && yt.playVideo(); };
+function pauseIcon(c) {
+  const b = c.el.querySelector('[data-do=pause]');
+  if (!b) return;
+  const still = shortCard !== c ? !taste.autoplay : paused || ytReady && stage.className === 'on' && yt.getPlayerState() === 2;
+  b.innerHTML = icon(still ? PLAY : PAUSE);
+  b.ariaLabel = still ? 'Play' : 'Pause';
+}
+const rest = away => { if (shortCard && ytReady) away ? yt.pauseVideo() : taste.autoplay && !paused && yt.playVideo(); };
 let lastDay = new Date().getDate();
 document.addEventListener('visibilitychange', () => {  // left open overnight
   if (document.hidden || lastDay === new Date().getDate()) return;
@@ -616,6 +616,7 @@ feed.addEventListener('click', e => {
     case 'chapter': { const [, book, n, from, to] = /^(.+?) (\d+)(?::(\d+)(?:[-,] ?(\d+)\b(?!:))?)?/.exec(i.ref); openBible(book.replace('Psalms', 'Psalm'), +n, +(from || 0), +(to || from || 0)); break; }
     case 'play': toggleAudio(c, b); break;
     case 'sound': setSound(!sound); break;
+    case 'pause': pauseShort(c); break;
     case 'video': startVideo(c, false); break;
   }
 });
