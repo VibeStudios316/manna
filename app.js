@@ -634,7 +634,7 @@ async function drawChapter(from = 0, to = 0) {
     let why = '';
     if (version.books && !version.books.includes(CODES[search.books.indexOf(book)])) why = `${version.title} does not include ${niceBook(book)}.`;
     else try { const got = await yv.chapter(version.id, code(book, n)); if (turn !== drawing) return; rows = got; }
-    catch (e) { why = e.status === 403 ? `${version.title} is not open to this app.` : e.status === 404 ? `${version.title} does not include this chapter.` : `${version.title} could not load. ${e.status === 429 ? 'YouVersion is busy, so try again in a minute.' : 'Check your connection.'}`; }
+    catch (e) { why = e.status === 403 ? `${version.title} is not open to this app.` : e.status === 404 ? `${version.title} does not include this chapter.` : `${version.title} could not load just now. Check your connection, or try again in a few minutes.`; }
     if (turn !== drawing) return;
     if (!rows.length) { $('chapter').innerHTML = `${head}<p>${esc(why || 'This chapter is empty in this version.')}</p><p><button type="button" class="more" data-version="${BSB.id}">Read it in the ${BSB.title}</button></p>${end}`; return; }
   }
