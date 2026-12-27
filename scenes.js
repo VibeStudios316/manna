@@ -103,11 +103,9 @@ function drawScene(item, theme = look, shape = innerWidth / (innerHeight * .36))
       s += `<path d="M${x} ${y - h}l${w * .6} ${h * .36}h${-w * .25}l${w * .5} ${h * .34}h${-w * .3}l${w * .5} ${h * .3}h${-w * 2.1}l${w * .5} ${-h * .3}h${-w * .3}l${w * .5} ${-h * .34}h${-w * .25}Z" fill="${c.near}"/>`;
     }
   } else if (name === 'ocean') {
-    const boat = rnd() < .55, bx = ox < W / 2 ? W * .78 : W * .2;
-    if (!boat) s += ridge(222, 60, 4, c.far);
+    if (rnd() > .55) s += ridge(222, 60, 4, c.far);
     s += `<path d="M0 210H${W}V${H}H0Z" fill="${c.far}"/>`;
     for (let i = 0; i < 5; i++) { const w = 120 - i * 12 + rnd() * 40; s += `<rect x="${ox - w / 2 + (rnd() - .5) * 26}" y="${220 + i * 13}" width="${w}" height="4" rx="2" fill="${c.orb}" opacity="${.8 - i * .1}"/>`; }
-    if (boat) s += `<g transform="translate(${bx} 236)"><path d="M-30 -10H32L22 6H-20Z" fill="${c.near}"/><path d="M2 -16V-78L34 -16Z" fill="${c.orb}"/><path d="M-3 -16V-66L-26 -16Z" fill="${c.orb}" opacity=".75"/></g>`;
     const waves = (y, w, h, fill) => {
       let d = `M${-w * rnd()} ${y}`;
       for (let x = -w; x < W + w * 2; x += w) d += `q${w * .25} ${-h} ${w * .5} 0t${w * .5} 0`;
