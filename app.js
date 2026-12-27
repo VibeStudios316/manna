@@ -106,7 +106,7 @@ function fill(card) {
   card.el.innerHTML = `${isVideo(i) ? '' : drawScene(i)}
     <div class="body"><p class="kind">${KINDS[i.kind].one}<span>${esc(i.part || (i.day ? 'Proverbs for the day' : why || i.theme))}</span></p>${BODY[i.kind](i)}</div>
     <div class="acts">
-      ${i.kind === 'short' && !PREVIEW ? `<button type="button" data-do="sound" aria-pressed="${sound}" aria-label="Sound">${icon(sound ? LOUD : QUIET)}</button>` : ''}
+      ${i.kind === 'short' && !PREVIEW ? `<button type="button" data-do="sound" aria-pressed="${!sound}" aria-label="Mute">${icon(sound ? LOUD : QUIET)}</button>` : ''}
       <button type="button" data-do="up" aria-pressed="${v === 1}" aria-label="More like this">${icon(THUMB)}</button>
       <button type="button" data-do="down" aria-pressed="${v === -1}" aria-label="Less like this">${icon(`<g transform="rotate(180 12 12)">${THUMB}</g>`)}</button>
       <button type="button" data-do="save" aria-pressed="${taste.saved.includes(i.id)}" aria-label="Save">${icon('<path d="M12 20 4.800 12.900a4.700 4.700 0 0 1 6.600-6.700l.6.600.6-.6a4.700 4.700 0 0 1 6.600 6.700z"/>')}</button>
@@ -393,7 +393,7 @@ function stopShort() {
 function setSound(on) {
   sound = on;
   if (ytReady) on ? yt.unMute() : yt.mute();
-  for (const b of feed.querySelectorAll('[data-do=sound]')) { b.ariaPressed = on; b.innerHTML = icon(on ? LOUD : QUIET); }
+  for (const b of feed.querySelectorAll('[data-do=sound]')) { b.ariaPressed = !on; b.innerHTML = icon(on ? LOUD : QUIET); }
 }
 const rest = away => { if (shortCard && ytReady) away ? yt.pauseVideo() : taste.autoplay && yt.playVideo(); };
 let lastDay = new Date().getDate();
