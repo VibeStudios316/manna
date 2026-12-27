@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Manna</title>
-<meta name="claude:search" content="An endless, swipeable feed of Bible verses, prayers, devotionals, hymns, quotes, videos and podcasts, with a separate Shorts section of 15 to 60 second videos from Christian ministries. A person gives each card a thumbs up or down and the feed shows more of what they like. Full-screen colour cards with drawn landscapes, like a Christian version of a reels or social media feed.">
+<meta name="claude:search" content="An endless, swipeable feed of Bible verses, prayers, devotionals, hymns, quotes, videos and podcasts, with a separate Shorts section of 15 to 60 second videos from Christian ministries. Search covers the whole Bible by word, topic or reference, and the sermons, videos, prayers and authors in the feed. A person gives each card a thumbs up or down and the feed shows more of what they like. Full-screen colour cards with drawn landscapes, like a Christian version of a reels or social media feed.">
 <meta name="description" content="An endless feed of Bible verses, prayers, devotionals and Christian teaching.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6b25e">
@@ -18,6 +18,7 @@
 <body>
 <header id="top">
   <strong>Manna</strong>
+  <button type="button" id="find" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5"/></svg></button>
   <nav id="kinds" aria-label="What to show"></nav>
 </header>
 
@@ -39,6 +40,7 @@
 <div id="toast" role="status"></div>
 <script src="scenes.js"></script>
 <script src="taste.js"></script>
+<script src="search.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -23,11 +23,14 @@ for row in load('verses.json') + load('bible_prayers.json'):
         titles.append((row['ref'], want.replace(row['text'], ' … ').strip()))
     else: bad.append((row['ref'], row['text'], want))
 
+shipped = (DATA / 'bible.txt').read_text(encoding='utf-8').splitlines()
+if shipped != [f'{ref}\t{text}' for ref, text in official.items()]: bad.append(('bible.txt', 'differs from the official text'))
+
 for name in ('author_prayers.json', 'library.json', 'hymns.json', 'devotionals.json'):
     for row in load(name):
         if not row.get('source') or 'this app' in row['source']: bad.append((name, row['id'], 'no source'))
 
-print(f'{len(official)} verses in the official text. Checked {count} verses in the app.')
+print(f'{len(official)} verses in the official text. Checked {count} verses in the feed, and all {len(shipped)} in search.')
 print(f'{len(titles)} passages leave out a title or music note:', *titles, sep='\n  ')
 for b in bad: print('DIFFERENT:', *b, sep='\n  ')
 sys.exit(1 if bad else 0)

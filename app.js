@@ -6,7 +6,7 @@ try { store = window.localStorage; } catch {}
 const taste = new Taste(store), feed = $('feed'), sheet = $('sheet');
 const all = new Map();        // id -> item
 const items = [];
-let cards = [], now = -1, only = '', audio = null, audioCard = null, sound = false;
+let cards = [], now = -1, only = '', audio = null, audioCard = null, sound = false, lastSearch = '';
 
 // A preview inside Claude blocks players from other sites, so videos and podcasts become links there.
 const PREVIEW = document.documentElement.dataset.preview === 'yes';
@@ -305,6 +305,80 @@ feed.addEventListener('click', e => {
   }
 });
 
+// Puts one chosen item in the feed as the next card and goes to it, so it plays there.
+function goTo(item) {
+  if (sheet.open) sheet.close();
+  if (only && only !== item.kind) { only = item.kind === 'short' ? 'short' : ''; chips(); restart(); }
+  for (const c of cards.splice(now + 1)) { near.unobserve(c.el); here.unobserve(c.el); c.el.remove(); }
+  taste.took(item); add(item); more();
+  cards[now + 1].el.scrollIntoView();
+}
+
+// ---------- search ----------
+const search = new Search();
+let bibleLoad = null, shown = {};
+function loadSearch() {
+  search.loadItems(items.filter(i => i.kind !== 'verse'));
+  bibleLoad ||= fetch('data/bible.txt').then(r => r.ok ? r.text() : Promise.reject()).then(t => {
+    const known = new Set(items.filter(i => i.kind === 'verse').flatMap(i => {
+      const m = /^(.+:)(\d+)(?:-(\d+))?$/.exec(i.ref);
+      return m ? Array.from({ length: (m[3] || m[2]) - m[2] + 1 }, (_, n) => m[1] + (+m[2] + n)) : [];
+    }));
+    search.loadBible(t, known);
+  }).catch(() => { bibleLoad = null; });
+  return bibleLoad;
+}
+function searchPage() {
+  open(`<h1>Search</h1><form id="search" role="search"><input type="search" id="q" value="${esc(lastSearch)}" placeholder="Word, topic, verse or preacher" aria-label="Search" autocomplete="off" enterkeyhint="search"></form><div id="results" aria-live="polite"></div>`);
+  $('q').focus();
+  results();
+  loadSearch().then(() => $('q') && results());
+}
+const GROUPS = [['Shorts', ['short']], ['Sermons and videos', ['video']], ['Podcasts', ['podcast']], ['Prayers', ['prayer']], ['Devotionals', ['devotional']], ['Authors', ['author']], ['Hymns and music', ['hymn', 'music']]];
+function mark(text, marks) {
+  if (!marks) return esc(text);
+  let out = '', at = 0;
+  for (const m of text.matchAll(marks)) { out += esc(text.slice(at, m.index)) + `<mark>${esc(m[0])}</mark>`; at = m.index + m[0].length; }
+  return out + esc(text.slice(at));
+}
+// The part of a long text around the first word that matched.
+function around(text, marks) {
+  const at = text.search(marks);
+  if (text.length < 180 || at < 90) return clip(text, 170);
+  const from = text.indexOf(' ', at - 70) + 1;
+  return '…' + clip(text.slice(from), 170);
+}
+const verseRow = (v, marks) => `<li><button type="button" data-chapter="${esc(v.book)}|${v.chapter}|${v.verse}|${v.verse}"><small>${esc(v.ref)}</small>${mark(v.text, marks)}</button></li>`;
+const itemRow = (i, marks) => {
+  const name = i.title || i.quote, body = i.text || i.stanzas?.join(' ');
+  return `<li><button type="button" data-open="${esc(i.id)}"><small>${esc(i.source)}${i.kind === 'devotional' ? `, ${esc(day(i.date))}` : ''}</small>${name ? `<b>${mark(name, marks)}</b>` : ''}${body ? `<span>${mark(around(body, marks), marks)}</span>` : ''}</button></li>`;
+};
+function results() {
+  const q = lastSearch.trim(), out = $('results');
+  if (!q) { out.innerHTML = `<p>Try a word, a reference such as John 3:16, or a name.</p><p class="tries">${['anxiety', 'forgiveness', 'Psalm 23', 'marriage', 'Spurgeon', 'grief'].map(t => `<button type="button" class="more" data-try="${t}">${t}</button>`).join('')}</p>`; return; }
+  const ready = search.verses.length, ref = search.reference(q), r = search.find(q);
+  const part = (name, rows, row, first) => {
+    if (!rows.length) return '';
+    const n = shown[name] || first;
+    return `<h3>${name} <small>${rows.length}</small></h3><ul>${rows.slice(0, n).map(x => row(x, r.marks)).join('')}</ul>${rows.length > n ? `<button type="button" class="more" data-more="${name}">Show more</button>` : ''}`;
+  };
+  const verses = ref ? search.chapter(ref.book, ref.chapter).filter(v => !ref.from || v.verse >= ref.from && v.verse <= ref.to) : r.bible;
+  const found = GROUPS.map(([name, kinds]) => part(name, r.items.filter(i => kinds.includes(i.kind)), itemRow, 4)).join('');
+  out.innerHTML = (r.related.length && !ref ? `<p>Also looking for ${esc(r.related.slice(0, 6).join(', '))}.</p>` : '')
+    + (ready ? part('Bible', verses, ref ? v => verseRow(v) : verseRow, ref ? 200 : 6) : bibleLoad ? '<p>Opening the Bible…</p>' : '<p>The Bible could not load. Check your connection and search again.</p>')
+    + found || '<p>Nothing found. Try one word, or a different spelling.</p>';
+}
+const back = () => lastSearch ? '<button type="button" id="back" class="more">Back to search</button>' : '';
+function chapterPage(book, n, from, to) {
+  const rows = search.chapter(book, n), other = d => search.chapter(book, n + d).length ? `<button type="button" class="more" data-chapter="${esc(book)}|${n + d}|0|0">${esc(book)} ${n + d}</button>` : '';
+  open(`${back()}<h2>${esc(book)} ${n}</h2>${rows.map(v => `<p class="line${v.verse >= from && v.verse <= to ? ' here' : ''}"><sup>${v.verse}</sup> ${esc(v.text)}</p>`).join('')}<p class="by">Berean Standard Bible</p><p class="tries">${other(-1)}${other(1)}</p>`);
+  $('page').querySelector('.here')?.scrollIntoView({ block: 'center' });
+}
+let typing;
+$('page').addEventListener('input', e => { if (e.target.id === 'q') { lastSearch = e.target.value; shown = {}; clearTimeout(typing); typing = setTimeout(() => $('q') && results(), 180); } });
+$('page').addEventListener('submit', e => { e.preventDefault(); clearTimeout(typing); results(); $('q').blur(); });
+$('find').onclick = searchPage;
+
 // ---------- sheets ----------
 function open(html) { rest(true); $('page').innerHTML = html; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
 const paras = t => t.split(/\n+/).map(p => `<p>${esc(p)}</p>`).join('');
@@ -335,8 +409,18 @@ function tastePage() {
     <h3>About</h3><p>Your likes stay on this device. Verses are from the Berean Standard Bible, which is in the public domain. Prayers come from the Bible or from historic Christian prayer books. Videos and podcasts play from the ministries that made them. The older books, such as Spurgeon’s, are in the public domain. Newer authors appear only in short quotes.</p>`);
 }
 $('page').addEventListener('click', e => {
-  const o = e.target.closest('[data-open]');
-  if (o) readAll(all.get(o.dataset.open));
+  const b = e.target.closest('button');
+  if (!b) return;
+  const { open: id, chapter, more: group, try: word } = b.dataset;
+  if (id) {
+    const i = all.get(id);
+    if (isVideo(i) || i.kind === 'podcast') goTo(i);
+    else { const fromSearch = !!$('q'); readAll(i); if (fromSearch) $('page').insertAdjacentHTML('afterbegin', back()); }
+  }
+  if (chapter) { const [book, ...n] = chapter.split('|'); chapterPage(book, ...n.map(Number)); }
+  if (group) { shown[group] = (shown[group] || 6) + 40; results(); }
+  if (word) { lastSearch = $('q').value = word; shown = {}; results(); }
+  if (b.id === 'back') searchPage();
   if (e.target.id === 'reset') { taste.reset(); tastePage(); rethink(); toast('The feed has forgotten your likes'); }
 });
 $('page').addEventListener('change', e => { if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } });
@@ -351,6 +435,7 @@ $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
 addEventListener('keydown', e => {
   if (sheet.open || e.target.matches('input') || e.metaKey || e.ctrlKey) return;
+  if (e.key === '/') { e.preventDefault(); searchPage(); return; }
   const d = { ArrowDown: 1, j: 1, PageDown: 1, ArrowUp: -1, k: -1, PageUp: -1 }[e.key];
   if (d) { e.preventDefault(); step(d); }
 });

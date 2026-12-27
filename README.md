@@ -3,10 +3,10 @@
 An endless feed of Bible verses, prayers, devotionals, hymns, historic Christian authors, videos, music and podcasts. Thumbs up and down teach it what each person likes. It is a plain web app with no build step and no server: likes are kept in the browser.
 
 - Run it: `python3 -m http.server`, then open http://localhost:8000
-- Test it: `node --test test/taste.test.js`
+- Test it: `node --test test/taste.test.js test/search.test.js`
 - Host it: Settings > Pages > Source > GitHub Actions. `.github/workflows/deploy.yml` puts every change online.
 
-`taste.js` picks what comes next, `app.js` runs the feed, `scenes.js` draws the landscapes.
+`taste.js` picks what comes next, `search.js` searches the feed and the whole Bible (`data/bible.txt`, the publisher's own text), `app.js` runs the feed, `scenes.js` draws the landscapes.
 
 ## Content
 
