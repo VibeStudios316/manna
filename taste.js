@@ -25,13 +25,14 @@ class Taste {
     this.skip = saved.skip || [];       // videos that would not play or are the wrong length
     this.fits = saved.fits || {};       // Shorts known to be the right length
     this.autoplay = saved.autoplay ?? true;
+    this.days = saved.days || [];       // the days the app was used, oldest first, as 2026-12-27
     this.recent = [];
     this.lastKind = '';
     this.weigh();
   }
   keep() {
-    const { votes, watched, seen, saved, skip, fits, autoplay } = this;
-    try { this.store?.setItem('manna', JSON.stringify({ votes, watched, seen, saved, skip, fits, autoplay })); } catch {}
+    const { votes, watched, seen, saved, skip, fits, autoplay, days } = this;
+    try { this.store?.setItem('manna', JSON.stringify({ votes, watched, seen, saved, skip, fits, autoplay, days })); } catch {}
   }
   static keys(item) {
     const keys = ['kind:' + item.kind, 'theme:' + item.theme];
@@ -51,6 +52,21 @@ class Taste {
   enjoyed(item) {
     for (const k of Taste.keys(item)) this.watched[k] = Math.min(2, (this.watched[k] || 0) + .2);
     this.weigh(); this.keep();
+  }
+  static day(date, back = 0) {  // in the person's own time zone, a number of days earlier
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() - back, 12);
+    return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+  }
+  visit(now = new Date()) {
+    const today = Taste.day(now);
+    if (!this.days.includes(today)) { this.days.push(today); this.days.sort(); this.keep(); }
+  }
+  // Days in a row up to today, or up to yesterday while today is still open, and the longest run so far.
+  streak(now = new Date()) {
+    const used = new Set(this.days), run = date => { let n = 0; while (used.has(Taste.day(date, n))) n++; return n; };
+    const before = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12);
+    const longest = Math.max(0, ...this.days.map(d => { const [y, m, n] = d.split('-').map(Number); return run(new Date(y, m - 1, n, 12)); }));
+    return { current: run(now) || run(before), longest, total: used.size };
   }
   show(item) { this.seen[item.id] = (this.seen[item.id] || 0) + 1; this.keep(); }
   drop(item) { if (!this.skip.includes(item.id)) this.skip.push(item.id); this.keep(); }

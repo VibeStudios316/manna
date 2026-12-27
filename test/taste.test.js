@@ -34,3 +34,19 @@ test('likes survive closing the app', () => {
   assert.equal(b.weight('theme:' + items[0].theme), 1);
   assert.deepEqual(b.saved, [items[1].id]);
 });
+test('the streak counts days in a row', () => {
+  const t = new Taste(null), at = (m, d, h = 9) => new Date(2027, m - 1, d, h);
+  assert.deepEqual(t.streak(at(1, 1)), { current: 0, longest: 0, total: 0 });
+  for (const d of [[2, 26], [2, 27], [2, 28], [3, 1]]) { t.visit(at(...d)); t.visit(at(...d, 23)); }
+  assert.deepEqual(t.streak(at(3, 1, 23)), { current: 4, longest: 4, total: 4 });
+  assert.equal(t.streak(at(3, 2)).current, 4);  // not opened yet today
+  assert.equal(t.streak(at(3, 3)).current, 0);  // a day was missed
+  t.visit(at(3, 3));
+  assert.deepEqual(t.streak(at(3, 3)), { current: 1, longest: 4, total: 5 });
+});
+test('the streak runs through a change of the clocks and is kept', () => {
+  const box = {}, store = { getItem: k => box[k], setItem: (k, v) => { box[k] = v; } }, t = new Taste(store);
+  for (let d = 25; d <= 31; d++) t.visit(new Date(2027, 2, d, 0, 30));
+  t.vote(items[0], 1); t.reset();
+  assert.equal(new Taste(store).streak(new Date(2027, 2, 31, 23, 59)).current, 7);
+});

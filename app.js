@@ -68,7 +68,7 @@ function fill(card) {
       ${i.kind === 'short' && !PREVIEW ? `<button type="button" data-do="sound" aria-pressed="${sound}" aria-label="Sound">${icon(sound ? LOUD : QUIET)}</button>` : ''}
       <button type="button" data-do="up" aria-pressed="${v === 1}" aria-label="More like this">${icon(THUMB)}</button>
       <button type="button" data-do="down" aria-pressed="${v === -1}" aria-label="Less like this">${icon(`<g transform="rotate(180 12 12)">${THUMB}</g>`)}</button>
-      <button type="button" data-do="save" aria-pressed="${taste.saved.includes(i.id)}" aria-label="Save">${icon('<path d="M6 4h12v16l-6-4.500L6 20z"/>')}</button>
+      <button type="button" data-do="save" aria-pressed="${taste.saved.includes(i.id)}" aria-label="Save">${icon('<path d="M12 20 4.800 12.900a4.700 4.700 0 0 1 6.600-6.700l.6.600.6-.6a4.700 4.700 0 0 1 6.600 6.700z"/>')}</button>
       <button type="button" data-do="share" aria-label="Share">${icon('<path d="M12 15V4M8 7.5 12 3.500l4 4M5 12v8h14v-8"/>')}</button>
     </div>`;
   card.el.querySelector('img')?.addEventListener('error', e => e.target.remove());
@@ -164,7 +164,7 @@ const here = new IntersectionObserver(es => {
     now = cards.indexOf(c);
     if (!c.full) fill(c);
     tint(c);
-    if (!c.shown) { c.shown = true; taste.show(c.item); }
+    if (!c.shown) { c.shown = true; taste.show(c.item); taste.visit(); }
     if (isVideo(c.item) && taste.autoplay && !PREVIEW) c.timer = setTimeout(() => startVideo(c, true), c.item.kind === 'short' ? 150 : 500);
     if (now >= cards.length - 5) more();
   }
@@ -344,6 +344,7 @@ document.addEventListener('visibilitychange', () => {  // left open overnight
   lastDay = new Date().getDate();
   if (only === 'devotional') restart();
 });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) taste.visit(); });
 document.addEventListener('visibilitychange', () => rest(document.hidden || sheet.open || !$('bible').hidden));
 sheet.addEventListener('close', () => $('bible').hidden && rest(false));
 
@@ -589,9 +590,9 @@ function resourcesPage() {
 }
 function savedPage() {
   const list = taste.saved.map(id => all.get(id)).filter(Boolean);
-  open(`<h1>Saved</h1>${list.length ? `<ul>${list.map(i => `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(clip(i.title || i.quote || i.text || i.part || i.verses[0], 90))}<small>${esc(i.ref || i.source)}</small></button></li>`).join('')}</ul>` : '<p>Tap the bookmark on anything in the feed and it will be kept here.</p>'}`);
+  open(`<h1>Saved</h1>${list.length ? `<ul>${list.map(i => `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(clip(i.title || i.quote || i.text || i.part || i.verses[0], 90))}<small>${esc(i.ref || i.source)}</small></button></li>`).join('')}</ul>` : '<p>Tap the heart on anything in the feed and it will be kept here.</p>'}`);
 }
-function tastePage() {
+function profilePage() {
   const rows = prefix => Object.entries(taste.w).filter(([k, v]) => k.startsWith(prefix) && Math.abs(v) >= .2)
     .sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => {
       const name = k.slice(prefix.length);
@@ -599,10 +600,17 @@ function tastePage() {
     }).join('');
   const part = (t, p) => rows(p) ? `<h3>${t}</h3><ul class="bars">${rows(p)}</ul>` : '';
   const any = Object.keys(taste.w).length;
-  open(`<h1>My likes</h1>${any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}` : '<p>Nothing yet. Give a few cards a thumbs up or down and this page will fill in.</p>'}
+  const { current, longest, total } = taste.streak(), days = n => `${n} ${n === 1 ? 'day' : 'days'}`;
+  const week = [6, 5, 4, 3, 2, 1, 0].map(n => {
+    const d = new Date(); d.setHours(12); d.setDate(d.getDate() - n);
+    const used = taste.days.includes(Taste.day(d));
+    return `<li class="${used ? 'used' : ''}" aria-label="${d.toLocaleDateString('en', { weekday: 'long' })}, ${used ? 'used' : 'not used'}"><i>${used ? icon('<path d="m6 12.500 4 4 8-9"/>') : ''}</i>${d.toLocaleDateString('en', { weekday: 'short' })}</li>`;
+  }).join('');
+  open(`<h1>Profile</h1><section class="streak"><p><b>${current}</b> ${current === 1 ? 'day' : 'days'} in a row</p><ul>${week}</ul><p>Longest streak: ${days(longest)}<br>Days with Manna: ${total}</p></section>
+    <h2>My likes</h2>${any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}` : '<p>Nothing yet. Give a few cards a thumbs up or down and your likes will show here.</p>'}
     <h3>Settings</h3><label class="switch"><input type="checkbox" id="autoplay" ${taste.autoplay ? 'checked' : ''}> Start videos on their own, with the sound off</label>
     ${any ? '<button type="button" id="reset" class="more">Start over</button>' : ''}
-    <h3>About</h3><p>Your likes stay on this device. Verses are from the Berean Standard Bible, which is in the public domain. Prayers come from the Bible or from historic Christian prayer books. Videos and podcasts play from the ministries that made them. The older books, such as Spurgeon’s, are in the public domain. Newer authors appear only in short quotes.</p>`);
+    <h3>About</h3><p>Your likes and your streak stay on this device. Verses are from the Berean Standard Bible, which is in the public domain. Prayers come from the Bible or from historic Christian prayer books. Videos and podcasts play from the ministries that made them. The older books, such as Spurgeon’s, are in the public domain. Newer authors appear only in short quotes.</p>`);
 }
 $('page').addEventListener('click', e => {
   const b = e.target.closest('button');
@@ -625,7 +633,7 @@ $('page').addEventListener('click', e => {
   if (b.dataset.language) versionPage(b.dataset.language);
   if (b.id === 'sign-in') signIn();
   if (b.id === 'sign-out') { yv.signOut(); sheet.close(); drawChapter(); toast('Signed out. Your highlights stay on this device.'); }
-  if (e.target.id === 'reset') { taste.reset(); tastePage(); rethink(); toast('The feed has forgotten your likes'); }
+  if (e.target.id === 'reset') { taste.reset(); profilePage(); rethink(); toast('The feed has forgotten your likes'); }
 });
 $('page').addEventListener('change', e => { if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } });
 $('close').onclick = () => sheet.close();
@@ -641,7 +649,7 @@ $('tab-feed').onclick = () => { if (closeBible() && only !== 'short') return; sh
 $('tab-shorts').onclick = () => { if (closeBible() && only === 'short') return; show('short'); };
 $('tab-bible').onclick = () => openBible();
 $('tab-saved').onclick = savedPage;
-$('tab-taste').onclick = tastePage;
+$('tab-taste').onclick = profilePage;
 $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
 addEventListener('keydown', e => {
