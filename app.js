@@ -875,7 +875,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 function slide(from, to, ms) { return still.matches ? null : feed.animate({ transform: [`translateX(${from})`, `translateX(${to})`] }, { duration: ms, easing: 'ease-out' }); }
 // Goes to the section on the right (1) or left (-1) in the row at the top. False at either end.
 function turn(d) {
-  const row = [...$('kinds').children].map(b => b.dataset.kind).filter(k => k !== 'gospel'), to = row[row.indexOf(only) + d];
+  const row = [...$('kinds').children].map(b => b.dataset.kind), to = row[row.indexOf(only) + d];
   if (to === undefined) return false;
   show(to);
   slide(`${d * 100}%`, '0', 220);
@@ -963,7 +963,7 @@ function chips() {
   tabs();
   const row = [['', 'For you'], ...Object.entries(KINDS).map(([k, v]) => [k, v.name])].filter(([k]) => !k || !KINDS[k].inFeedOnly && items.some(i => i.kind === k));
   $('kinds').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${k === only}">${n}</button>`).join('');
-  $('menu').innerHTML = row.filter(([k]) => k !== 'gospel').map(([k, n]) => `<button type="button" data-kind="${k}"${k === only ? ' aria-current="true"' : ''}>${n}</button>`).join('')
+  $('menu').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}"${k === only ? ' aria-current="true"' : ''}>${n}</button>`).join('')
     + `<button type="button" id="mode" role="switch" aria-checked="${document.documentElement.dataset.mode === 'dark'}">Dark mode<i></i></button>`
     + '<button type="button" id="about">About</button><button type="button" data-kind="gospel">The Gospel</button><button type="button" id="resources">Resources</button><a href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support us</a>';
 }
