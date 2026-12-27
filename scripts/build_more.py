@@ -4,6 +4,8 @@ Usage: python3 -I scripts/build_more.py DIR [--restart]
   DIR/unspoken   github.com/standardebooks/george-macdonald_unspoken-sermons
   DIR/oldsoul.txt, gleanings.txt, wondrous.txt, cross.txt, wicket.txt   Project Gutenberg 1953, 42657, 33520, 62001, 60669
   DIR/chambers.txt   Biblical Psychology, 1914, from archive.org/details/biblicalpsycholo00cham (public domain in the USA)
+  DIR/ten   for the authors on desiringgod.org/interviews/ten-authors-for-your-soul: ThML books from ccel.org (Owen, Edwards, Ryle's Holiness),
+            53527-0.txt from Project Gutenberg (Charnock), part-1.xhtml and part-2.xhtml from Standard Ebooks (The Pilgrim's Progress)
   DIR/wsc.json   Westminster Shorter Catechism, github.com/olneyhymn/westminster-daily
 
 Every passage is copied from its book: PASSAGES gives only where it starts and ends, and the build stops if a book does not hold it.
@@ -38,7 +40,32 @@ def sermons():
         text += ' '.join(re.sub('<[^>]+>', '', p) for p in re.findall(r'<p>(.*?)</p>', t, re.S)) + ' '
     return re.sub(r'\s+', ' ', html.unescape(text).replace('\u2060', ''))
 
+def ccel(name):
+    text = read(f'ten/{name}.xml')
+    text = re.sub(r'<(note|h\d|index|added|scripCom)\b.*?</\1>', '', text[text.index('<ThML.body'):], flags=re.S)
+    return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', text)))
+
+def charnock():  # without its footnote numbers and page numbers
+    text = re.sub(r' ?\{[ab]\d+\}|\[\d+\]', '', read('ten/53527-0.txt'))
+    return text.replace('\u2011', '-')
+
+def pilgrim():  # songs keep their lines
+    text = ''.join((SRC / f'ten/part-{n}.xhtml').read_text(encoding='utf-8') for n in (1, 2))
+    text = re.sub(r'<a [^>]*noteref[^>]*>.*?</a>', '', text)
+    text = re.sub(r'\s+', ' ', text).replace('<br/>', '\n')
+    return re.sub(r' *\n *', '\n', re.sub(r' +', ' ', html.unescape(re.sub(r'<[^>]+>', '', text)).replace('\u2060', '')))
+
 BOOKS = {
+    'mort': ('John Owen', 'The Mortification of Sin, 1656', ccel('owen-mort')),
+    'comm': ('John Owen', 'Communion with God, 1657', ccel('owen-communion')),
+    'glory': ('John Owen', 'The Glory of Christ, 1684', ccel('owen-glory')),
+    'aff': ('Jonathan Edwards', 'Religious Affections, 1746', ccel('edwards-affections')),
+    'pilgrims': ('Jonathan Edwards', 'The True Christian’s Life a Journey Towards Heaven, 1733', ccel('edwards-works2')),
+    'pardon': ('Jonathan Edwards', 'Great Guilt No Obstacle to the Pardon of the Returning Sinner', ccel('edwards-works2')),
+    'enfield': ('Jonathan Edwards', 'Sinners in the Hands of an Angry God, 1741', ccel('edwards-works2')),
+    'char': ('Stephen Charnock', 'The Existence and Attributes of God, 1682', charnock()),
+    'pil': ('John Bunyan', 'The Pilgrim’s Progress', pilgrim()),
+    'holi': ('J.C. Ryle', 'Holiness', ccel('ryle-holiness')),
     'mac': ('George MacDonald', 'Unspoken Sermons', sermons()),
     'cham': ('Oswald Chambers', 'Biblical Psychology, 1914', read('chambers.txt')),
     'glean': ('Charles Spurgeon', 'Gleanings Among the Sheaves', read('gleanings.txt')),
@@ -56,7 +83,7 @@ def cut(book, start, end):
     return {'text': text[a:b + len(end)], 'source': author, 'ref': title}
 
 # (book, theme, starts with, ends with), in the order they reach the app. The first LIVE are there from the start.
-LIVE = 33
+LIVE = 43
 PASSAGES = [
     ('mac', 'comfort', 'Troubled soul, thou art not bound to feel', 'whether thou feelest or not.'),
     ('cham', 'peace', 'What a rest there is when the love of God', 'God is love, not loving, but love;'),
@@ -91,29 +118,62 @@ PASSAGES = [
     ('mac', 'love', 'Every tempest is but an assault', 'siege of love.'),
     ('mac', 'comfort', 'God is all ours. Even that in God', 'understand is ours.'),
     ('cham', 'forgiveness', 'No wonder the Book of God says', 'patient with one another!'),
+    ('mort', 'strength', 'Do you mortify; do you make it your daily work', 'it will be killing you.'),
+    ('char', 'comfort', 'Our evils can never be so great to oppress us', 'light out of our darkness.'),
+    ('pilgrims', 'praise', 'God is the highest good of the reasonable creature', 'God is the ocean.'),
+    ('holi', 'strength', 'Would you be holy? Then Christ is the manna', 'more and more every day.'),
+    ('pil', 'faith', 'What a fool, quoth he, am I', 'any lock in Doubting Castle.'),
+    ('comm', 'love', 'Though we change every day', 'it had long since ceased.'),
+    ('char', 'praise', 'We must not only have a loud voice', 'a receiving heart;'),
+    ('aff', 'wisdom', 'As on the one hand, there must be light', 'they will affect the heart.'),
+    ('holi', 'courage', 'A religion that costs nothing is worth nothing!', 'without a crown.'),
+    ('pil', 'courage', 'Who would true valour see', 'To be a pilgrim.'),
     # In line for the weeks ahead.
+    ('comm', 'comfort', 'Few can carry up their hearts', 'serene and quiet.'),
     ('glean', 'love', 'There is nothing which makes one love Christ', 'yet he loves us!'),
+    ('char', 'faith', 'Who is better than God?', 'unworthy of his infinite majesty.'),
     ('cham', 'love', 'You cannot appeal to saints on the line of self-interest', 'interests of Christ.'),
+    ('pil', 'peace', 'He that is down needs fear no fall;', 'Is best from age to age.'),
     ('mac', 'wisdom', 'Correctest notions without obedience', 'which alone is salvation.'),
+    ('holi', 'wisdom', 'Holiness is the habit of being of one mind', 'the most holy man.'),
     ('glean', 'hope', 'The best moment of a Christian’s life', 'sing to all eternity.'),
+    ('pardon', 'forgiveness', 'The greatness of divine grace appears very much', 'grace did much more abound.”'),
     ('cham', 'faith', 'The first effort of the soul, with its new disposition', 'effort of faith.'),
+    ('mort', 'faith', 'Set faith at work on Christ', 'dead at thy feet.'),
     ('cross', 'faith', 'Be thankful if you have grace', 'any work of your own.'),
+    ('char', 'praise', 'The works of creation are the footsteps', 'by the prints of his feet.'),
     ('glean', 'comfort', 'As the nurse tenderly watches over her child', 'pity poor sinners.'),
+    ('pil', 'hope', 'I see myself now at the end of my journey', 'I delight myself.'),
     ('mac', 'praise', 'The God and Father of Jesus Christ could never possibly', 'to his own!'),
+    ('holi', 'comfort', 'When days of darkness come upon us', 'meant to make me grow.”'),
     ('cham', 'wisdom', 'Is the thing that is claiming my attention', 'sanctified me for?'),
+    ('aff', 'hope', 'It is grace that is the seed of glory', 'the earnest of the future inheritance.'),
     ('glean', 'peace', 'Besides, better men than you have had to wait.', 'wait on!'),
+    ('glory', 'peace', 'One real view of the glory of Christ', 'this transcendent glory?'),
     ('mac', 'love', 'For no one loves because he sees why', 'because he loves.'),
+    ('char', 'courage', 'The omnipresence of God is a comfort in all violent temptations.', 'his own holy purposes'),
     ('moody', 'faith', 'Is not God worthy of our confidence?', 'if you cannot trust Him.'),
+    ('pil', 'grace', 'This is Christ, who continually, with the oil', 'prove gracious still.'),
     ('mac', 'faith', 'If he is not taught of God in that which he hopes for', 'else than he prays for.'),
+    ('holi', 'gospel', 'Away with the thought!', 'Come just as you are.'),
     ('cham', 'praise', 'The restoration of a man by our Lord', 'shows itself in actions.'),
+    ('comm', 'grace', 'Not only when we have done no good', 'himself is infinitely good.'),
     ('glean', 'love', 'One hour with Christ is worth', 'bliss of heaven.'),
+    ('enfield', 'gospel', 'now you have an extraordinary opportunity', 'loud voice to poor sinners;'),
     ('mac', 'wisdom', 'If God sees that heart corroded with the rust of cares', 'sees things as they are.'),
+    ('char', 'hope', 'The comforts of this world are as candles', 'to a perfect day.'),
     ('glean', 'faith', 'Little faith will get very great mercies', 'great faith still greater.'),
+    ('mort', 'strength', 'A man may easier see without eyes', 'one sin without the Spirit.'),
     ('cham', 'courage', 'Purity is something that has been tested', 'has overcome'),
+    ('glory', 'hope', 'No man shall ever behold the glory of Christ', 'faith for sight.'),
     ('mac', 'grace', 'God will never let a man off with any fault.', 'true as his son Jesus Christ is true.'),
+    ('char', 'faith', 'Prayer is not to administer knowledge to God', 'perfection of the Divine nature.'),
     ('glean', 'grace', 'If thou feelest thy need of a Saviour', 'Christ made thee weep.'),
+    ('aff', 'strength', 'True religion is evermore a powerful thing', 'original seat of it.'),
     ('cham', 'strength', 'Our Lord distinctly showed His disciples', 'barter the natural life for it;'),
+    ('comm', 'gospel', '“Come with your burdens;', 'thy soul delivered.”'),
     ('moody', 'gospel', 'It is not to have faith in this church or that church', 'right hand of God.'),
+    ('holi', 'faith', 'we must begin with Christ.', 'mercy and grace.'),
     ('glean', 'courage', 'I will take up my cross, and follow Him', 'for His name’s sake.'),
     ('mac', 'praise', 'Because of that eternal love which has no beginning', 'must have the Son.'),
     ('cham', 'faith', 'There are possibilities below the threshold', 'much too big for themselves.'),

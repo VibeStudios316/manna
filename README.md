@@ -16,7 +16,7 @@ Nothing in the feed is generated. Every verse, prayer, reading and quote comes f
 
 - `scripts/build_content.py` and `scripts/build_library.py` build the text in `data/` from public domain sources. Each script names its sources.
 - `scripts/build_more.py` builds the Gospel section, George MacDonald's *Diary of an Old Soul* (one verse a day) and the author passages. It copies every passage out of the book itself. `refresh.py` adds the next passage in line on Mondays, Wednesdays and Fridays; to add more, put them in `PASSAGES`.
-- `scripts/quotes.json` holds short quotes from authors still under copyright, such as C.S. Lewis and Billy Graham.
+- `scripts/quotes.json` holds short quotes from authors still under copyright, such as C.S. Lewis, Billy Graham and J.I. Packer.
 - `scripts/videos.txt` lists the videos and `CHANNELS` in `scripts/refresh.py` lists the channels allowed. `SHOWS` lists the podcasts.
 - Shorts come from the channels in `SHORTS` in `scripts/refresh.py`. YouTube gives their length only to a player, so the app checks it before a Short comes into view (`measure` in `app.js`).
 - `.github/workflows/refresh.yml` runs `refresh.py` every day. It loads new Shorts and podcast episodes and drops videos that no longer play.
