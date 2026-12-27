@@ -208,7 +208,7 @@ for part in re.split(r'\n\s*(?=(?:\d+\.|[A-Z]+\.?)\s*\n)', raw.replace('\r', '')
         days.append({'id': f'o-{month.lower()}-{head[:-1]}', 'date': f'{MONTHS.index(month.upper()) + 1}-{head[:-1]}', 'theme': 'faith',
                      'text': '\n'.join(curl(l) for l in lines), 'source': 'George MacDonald', 'ref': f'The Diary of an Old Soul, {month} {head[:-1]}', 'poem': True})
 
-# ---------- the Gospel section, in order ----------
+# ---------- the Gospel page and its cards, in order ----------
 def verse(ref):
     book, chapter, a, b = re.fullmatch(r'(.+) (\d+):(\d+)(?:-(\d+))?', ref).groups()
     return {'type': 'verse', 'text': ' '.join(bible[f'{book} {chapter}:{n}'] for n in range(int(a), int(b or a) + 1)), 'ref': ref, 'source': 'Berean Standard Bible'}
@@ -222,7 +222,8 @@ def vincent(text, page): return {'type': 'quote', 'text': text, 'source': 'Milto
 def links(*rows): return {'type': 'links', 'links': [dict(zip(('name', 'by', 'url'), r)) for r in rows], 'text': '', 'source': '', 'ref': ''}
 
 PATH = [
-    ('What is the gospel?', [verse('1 Corinthians 15:3-4'), verse('John 3:16'), {'type': 'use', 'use': 'y-JaFRMaqHAdY'}]),
+    ('What is the gospel?', [{'type': 'quote', 'source': 'John Piper', 'ref': 'The Gospel in 6 Minutes, Desiring God',  # one sentence, credited; the article is under copyright
+        'text': 'The gospel is the news that Jesus Christ, the Righteous One, died for our sins and rose again, eternally triumphant over all his enemies, so that there is now no condemnation for those who believe, but only everlasting joy.'}, verse('1 Corinthians 15:3-4'), verse('John 3:16'), {'type': 'use', 'use': 'y-JaFRMaqHAdY'}]),
     ('Who God is', [verse('Revelation 4:11'), verse('Exodus 34:6')]),
     ('Our sin', [verse('Romans 3:23'), question(14), verse('Isaiah 53:6'), verse('Romans 6:23')]),
     ('What Jesus did', [verse('Romans 5:8'), verse('1 Peter 3:18'), quote('cross', 'I look at the cross of Christ. I see in it not the cause', 'but have eternal life.'), verse('2 Corinthians 5:21'), verse('Romans 4:25'), verse('John 14:6'),
@@ -240,6 +241,7 @@ PATH = [
         vincent('God did not give us His gospel just so we could embrace it and be converted.', 5)]),
     ('Keep going', [links(('The Gospel of John', 'Read it here, from chapter 1', '#John'),
         ('4 Steps to Peace With God', 'Billy Graham Evangelistic Association', 'https://peacewithgod.net/steps'),
+        ('The Gospel in 6 Minutes', 'John Piper', 'https://www.desiringgod.org/articles/the-gospel-in-6-minutes'),
         ('Quest for Joy: Six Biblical Truths', 'John Piper', 'https://www.desiringgod.org/articles/quest-for-joy-six-biblical-truths'),
         ('The Gospel, a free teaching collection', 'Ligonier Ministries', 'https://learn.ligonier.org/collections/the-gospel'))]),
     ('Books', [links(
@@ -248,6 +250,12 @@ PATH = [
 ]
 gospel = [{'id': f"g-{re.sub(r'[^a-z0-9]+', '-', (part + ' ' + (c.get('ref') or c.get('use') or 'links') + ' ' + c.get('text', '')[:16]).lower()).strip('-')}", 'theme': 'gospel', 'part': part, **c} for part, cards in PATH for c in cards]
 assert len({g['id'] for g in gospel}) == len(gospel)
+# The Gospel page shows these. All of them also come up as cards in the feed.
+ON_PAGE = {'The Gospel in 6 Minutes, Desiring God', '1 Corinthians 15:3-4', 'Romans 3:23', 'Romans 6:23', 'Romans 5:8', '2 Corinthians 5:21', 'Ephesians 2:8-9',
+           'Romans 10:9-10', 'John 6:37', '2 Corinthians 5:17', 'A Gospel Primer for Christians, page 5'}
+for g in gospel:
+    if g['type'] == 'links' or g.get('ref') in ON_PAGE: g['page'] = True
+assert sum(g.get('page', False) for g in gospel) == len(ON_PAGE) + 3
 
 def save(path, rows):
     path.write_text('[\n' + ',\n'.join(json.dumps(r, ensure_ascii=False) for r in rows) + '\n]\n', encoding='utf-8')

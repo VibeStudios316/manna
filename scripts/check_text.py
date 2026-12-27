@@ -18,7 +18,7 @@ for row in load('verses.json') + load('bible_prayers.json') + gospel:
     first, last = int(m[3]), int(m[4] or m[3])
     want = ' '.join(re.sub(r'\s+', ' ', official[f'{m[1]} {m[2]}:{n}']).strip() for n in range(first, last + 1))
     count += last - first + 1
-    if set(row) - {'part', 'type'} != {'id', 'theme', 'text', 'ref', 'source'}: bad.append((row['ref'], 'unexpected fields', sorted(row)))
+    if set(row) - {'part', 'type', 'page'} != {'id', 'theme', 'text', 'ref', 'source'}: bad.append((row['ref'], 'unexpected fields', sorted(row)))
     if row['text'] == want: continue
     if m[1] in ('Psalm', 'Habakkuk') and row['text'] in want:
         titles.append((row['ref'], want.replace(row['text'], ' … ').strip()))

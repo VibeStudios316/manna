@@ -6,7 +6,6 @@ try { store = window.localStorage; } catch {}
 const taste = new Taste(store), feed = $('feed'), sheet = $('sheet');
 const all = new Map();        // id -> item
 const items = [];
-let path = [];               // the Gospel section, in order
 let cards = [], now = -1, only = '', audio = null, audioCard = null, sound = false, lastSearch = '';
 
 // A preview inside Claude blocks players from other sites, so videos and podcasts become links there.
@@ -109,15 +108,6 @@ function add(item) {
   near.observe(el); here.observe(el);
 }
 function more(n = 8) {
-  // The Gospel section goes through its cards in order, then carries on with gospel verses, videos and authors.
-  if (only === 'gospel') {
-    for (let k = 0; k < n; k++) {
-      const step = path[cards.length], i = step || taste.pick(items.filter(i => i.theme === 'gospel' && i.kind !== 'gospel' && known(i)), '');
-      if (step) taste.took(step);
-      if (i) add(i);
-    }
-    return;
-  }
   if (only === 'devotional') {  // these come to an end
     for (const i of readings().slice(cards.length)) { taste.took(i); add(i); }
     return;
@@ -150,16 +140,30 @@ const near = new IntersectionObserver(es => es.forEach(e => {
   else if (!e.isIntersecting && c.full) empty(c);
 }), { root: feed, rootMargin: '250% 0px' });
 
+// Gives the bars at the top and bottom the colours of the card in view.
+function tint(c) {
+  const s = sceneFor(c.item), dark = isVideo(c.item);
+  document.body.style.cssText = `--ink:${dark ? '#fff' : s.ink};--sky:${dark ? s.near : s.sky};--near:${s.near};--orb:${s.orb}`;
+  document.querySelector('meta[name=theme-color]').content = dark ? s.near : s.sky;
+}
+function setMode(dark) {
+  if (dark) document.documentElement.dataset.mode = 'dark'; else delete document.documentElement.dataset.mode;
+  try { store?.setItem('manna-mode', dark ? 'dark' : 'light'); } catch {}
+  for (const c of cards) {  // new colours, without stopping what is playing
+    dress(c);
+    const scene = c.el.querySelector('.scene');
+    if (scene) scene.outerHTML = drawScene(c.item);
+    if (c.full && !isVideo(c.item)) fit(c.el);
+  }
+  if (cards[now]) tint(cards[now]);
+}
 const here = new IntersectionObserver(es => {
   for (const e of es) {
     const c = e.target.card;
     if (!e.isIntersecting) { stopVideo(c); clearTimeout(c.timer); if (audioCard === c) stopAudio(); continue; }
     now = cards.indexOf(c);
     if (!c.full) fill(c);
-    const s = sceneFor(c.item);
-    const dark = isVideo(c.item);
-    document.body.style.cssText = `--ink:${dark ? '#fff' : s.ink};--sky:${dark ? s.near : s.sky};--near:${s.near};--orb:${s.orb}`;
-    document.querySelector('meta[name=theme-color]').content = dark ? s.near : s.sky;
+    tint(c);
     if (!c.shown) { c.shown = true; taste.show(c.item); }
     if (isVideo(c.item) && taste.autoplay && !PREVIEW) c.timer = setTimeout(() => startVideo(c, true), c.item.kind === 'short' ? 150 : 500);
     if (now >= cards.length - 5) more();
@@ -422,6 +426,7 @@ feed.addEventListener('click', e => {
 
 // Puts one chosen item in the feed as the next card and goes to it, so it plays there.
 function goTo(item) {
+  if (item.links) return gospelPage();
   if (sheet.open) sheet.close();
   closeBible();
   if (only && only !== item.kind) { only = item.kind === 'short' ? 'short' : ''; chips(); restart(); }
@@ -508,6 +513,13 @@ function infoPage(i) {
   open(`<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${esc([KINDS[i.kind].one, date, mins(i.seconds)].filter(Boolean).join(', '))}</span></p>
     ${isVideo(i) ? link(watch(i), 'Open in YouTube') : `${i.link ? `<h3>Episode page</h3>${link(i.link, 'Open the page')}<h3>Audio file</h3>` : ''}${link(i.audio, 'Open the audio')}`}`);
 }
+// One page that stays the same, built from the cards of data/gospel.json marked for it.
+function gospelPage() {
+  let part;
+  open('<h1>The Gospel</h1>' + items.filter(i => i.page).map(i => (i.part === part ? '' : `<h3>${esc(part = i.part)}</h3>`) + (i.links
+    ? `<ul>${i.links.map(l => `<li>${l.url[0] === '#' ? `<button type="button" data-book="${esc(l.url.slice(1))}">` : `<a target="_blank" rel="noopener" href="${esc(l.url)}">`}<b>${esc(l.name)}</b><small>${esc(l.by)}</small>${l.url[0] === '#' ? '</button>' : '</a>'}</li>`).join('')}</ul>`
+    : `<blockquote>${esc(i.text)}</blockquote>${isBible(i) ? `<button type="button" class="ref" data-chapter="${esc(i.ref.replace(/ (\d+):(\d+)(?:-(\d+))?$/, (_, c, a, b) => `|${c}|${a}|${b || a}`))}">${esc(i.ref)}</button>` : `<p class="by">${esc(i.source)}<span>${esc(i.ref)}</span></p>`}`)).join(''));
+}
 function aboutPage() {
   open(`<h1>About Manna</h1>
     <p>Manna helps you replace doomscrolling with spiritual food. It is for anyone who wants less negative content on their phone and is seeking to grow in their relationship with Christ.</p>
@@ -560,6 +572,7 @@ $('page').addEventListener('change', e => { if (e.target.id === 'autoplay') { ta
 $('close').onclick = () => sheet.close();
 sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });
 function show(kind) {
+  if (kind === 'gospel') return gospelPage();  // a page, not a feed
   only = kind; chips(); restart();
   const row = $('kinds'), b = row.querySelector('[aria-pressed=true]');
   row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2;
@@ -839,7 +852,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 function slide(from, to, ms) { return still.matches ? null : feed.animate({ transform: [`translateX(${from})`, `translateX(${to})`] }, { duration: ms, easing: 'ease-out' }); }
 // Goes to the section on the right (1) or left (-1) in the row at the top. False at either end.
 function turn(d) {
-  const row = [...$('kinds').children].map(b => b.dataset.kind), to = row[row.indexOf(only) + d];
+  const row = [...$('kinds').children].map(b => b.dataset.kind).filter(k => k !== 'gospel'), to = row[row.indexOf(only) + d];
   if (to === undefined) return false;
   show(to);
   slide(`${d * 100}%`, '0', 220);
@@ -928,12 +941,14 @@ function chips() {
   const row = [['', 'For you'], ...Object.entries(KINDS).map(([k, v]) => [k, v.name])].filter(([k]) => !k || !KINDS[k].inFeedOnly && items.some(i => i.kind === k));
   $('kinds').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${k === only}">${n}</button>`).join('');
   $('menu').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}"${k === only ? ' aria-current="true"' : ''}>${n}</button>`).join('')
+    + `<button type="button" id="mode" role="switch" aria-checked="${document.documentElement.dataset.mode === 'dark'}">Dark mode<i></i></button>`
     + '<button type="button" id="about">About</button><a href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support</a>';
 }
 for (const id of ['kinds', 'menu']) $(id).addEventListener('click', e => {
   if (e.target.closest('a')) menu(false);
   const b = e.target.closest('button');
   if (!b) return;
+  if (b.id === 'mode') { const dark = b.ariaChecked !== 'true'; b.ariaChecked = dark; return setMode(dark); }
   menu(false);
   if (b.id === 'about') aboutPage(); else show(b.dataset.kind);
 });
@@ -961,7 +976,6 @@ $('top').addEventListener('keydown', e => {
   for (const rows of await Promise.all([get('gospel', 'gospel'), get('verses', 'verse'), get('bible_prayers', 'prayer'), get('author_prayers', 'prayer'), get('hymns', 'hymn'), get('proverbs', 'devotional'),
     get('library', 'author'), get('passages', 'author'), get('old_soul', 'author').then(r => r.filter(i => dates.includes(i.date))), get('shorts', 'short'), get('videos'), get('podcasts', 'podcast')])) load(rows);
   if (!items.length) { $('loading').textContent = 'The feed could not load. Check your connection and open the app again.'; return; }
-  path = items.filter(i => i.part).map(i => i.use ? all.get(i.use) : i).filter(Boolean);
   for (const i of items.filter(i => i.use)) items.splice(items.indexOf(i), 1);  // a pointer to a video, not a card
   $('loading').remove(); chips(); more();
   if (location.hash === '#bible') { history.replaceState(null, '', './'); openBible(); }  // back from signing in

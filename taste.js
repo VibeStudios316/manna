@@ -1,15 +1,15 @@
 // What the feed has learned, and how it picks the next item. Everything stays in this browser.
 const KINDS = {
-  gospel:     { name: 'The Gospel', one: 'The Gospel', base: 1 },
   short:      { name: 'Shorts', one: 'Short', base: 3 },
+  devotional: { name: 'Devotionals', one: 'Devotional', base: 1.8 },
   verse:      { name: 'Verses', one: 'Bible verse', base: 5 },
   video:      { name: 'Videos', one: 'Video', base: 2 },
-  prayer:     { name: 'Prayers', one: 'Prayer', base: 2 },
-  devotional: { name: 'Devotionals', one: 'Devotional', base: 1.8 },
-  author:     { name: 'Authors', one: 'From the authors', base: 2 },
   music:      { name: 'Music', one: 'Music', base: 1.5 },
   podcast:    { name: 'Podcasts', one: 'Podcast', base: 1.3 },
+  author:     { name: 'Authors', one: 'From the authors', base: 2 },
+  prayer:     { name: 'Prayers', one: 'Prayer', base: 2 },
   hymn:       { name: 'Hymns', one: 'Hymn', base: 1, inFeedOnly: true },
+  gospel:     { name: 'The Gospel', one: 'The Gospel', base: 1 },
 };
 const THEMES = ['hope', 'peace', 'faith', 'love', 'strength', 'courage', 'grace', 'forgiveness', 'gospel', 'wisdom', 'comfort', 'praise', 'gratitude'];
 

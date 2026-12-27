@@ -7,15 +7,24 @@ const SCENES = {
   wheat: { sky: '#fbe29a', low: '#f7c65b', ink: '#46250a', far: '#dd9a35', mid: '#b86f1e', near: '#7a4110', orb: '#fff8dc' },
   field: { sky: '#dcedc4', low: '#b4d99a', ink: '#17351f', far: '#7db873', mid: '#478b56', near: '#1f5638', orb: '#fffbe0' },
 };
+// The same places after sunset, for dark mode.
+const DARK = {
+  dawn:  { sky: '#2b1320', low: '#5a2533', ink: '#fbeadb', far: '#4b1f30', mid: '#371628', near: '#1c0a15', orb: '#f7d9a8' },
+  water: { sky: '#0d2a33', low: '#1f5563', ink: '#e6f5f3', far: '#1b4a57', mid: '#123a46', near: '#071b22', orb: '#dff1e6' },
+  peaks: { sky: '#1b1533', low: '#45366b', ink: '#f0eafa', far: '#372c5c', mid: '#281f47', near: '#110c22', orb: '#e6dcf5' },
+  night: SCENES.night,
+  wheat: { sky: '#2a1a0a', low: '#5f3d14', ink: '#faeccb', far: '#4c3010', mid: '#38230b', near: '#1a0f04', orb: '#f6dc96', grain: '#8a5f22' },
+  field: { sky: '#11261a', low: '#2b5738', ink: '#eaf5dd', far: '#214a2e', mid: '#183823', near: '#0a1a10', orb: '#f0efc0' },
+};
 const SCENE_FOR = {
   hope: 'dawn', gospel: 'dawn', peace: 'water', forgiveness: 'water', grace: 'field', faith: 'field', strength: 'peaks',
   courage: 'peaks', comfort: 'night', wisdom: 'night', praise: 'wheat', gratitude: 'wheat', love: 'dawn',
 };
 
-function sceneFor(item) { return SCENES[SCENE_FOR[item.theme] || 'dawn']; }
+function sceneFor(item) { return (document.documentElement.dataset.mode === 'dark' ? DARK : SCENES)[SCENE_FOR[item.theme] || 'dawn']; }
 
 function drawScene(item) {
-  const name = SCENE_FOR[item.theme] || 'dawn', c = SCENES[name];
+  const name = SCENE_FOR[item.theme] || 'dawn', c = sceneFor(item);
   let seed = 7;
   for (const ch of item.id) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
   const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
@@ -46,7 +55,7 @@ function drawScene(item) {
     s += ridge(380, 80, 3, c.near);
     if (name === 'wheat') for (let i = 0; i < W / 18; i++) {
       const x = i * 18 + rnd() * 10, h = 60 + rnd() * 60, t = H - h, k = (rnd() - .5) * 20;
-      s += `<path d="M${x} ${H}Q${x} ${t + 30} ${x + k} ${t}" stroke="${c.sky}" stroke-width="2.5" fill="none"/><ellipse cx="${x + k}" cy="${t - 8}" rx="5" ry="15" fill="${c.sky}" transform="rotate(${k} ${x + k} ${t})"/>`;
+      s += `<path d="M${x} ${H}Q${x} ${t + 30} ${x + k} ${t}" stroke="${c.grain || c.sky}" stroke-width="2.5" fill="none"/><ellipse cx="${x + k}" cy="${t - 8}" rx="5" ry="15" fill="${c.grain || c.sky}" transform="rotate(${k} ${x + k} ${t})"/>`;
     }
   }
   return `<svg class="scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${s}</svg>`;
