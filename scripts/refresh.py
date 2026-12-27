@@ -2,7 +2,7 @@
 
 Videos come from the list in videos.txt, checked with YouTube's public oEmbed service.
 Shorts come from the Shorts page of each channel in SHORTS. YouTube does not give their length there, so the app checks
-it when a Short starts and passes over any that is not 15 to 60 seconds long (see startShort in app.js).
+it before a Short comes into view, and passes over any that is not 15 to 60 seconds long (see measure in app.js).
 New author passages come from next_passages.json, which build_more.py fills.
 Podcasts come from the shows' own RSS feeds. If a source cannot be read, its previous entries are kept.
 """

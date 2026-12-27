@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Manna</title>
-<meta name="claude:search" content="An endless, swipeable feed of Bible verses, prayers, devotionals, hymns, quotes, videos and podcasts, with a separate Shorts section of 15 to 60 second videos from Christian ministries. Search covers the whole Bible by word, topic or reference, and the sermons, videos, prayers and authors in the feed. A person gives each card a thumbs up or down and the feed shows more of what they like. Full-screen colour cards with drawn landscapes, like a Christian version of a reels or social media feed.">
+<meta name="claude:search" content="An endless, swipeable feed of Bible verses, prayers, devotionals, hymns, quotes, videos and podcasts, with a separate Shorts section of 15 to 60 second videos from Christian ministries. A Bible tab holds every book and chapter to read. Search covers the whole Bible by word, topic or reference, and the sermons, videos, prayers and authors in the feed. A person gives each card a thumbs up or down and the feed shows more of what they like. Full-screen colour cards with drawn landscapes, like a Christian version of a reels or social media feed.">
 <meta name="description" content="An endless feed of Bible verses, prayers, devotionals and Christian teaching.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6b25e">
@@ -30,9 +30,22 @@
   <button id="next" type="button" aria-label="Next"><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
 </div>
 
+<section id="bible" aria-label="Bible" tabindex="-1" hidden>
+  <div id="bar">
+    <button type="button" data-turn="-1" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+    <button type="button" id="where" aria-label="Choose a book and chapter"></button>
+    <button type="button" data-turn="1" aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button type="button" id="letters" aria-label="Text size">Aa</button>
+    <button type="button" id="look" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5"/></svg></button>
+  </div>
+  <div id="chapter"></div>
+</section>
+<div id="picked" hidden></div>
+
 <footer id="tabs">
   <button type="button" id="tab-feed" aria-current="page">Feed</button>
   <button type="button" id="tab-shorts">Shorts</button>
+  <button type="button" id="tab-bible">Bible</button>
   <button type="button" id="tab-saved">Saved</button>
   <button type="button" id="tab-taste">My likes</button>
 </footer>

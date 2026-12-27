@@ -26,9 +26,11 @@ const size = t => t.length < 90 ? 'xl' : t.length < 190 ? 'l' : t.length < 330 ?
 const isBible = i => i.source === 'Berean Standard Bible';
 const today = new Date(), dates = Array.from({ length: 7 }, (_, n) => { const d = new Date(today); d.setDate(d.getDate() - n); return `${d.getMonth() + 1}-${d.getDate()}`; });
 
+const refButton = ref => `<button type="button" class="ref" data-do="chapter" aria-label="Read ${esc(ref)} in its chapter">${esc(ref)}</button>`;
+
 const BODY = {
-  verse: i => `<blockquote class="big ${size(i.text)}">${esc(i.text)}</blockquote><p class="by">${esc(i.ref)}</p>`,
-  prayer: i => `<p class="big ${size(i.text)} soft">${esc(i.text.length > 600 ? clip(i.text, 430) : i.text)}</p>${i.text.length > 600 ? '<button type="button" class="more" data-do="read">Read it all</button>' : ''}<p class="by">${isBible(i) ? esc(i.ref) : `${esc(i.source)}<span>${esc(i.ref)}</span>`}</p>`,
+  verse: i => `<blockquote class="big ${size(i.text)}">${esc(i.text)}</blockquote>${refButton(i.ref)}`,
+  prayer: i => `<p class="big ${size(i.text)} soft">${esc(i.text.length > 600 ? clip(i.text, 430) : i.text)}</p>${i.text.length > 600 ? '<button type="button" class="more" data-do="read">Read it all</button>' : ''}${isBible(i) ? refButton(i.ref) : `<p class="by">${esc(i.source)}<span>${esc(i.ref)}</span></p>`}`,
   devotional: i => `<h2>${esc(i.quote)}</h2><p class="by">${esc(i.ref)}, King James Version</p><p class="read">${esc(clip(i.text, 300))}</p><button type="button" class="more" data-do="read">Read it all</button><p class="by">${esc(i.source)}, Morning and Evening, ${esc(day(i.date))}</p>`,
   author: i => `<blockquote class="big ${size(i.text)}${LINES(i)}">${esc(clip(i.text, 430))}</blockquote>${i.text.length > 430 ? '<button type="button" class="more" data-do="read">Read it all</button>' : ''}<p class="by">${esc(i.source)}<span>${esc(i.ref)}</span></p>`,
   hymn: i => `<h2>${esc(i.title)}</h2><p class="read verse">${esc(i.stanzas[0])}</p>${i.stanzas.length > 1 ? '<button type="button" class="more" data-do="read">All verses</button>' : ''}<p class="by">${esc(i.source)}</p>`,
@@ -102,13 +104,16 @@ function more(n = 8) {
   // The Gospel section goes through its cards in order, then carries on with gospel verses, videos and authors.
   if (only === 'gospel') {
     for (let k = 0; k < n; k++) {
-      const step = path[cards.length], i = step || taste.pick(items.filter(i => i.theme === 'gospel' && i.kind !== 'gospel'), '');
+      const step = path[cards.length], i = step || taste.pick(items.filter(i => i.theme === 'gospel' && i.kind !== 'gospel' && known(i)), '');
       if (step) taste.took(step);
       if (i) add(i);
     }
     return;
   }
-  for (let k = 0; k < n; k++) { const i = taste.pick(items, only); if (i) add(i); }
+  let pool = items.filter(known);
+  if (only === 'short' && pool.filter(i => i.kind === 'short').length < 4) pool = items;
+  for (let k = 0; k < n; k++) { const i = taste.pick(pool, only); if (i) add(i); }
+  measure();
 }
 // After a vote, drop the cards that have not been reached yet and pick them again.
 function rethink() {
@@ -168,6 +173,7 @@ function startVideo(c, quiet) {
   f.allowFullscreen = true;
   f.referrerPolicy = 'strict-origin-when-cross-origin';
   f.title = c.item.title;
+  f.onload = () => f.classList.add('ready');  // the thumbnail stays until the player is there
   if (!quiet) f.className = 'live';
   box.append(f);
   c.liked = setTimeout(() => taste.enjoyed(c.item), 20000);
@@ -176,11 +182,74 @@ function stopVideo(c) { if (shortCard === c) stopShort(); clearTimeout(c.liked);
 
 // Shorts share one YouTube player that moves from card to card. Phones only allow sound in a player
 // the person has already tapped, so with one player the sound stays on for every Short after that.
-// It is hidden until the video is running and its length is known.
+// It is hidden until the video is running.
 const SHORTEST = 15, LONGEST = 60;
 const stage = document.createElement('div');
 stage.id = 'stage';
 let yt = null, ytReady = false, shortCard = null;
+
+let apiLoad = null;
+const youtube = () => apiLoad ||= new Promise((ok, no) => {
+  window.onYouTubeIframeAPIReady = ok;
+  const s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  s.onerror = () => { s.remove(); apiLoad = null; no(new Error('YouTube did not load')); };
+  document.head.append(s);
+});
+
+// ---------- lengths ----------
+// YouTube tells how long a Short is only to a player that holds it. A second, unseen player holds the ones that
+// could come next, without playing them, so the feed picks Shorts that are known to be 15 to 60 seconds long.
+const STOCK = 12;
+const tried = new Set();
+let gauge = null, measuring = false;
+const known = i => i.kind !== 'short' || PREVIEW || !!taste.fits[i.id];
+function judge(item, seconds) {
+  const s = Math.round(seconds);
+  if (!s) return true;
+  if (s >= SHORTEST && s <= LONGEST) { taste.fits[item.id] = s; taste.keep(); return true; }
+  taste.drop(item);
+  return false;
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function measure() {
+  if (measuring || PREVIEW) return;
+  measuring = true;
+  try {
+    if (!gauge) {
+      await youtube();
+      const box = document.createElement('div');
+      box.id = 'gauge'; box.inert = true; box.append(document.createElement('div')); document.body.append(box);
+      await new Promise(ok => {
+        gauge = new YT.Player(box.firstChild, { host: 'https://www.youtube-nocookie.com', width: 200, height: 200,
+          playerVars: { controls: 0, origin: location.origin }, events: { onReady: ok, onError: e => { gauge.bad = [2, 100, 101, 150].includes(e.data); } } });
+      });
+    }
+    for (;;) {
+      if (document.hidden) { await wait(2000); continue; }
+      const open = i => i.kind === 'short' && !taste.fits[i.id] && !taste.skip.includes(i.id) && !tried.has(i.id);
+      const card = cards.slice(now + 1).find(c => open(c.item));
+      const stock = items.filter(i => i.kind === 'short' && taste.fits[i.id] && !taste.seen[i.id]).length;
+      const left = items.filter(open), item = card?.item || (stock < STOCK && left.length && Taste.draw(left, () => 1));
+      if (!item) break;
+      tried.add(item.id); gauge.bad = false;
+      gauge.cueVideoById(item.video);
+      let s = 0;
+      for (let n = 0; n < 25 && !s && !gauge.bad; n++) { await wait(120); if (gauge.getVideoData()?.video_id === item.video) s = gauge.getDuration(); }
+      if (gauge.bad) taste.drop(item);
+      if (gauge.bad || !judge(item, s)) for (const c of cards.slice(now + 1)) if (c.item === item) replace(c);
+    }
+  } catch {}
+  measuring = false;
+}
+// Gives a card that nobody has reached yet another Short.
+function replace(c) {
+  const shorts = items.filter(i => i.kind === 'short'), ready = shorts.filter(known);
+  const i = taste.pick(ready.length > 3 ? ready : shorts, 'short');
+  if (!i) return;
+  c.item = i; c.enjoyed = false; dress(c);
+  if (c.full) fill(c);
+}
 
 function startShort(c, tapped) {
   if (shortCard === c && ytReady) {
@@ -197,7 +266,7 @@ function loadPlayer() {
   yt = {};
   feed.append(stage);
   stage.append(document.createElement('div'));
-  window.onYouTubeIframeAPIReady = () => {
+  youtube().then(() => {
     yt = new YT.Player(stage.firstChild, {
       host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%',
       playerVars: { autoplay: 1, mute: 1, playsinline: 1, controls: 0, disablekb: 1, rel: 0, origin: location.origin },
@@ -208,11 +277,7 @@ function loadPlayer() {
         onAutoplayBlocked: () => { if (sound) { setSound(false); yt.playVideo(); } },
       },
     });
-  };
-  const s = document.createElement('script');
-  s.src = 'https://www.youtube.com/iframe_api';
-  s.onerror = () => { s.remove(); yt = null; shortCard = null; stage.textContent = ''; };
-  document.head.append(s);
+  }).catch(() => { yt = null; shortCard = null; stage.textContent = ''; });
 }
 function placeStage() {
   const box = shortCard?.el.querySelector('.frame');
@@ -228,8 +293,9 @@ function playShort() {
 function shortRunning() {
   // A late event from the Short before this one is not about this card.
   if (yt.getVideoData && yt.getVideoData().video_id !== shortCard.item.video) return;
-  const s = Math.round(yt.getDuration());
-  if (s && (s < SHORTEST || s > LONGEST)) return swapShort();
+  // Lengths are checked before a Short comes into view (see measure). If this one was not, it plays once and
+  // does not come back, because changing the video while someone watches looks like a glitch.
+  judge(shortCard.item, yt.getDuration());
   stage.className = 'on';
 }
 function shortEnded() {
@@ -240,10 +306,10 @@ function swapShort() {
   const c = shortCard;
   taste.drop(c.item);
   stage.className = '';
-  const i = taste.pick(items.filter(i => i.kind === 'short'), 'short');
-  if (!i) return stopShort();
-  c.item = i; c.enjoyed = false;
-  taste.show(i); dress(c); fill(c);
+  const was = c.item;
+  replace(c);
+  if (c.item === was) return stopShort();
+  taste.show(c.item);
   playShort();
 }
 function stopShort() {
@@ -256,8 +322,8 @@ function setSound(on) {
   for (const b of feed.querySelectorAll('[data-do=sound]')) { b.ariaPressed = on; b.innerHTML = icon(on ? LOUD : QUIET); }
 }
 const rest = away => { if (shortCard && ytReady) away ? yt.pauseVideo() : taste.autoplay && yt.playVideo(); };
-document.addEventListener('visibilitychange', () => rest(document.hidden || sheet.open));
-sheet.addEventListener('close', () => rest(false));
+document.addEventListener('visibilitychange', () => rest(document.hidden || sheet.open || !$('bible').hidden));
+sheet.addEventListener('close', () => $('bible').hidden && rest(false));
 
 function stopAudio() {
   if (!audio) return;
@@ -326,7 +392,8 @@ feed.addEventListener('click', e => {
     case 'save': b.ariaPressed = taste.save(i); toast(taste.saved.includes(i.id) ? 'Saved' : 'Removed from saved'); break;
     case 'share': share(i); break;
     case 'read': readAll(i); break;
-    case 'book': loadSearch().then(() => { lastSearch = ''; if (search.verses.length) chapterPage(b.dataset.book, 1, 0, 0); else toast('The Bible could not load. Check your connection.'); }); break;
+    case 'book': openBible(b.dataset.book, 1); break;
+    case 'chapter': { const [, book, n, from, to] = /^(.+) (\d+):(\d+)(?:-(\d+))?$/.exec(i.ref); openBible(book, +n, +from, +(to || from)); break; }
     case 'play': toggleAudio(c, b); break;
     case 'sound': setSound(!sound); break;
     case 'video': startVideo(c, false); break;
@@ -336,6 +403,7 @@ feed.addEventListener('click', e => {
 // Puts one chosen item in the feed as the next card and goes to it, so it plays there.
 function goTo(item) {
   if (sheet.open) sheet.close();
+  closeBible();
   if (only && only !== item.kind) { only = item.kind === 'short' ? 'short' : ''; chips(); restart(); }
   for (const c of cards.splice(now + 1)) { near.unobserve(c.el); here.unobserve(c.el); c.el.remove(); }
   taste.took(item); add(item); more();
@@ -397,11 +465,6 @@ function results() {
     + found || '<p>Nothing found. Try one word, or a different spelling.</p>';
 }
 const back = () => lastSearch ? '<button type="button" id="back" class="more">Back to search</button>' : '';
-function chapterPage(book, n, from, to) {
-  const rows = search.chapter(book, n), other = d => search.chapter(book, n + d).length ? `<button type="button" class="more" data-chapter="${esc(book)}|${n + d}|0|0">${esc(book)} ${n + d}</button>` : '';
-  open(`${back()}<h2>${esc(book)} ${n}</h2>${rows.map(v => `<p class="line${v.verse >= from && v.verse <= to ? ' here' : ''}"><sup>${v.verse}</sup> ${esc(v.text)}</p>`).join('')}<p class="by">Berean Standard Bible</p><p class="tries">${other(-1)}${other(1)}</p>`);
-  $('page').querySelector('.here')?.scrollIntoView({ block: 'center' });
-}
 let typing;
 $('page').addEventListener('input', e => { if (e.target.id === 'q') { lastSearch = e.target.value; shown = {}; clearTimeout(typing); typing = setTimeout(() => $('q') && results(), 180); } });
 $('page').addEventListener('submit', e => { e.preventDefault(); clearTimeout(typing); results(); $('q').blur(); });
@@ -445,7 +508,9 @@ $('page').addEventListener('click', e => {
     if (isVideo(i) || i.kind === 'podcast' || i.links) goTo(i);
     else { const fromSearch = !!$('q'); readAll(i); if (fromSearch) $('page').insertAdjacentHTML('afterbegin', back()); }
   }
-  if (chapter) { const [book, ...n] = chapter.split('|'); chapterPage(book, ...n.map(Number)); }
+  if (chapter) { const [book, ...n] = chapter.split('|'); openBible(book, ...n.map(Number)); }
+  if (b.dataset.book) chooseChapter(b.dataset.book);
+  if (b.id === 'all-books') chooseBook();
   if (group) { shown[group] = (shown[group] || 6) + 40; results(); }
   if (word) { lastSearch = $('q').value = word; shown = {}; results(); }
   if (b.id === 'back') searchPage();
@@ -459,8 +524,9 @@ function show(kind) {
   const row = $('kinds'), b = row.querySelector('[aria-pressed=true]');
   row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2;
 }
-$('tab-feed').onclick = () => show(only === 'short' ? '' : only);
-$('tab-shorts').onclick = () => show('short');
+$('tab-feed').onclick = () => { if (closeBible() && only !== 'short') return; show(only === 'short' ? '' : only); };
+$('tab-shorts').onclick = () => { if (closeBible() && only === 'short') return; show('short'); };
+$('tab-bible').onclick = () => openBible();
 $('tab-saved').onclick = savedPage;
 $('tab-taste').onclick = tastePage;
 $('prev').onclick = () => step(-1);
@@ -468,9 +534,142 @@ $('next').onclick = () => step(1);
 addEventListener('keydown', e => {
   if (sheet.open || e.target.matches('input') || e.metaKey || e.ctrlKey) return;
   if (e.key === '/') { e.preventDefault(); searchPage(); return; }
+  if (!$('bible').hidden) {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); turnChapter(e.key === 'ArrowRight' ? 1 : -1); }
+    return;
+  }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); turn(e.key === 'ArrowRight' ? 1 : -1); return; }
   const d = { ArrowDown: 1, j: 1, PageDown: 1, ArrowUp: -1, k: -1, PageUp: -1 }[e.key];
   if (d) { e.preventDefault(); step(d); }
+});
+
+// ---------- Bible ----------
+// The codes that YouVersion's Bible App uses for the 66 books, in order. 3034 is its number for the Berean Standard Bible.
+const CODES = 'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV'.split(' ');
+const bibleApp = (book, n, verses = '') => `https://www.bible.com/bible/3034/${CODES[search.books.indexOf(book)]}.${n}${verses && '.' + verses}.BSB`;
+const reader = { book: 'John', chapter: 1, size: 19, marks: [], saved: [] };
+try { Object.assign(reader, JSON.parse(store?.getItem('manna-bible') || '{}')); } catch {}
+const keepReader = () => { try { store?.setItem('manna-bible', JSON.stringify(reader)); } catch {} };
+for (const i of reader.saved) all.set(i.id, i);
+let picked = new Set();
+const chaptersIn = book => search.verses.reduce((n, v) => v.book === book ? Math.max(n, v.chapter) : n, 0);
+const niceBook = book => book === 'Psalm' ? 'Psalms' : book;
+
+async function openBible(book, n, from = 0, to = from) {
+  const same = !book, box = $('bible');
+  if (sheet.open) sheet.close();
+  stopAudio();
+  if (cards[now]) { clearTimeout(cards[now].timer); stopVideo(cards[now]); }
+  if (!box.hidden && same) return chooseBook();
+  box.hidden = false; $('window').inert = $('top').inert = true; tabs();
+  if (!search.verses.length) {
+    $('where').textContent = 'Bible'; $('chapter').innerHTML = '<p>Opening the Bible…</p>';
+    await loadSearch();
+    if (!search.verses.length) { $('chapter').innerHTML = '<p>The Bible could not load. Check your connection and tap Bible again.</p>'; return; }
+  }
+  if (!same) { reader.book = book; reader.chapter = n; reader.top = 0; }
+  drawChapter(from, to);
+  if (same) box.scrollTop = reader.top || 0;
+  box.focus({ preventScroll: true });
+}
+// Goes back to the feed. True if the Bible was open.
+function closeBible() {
+  if ($('bible').hidden) return false;
+  $('bible').hidden = true; $('window').inert = $('top').inert = false;
+  pick(); tabs();
+  const c = cards[now];
+  if (c && isVideo(c.item) && taste.autoplay && !PREVIEW) startVideo(c, true);
+  return true;
+}
+function drawChapter(from = 0, to = 0) {
+  const { book, chapter: n } = reader, rows = search.chapter(book, n), next = nextChapter(1);
+  document.documentElement.style.setProperty('--read', reader.size + 'px');
+  $('where').textContent = `${niceBook(book)} ${n}`;
+  $('bar').querySelector('[data-turn="-1"]').disabled = !nextChapter(-1);
+  $('bar').querySelector('[data-turn="1"]').disabled = !next;
+  $('chapter').innerHTML = `${from && lastSearch ? '<p><button type="button" class="more" id="results-back">Back to search</button></p>' : ''}<h1>${esc(book)} ${n}</h1>`
+    + rows.map(v => `<p class="line${reader.marks.includes(v.ref) || v.verse >= from && v.verse <= to ? ' marked' : ''}" data-verse="${v.verse}" role="button" tabindex="0" aria-pressed="false"><sup>${v.verse}</sup>${esc(v.text)}</p>`).join('')
+    + `<div class="end">${next ? `<button type="button" class="more" data-turn="1">${esc(niceBook(next[0]))} ${next[1]}</button>` : ''}<a class="more" target="_blank" rel="noopener" href="${esc(bibleApp(book, n))}">Open in the Bible App</a></div><small>Berean Standard Bible, public domain</small>`;
+  pick(); keepReader();
+  const at = from && $('chapter').querySelector(`[data-verse="${from}"]`);
+  if (at) at.scrollIntoView({ block: 'center' }); else $('bible').scrollTop = 0;
+}
+function nextChapter(d) {
+  const b = search.books.indexOf(reader.book), n = reader.chapter + d;
+  if (n >= 1 && n <= chaptersIn(reader.book)) return [reader.book, n];
+  const other = search.books[b + d];
+  return other && [other, d > 0 ? 1 : chaptersIn(other)];
+}
+function turnChapter(d) {
+  const to = nextChapter(d);
+  if (!to) return;
+  [reader.book, reader.chapter] = to; reader.top = 0;
+  drawChapter();
+  if (!still.matches) $('chapter').animate({ transform: [`translateX(${d * 60}px)`, 'none'], opacity: [0, 1] }, { duration: 180, easing: 'ease-out' });
+}
+function chooseBook() {
+  const list = (a, b) => `<div class="books">${search.books.slice(a, b).map(k => `<button type="button" data-book="${esc(k)}" ${k === reader.book ? 'aria-current="true"' : ''}>${esc(niceBook(k))}</button>`).join('')}</div>`;
+  open(`<h1>Books</h1><h3>Old Testament</h3>${list(0, 39)}<h3>New Testament</h3>${list(39)}`);
+}
+function chooseChapter(book) {
+  const n = chaptersIn(book);
+  if (n === 1) return openBible(book, 1);
+  open(`<button type="button" class="more" id="all-books">All books</button><h2>${esc(niceBook(book))}</h2><div class="numbers">${Array.from({ length: n }, (_, k) => `<button type="button" data-chapter="${esc(book)}|${k + 1}" ${book === reader.book && k + 1 === reader.chapter ? 'aria-current="true"' : ''}>${k + 1}</button>`).join('')}</div>`);
+}
+// Tapping verses picks them, and shows what can be done with them.
+const runs = list => list.reduce((r, n) => { const last = r.at(-1); if (last && last[1] === n - 1) last[1] = n; else r.push([n, n]); return r; }, []);
+function passagePicked() {
+  const list = [...picked].sort((a, b) => a - b), { book, chapter } = reader, parts = runs(list);
+  const words = ([a, b]) => search.chapter(book, chapter).filter(v => v.verse >= a && v.verse <= b).map(v => v.text).join(' ');
+  return { list, first: parts[0], ref: `${book} ${chapter}:${parts.map(([a, b]) => a === b ? a : `${a}-${b}`).join(', ')}`, text: parts.map(words).join(' … ') };
+}
+function pick(n) {
+  if (n === undefined) picked.clear(); else picked.has(n) ? picked.delete(n) : picked.add(n);
+  for (const p of $('chapter').querySelectorAll('.line')) { const on = picked.has(+p.dataset.verse); p.classList.toggle('on', on); p.ariaPressed = on; }
+  const box = $('picked');
+  box.hidden = !picked.size;
+  if (box.hidden) return;
+  const { ref, list, first } = passagePicked(), marked = list.every(v => reader.marks.includes(`${reader.book} ${reader.chapter}:${v}`));
+  box.innerHTML = `<p>${esc(ref)}</p><div><button type="button" data-verses="mark">${marked ? 'Remove highlight' : 'Highlight'}</button><button type="button" data-verses="save">${taste.saved.includes('b-' + ref) ? 'Unsave' : 'Save'}</button><button type="button" data-verses="share">Share</button><a target="_blank" rel="noopener" href="${esc(bibleApp(reader.book, reader.chapter, first[0] === first[1] ? `${first[0]}` : `${first[0]}-${first[1]}`))}">Bible App</a></div>`;
+}
+$('picked').addEventListener('click', e => {
+  const what = e.target.closest('[data-verses]')?.dataset.verses;
+  if (!what) return;
+  const { ref, text, list } = passagePicked(), i = { id: 'b-' + ref, kind: 'verse', theme: 'faith', text, ref, source: 'Berean Standard Bible' };
+  if (what === 'share') return share(i);
+  if (what === 'save') {
+    all.set(i.id, i);
+    const on = taste.save(i);
+    reader.saved = reader.saved.filter(s => s.id !== i.id);
+    if (on) reader.saved.push(i);
+    toast(on ? 'Saved' : 'Removed from saved');
+  } else {
+    const refs = list.map(v => `${reader.book} ${reader.chapter}:${v}`), off = refs.every(r => reader.marks.includes(r));
+    reader.marks = reader.marks.filter(r => !refs.includes(r));
+    if (!off) reader.marks.push(...refs);
+    for (const v of list) $('chapter').querySelector(`[data-verse="${v}"]`).classList.toggle('marked', !off);
+  }
+  keepReader(); pick();
+});
+$('bible').addEventListener('click', e => {
+  const line = e.target.closest('.line'), b = e.target.closest('button');
+  if (line) return pick(+line.dataset.verse);
+  if (!b) return;
+  if (b.dataset.turn) turnChapter(+b.dataset.turn);
+  if (b.id === 'where' && search.verses.length) chooseBook();
+  if (b.id === 'look' || b.id === 'results-back') searchPage();
+  if (b.id === 'letters') { reader.size = { 17: 19, 19: 22, 22: 26, 26: 17 }[reader.size] || 19; document.documentElement.style.setProperty('--read', reader.size + 'px'); keepReader(); }
+});
+$('chapter').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.line')) { e.preventDefault(); pick(+e.target.dataset.verse); } });
+let scrolled;
+$('bible').addEventListener('scroll', () => { clearTimeout(scrolled); scrolled = setTimeout(() => { if (!$('bible').hidden) { reader.top = $('bible').scrollTop; keepReader(); } }, 300); }, { passive: true });
+let from = null;
+$('bible').addEventListener('touchstart', e => { const t = e.touches[0]; from = e.touches.length > 1 || t.clientX < 20 || t.clientX > innerWidth - 20 ? null : [t.clientX, t.clientY]; }, { passive: true });
+$('bible').addEventListener('touchend', e => {
+  if (!from) return;
+  const t = e.changedTouches[0], dx = t.clientX - from[0], dy = t.clientY - from[1];
+  from = null;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) turnChapter(dx < 0 ? 1 : -1);
 });
 
 // ---------- swiping between sections, and pulling down to refresh ----------
@@ -558,9 +757,12 @@ const get = (f, kind) => fetch(`data/${f}.json`).then(r => r.ok ? r.json() : [])
   .then(rows => rows.map(r => ({ ...r, kind: kind || r.kind })));
 function load(rows) { for (const r of rows) if (KINDS[r.kind] && !all.has(r.id)) { all.set(r.id, r); items.push(r); } }
 
+function tabs() {
+  const here = !$('bible').hidden ? 'bible' : only === 'short' ? 'shorts' : 'feed';
+  for (const t of ['feed', 'shorts', 'bible']) $('tab-' + t).ariaCurrent = t === here ? 'page' : null;
+}
 function chips() {
-  $('tab-feed').ariaCurrent = only === 'short' ? null : 'page';
-  $('tab-shorts').ariaCurrent = only === 'short' ? 'page' : null;
+  tabs();
   $('kinds').innerHTML = [['', 'For you'], ...Object.entries(KINDS).map(([k, v]) => [k, v.name])]
     .filter(([k]) => !k || items.some(i => i.kind === k))
     .map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${k === only}">${n}</button>`).join('');

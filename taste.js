@@ -23,14 +23,15 @@ class Taste {
     this.seen = saved.seen || {};       // id -> number of times shown
     this.saved = saved.saved || [];
     this.skip = saved.skip || [];       // videos that would not play or are the wrong length
+    this.fits = saved.fits || {};       // Shorts known to be the right length
     this.autoplay = saved.autoplay ?? true;
     this.recent = [];
     this.lastKind = '';
     this.weigh();
   }
   keep() {
-    const { votes, watched, seen, saved, skip, autoplay } = this;
-    try { this.store?.setItem('manna', JSON.stringify({ votes, watched, seen, saved, skip, autoplay })); } catch {}
+    const { votes, watched, seen, saved, skip, fits, autoplay } = this;
+    try { this.store?.setItem('manna', JSON.stringify({ votes, watched, seen, saved, skip, fits, autoplay })); } catch {}
   }
   static keys(item) {
     const keys = ['kind:' + item.kind, 'theme:' + item.theme];
