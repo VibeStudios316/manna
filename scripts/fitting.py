@@ -9,7 +9,7 @@ import re
 ADULT = re.compile('|'.join([
     r"\b(sex|sexes|sexual\w*|sexting|sexy|porn\w*|erotic\w*|orgasm\w*|masturbat\w*|nude|nudes|nudity|bikini\w*|lingerie|strippers?|strip club|prostitut\w*|brothels?|escorts?|hookers?)\b",
     r"\b(lust|lusts|lustful|adulter\w*|fornicat\w*|incest\w*|polyamor\w*|polygam\w*|purity culture|one.night stand|hook.?ups?|an affair)\b",
-    r"\b(rape|raped|rapes|rapist\w*|molest\w*|grooming|abus\w*|traffick\w*|suicid\w*|self.?harm|abort\w*|miscarr\w*|behead\w*|tortur\w*|massacre\w*|serial killers?)\b",
+    r"\b(rape|raped|rapes|rapist\w*|molest\w*|grooming|abus\w*|traffick\w*|suicid\w*|self.?harm|abort\w*|miscarr\w*|behead\w*|tortur\w*|massacre\w*|serial killers?|murder\w*|concubin\w*|dismember\w*|chopp(ed|ing) up|sacrificed? (his|her|their) (son|daughter|child\w*))\b",
     r"\b(cocaine|heroin|meth|fentanyl|marijuana|overdos\w*|drug dealers?)\b",
     r"\b(fuck\w*|shit\w*|bitch\w*|bastards?|assholes?|whores?|sluts?|wtf|bullshit|goddamn\w*)\b",
     "\U0001F347|\U0001F33D|\U0001F346|\U0001F351|\U0001F51E"]), re.I)  # emoji that stand for such words: grapes for rape, corn for porn
@@ -17,7 +17,7 @@ ADULT = re.compile('|'.join([
 HARSH = re.compile('|'.join([
     r"half a brain|intolerant|damnable|\bfools\b|liberal|rebellion against|women preaching|clothing|\bowns\b|\bdestroy(s|ed) (an? )?(atheist|liberal)|laughs? at|will shock|redneck",
     r"death penalty|antisemit|justice system|racis|violence|horror|illuminati|freemason|conspirac|tarot|horoscope|astrolog|\bwitch|psychic|extreme fighting|logan paul|billie jean|mcconaughey",
-    r"\bpope\b|papacy|papal|icon veneration|immaculate conception|he gets us"]), re.I)
+    r"\bpope\b|papacy|papal|icon veneration|immaculate conception|he gets us|offend everyone|hate the things|backlash|shot caller|shapiro|talarico|debunked|new book|gift of sing"]), re.I)
 # Disputes and the news. Left out of the Shorts too.
 DISPUTED = re.compile('|'.join([
     r"catholic|orthodox|protestant|denominat|luther\b|schism|relics?\b|\bmary\b|\bsaints?\b|sola scriptura|canon\b|creed|calvinis|infant|bapti[sz]|tongues|spiritual gifts|founded by",
