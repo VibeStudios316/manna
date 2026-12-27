@@ -35,16 +35,17 @@ const opening = (i, n) => { const out = []; let size = 0; for (const [k, t] of i
 
 const refButton = ref => `<button type="button" class="ref" data-do="chapter" aria-label="Read ${esc(ref)} in its chapter">${esc(ref)}</button>`;
 
+const infoButton = `<button type="button" class="info" data-do="info">${icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.1"/>')}Info</button>`;
 const BODY = {
   verse: i => `<blockquote class="big ${size(i.text)}">${esc(i.text)}</blockquote>${refButton(i.ref)}`,
   prayer: i => `<p class="big ${size(i.text)} soft">${esc(i.text.length > 600 ? clip(i.text, 430) : i.text)}</p>${i.text.length > 600 ? '<button type="button" class="more" data-do="read">Read it all</button>' : ''}${isBible(i) ? refButton(i.ref) : `<p class="by">${esc(i.source)}<span>${esc(i.ref)}</span></p>`}`,
   devotional: i => i.day ? `<h2>${esc(i.ref)}</h2><p class="read">${opening(i, 330)}</p><button type="button" class="more" data-do="chapter">Read the chapter</button>` : `${i.quote ? `<h2>${esc(i.quote)}</h2><p class="by">${esc(i.ref)}, King James Version</p>` : refButton(i.ref)}<p class="read">${esc(clip(i.text, 300))}</p><button type="button" class="more" data-do="read">Read it all</button><p class="by">${esc(i.source)}, Morning and Evening, ${esc(day(i.date))}, ${esc(i.period)}</p>`,
   author: i => `<blockquote class="big ${size(i.text)}${LINES(i)}">${esc(clip(i.text, 430))}</blockquote>${i.text.length > 430 ? '<button type="button" class="more" data-do="read">Read it all</button>' : ''}<p class="by">${esc(i.source)}<span>${esc(i.ref)}</span></p>`,
   hymn: i => `<h2>${esc(i.title)}</h2><p class="read verse">${esc(i.stanzas[0])}</p>${i.stanzas.length > 1 ? '<button type="button" class="more" data-do="read">All verses</button>' : ''}<p class="by">${esc(i.source)}</p>`,
-  podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${mins(i.seconds)}</span></p>${PREVIEW
+  podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${mins(i.seconds)}</span></p>${infoButton}${PREVIEW
     ? `<a class="more" target="_blank" rel="noopener" href="${esc(i.audio)}">Listen to this episode</a>`
     : `<div class="player"><button type="button" data-do="play" aria-label="Play">${icon(PLAY)}</button><input type="range" min="0" max="1000" value="0" aria-label="Position"><output>${mins(i.seconds)}</output></div>`}`,
-  video: i => `<div class="frame ${i.tall ? 'tall' : ''}">${poster(i)}</div><h2 class="small">${esc(i.title)}</h2><p class="by">${esc(i.source)}</p>`,
+  video: i => `<div class="frame ${i.tall ? 'tall' : ''}">${poster(i)}</div><h2 class="small">${esc(i.title)}</h2><div class="from"><p class="by">${esc(i.source)}</p>${infoButton}</div>`,
 };
 const LINES = i => i.poem || i.text.includes('\n') ? ' poem' : '';
 BODY.gospel = i => i.type === 'links' ? `<ul class="links">${i.links.map(l => `<li>${l.url[0] === '#'
@@ -377,7 +378,7 @@ function toast(t) {
 const label = i => isVideo(i) || i.kind === 'podcast' ? i.source : i.theme;
 const asText = i => {
   if (isVideo(i)) return `${i.title}\n${i.source}\n${watch(i)}`;
-  if (i.kind === 'podcast') return `${i.title}\n${i.source}\n${i.audio}`;
+  if (i.kind === 'podcast') return `${i.title}\n${i.source}\n${i.link || i.audio}`;
   if (i.links) return `${i.part}\n\n${i.links.filter(l => l.url[0] !== '#').map(l => `${l.name}, ${l.by}\n${l.url}`).join('\n\n')}`;
   if (i.kind === 'hymn') return `${i.title}\n\n${i.stanzas[0]}\n\n${i.source}`;
   if (i.day) return `${i.ref}\n\n${i.verses.map((t, k) => `${k + 1} ${t}`).join('\n')}\n\n${i.source}`;
@@ -410,6 +411,7 @@ feed.addEventListener('click', e => {
     case 'save': b.ariaPressed = taste.save(i); toast(taste.saved.includes(i.id) ? 'Saved' : 'Removed from saved'); break;
     case 'share': share(i); break;
     case 'read': readAll(i); break;
+    case 'info': infoPage(i); break;
     case 'book': openBible(b.dataset.book, 1); break;
     case 'chapter': { const [, book, n, from, to] = /^(.+) (\d+)(?::(\d+)(?:[-,] ?(\d+))?)?$/.exec(i.ref); openBible(book.replace('Psalms', 'Psalm'), +n, +(from || 0), +(to || from || 0)); break; }
     case 'play': toggleAudio(c, b); break;
@@ -495,11 +497,16 @@ function readAll(i) {
   if (i.day) open(`<h2>${esc(i.ref)}</h2>${i.verses.map((t, k) => `<p class="line"><sup>${k + 1}</sup>${esc(t)}</p>`).join('')}<p class="by">${esc(i.source)}</p>`);
   else if (i.kind === 'devotional') open(`${i.quote ? `<h2>${esc(i.quote)}</h2><p class="by">${esc(i.ref)}, King James Version</p>` : `<h2>${esc(i.ref)}</h2>`}${paras(i.text)}<p class="by">${esc(i.source)}, Morning and Evening, ${esc(day(i.date))}, ${esc(i.period)}</p>`);
   else if (i.kind === 'hymn') open(`<h2>${esc(i.title)}</h2>${i.stanzas.map(s => `<p class="verse">${esc(s)}</p>`).join('')}<p class="by">${esc(i.source)}</p>`);
-  else if (i.kind === 'podcast' || isVideo(i)) {
-    const link = i.audio || watch(i);
-    open(`<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}</p><p><a target="_blank" rel="noopener" href="${esc(link)}">${i.audio ? 'Listen to this episode' : 'Watch on YouTube'}</a></p>`);
-  } else open(`${i.title ? `<h2>${esc(i.title)}</h2>` : ''}<p class="poem">${esc(i.text)}</p><p class="by">${esc([isBible(i) ? '' : i.source, i.ref].filter(Boolean).join(', '))}</p>`);
+  else if (i.kind === 'podcast' || isVideo(i)) infoPage(i);
+  else open(`${i.title ? `<h2>${esc(i.title)}</h2>` : ''}<p class="poem">${esc(i.text)}</p><p class="by">${esc([isBible(i) ? '' : i.source, i.ref].filter(Boolean).join(', '))}</p>`);
   taste.enjoyed(i);
+}
+// Where a video or podcast episode comes from, and its links.
+function infoPage(i) {
+  const link = (url, open) => `<p class="link">${esc(url)}</p><p class="tries"><a class="more" target="_blank" rel="noopener" href="${esc(url)}">${open}</a><button type="button" class="more" data-copy="${esc(url)}">Copy link</button></p>`;
+  const date = i.date && new Date(i.date + 'T12:00').toLocaleDateString('en-US', { dateStyle: 'long' });
+  open(`<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${esc([KINDS[i.kind].one, date, mins(i.seconds)].filter(Boolean).join(', '))}</span></p>
+    ${isVideo(i) ? link(watch(i), 'Open in YouTube') : `${i.link ? `<h3>Episode page</h3>${link(i.link, 'Open the page')}<h3>Audio file</h3>` : ''}${link(i.audio, 'Open the audio')}`}`);
 }
 function aboutPage() {
   open(`<h1>About Manna</h1>
@@ -529,7 +536,8 @@ function tastePage() {
 $('page').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
-  const { open: id, chapter, more: group, try: word } = b.dataset;
+  const { open: id, chapter, more: group, try: word, copy } = b.dataset;
+  if (copy) navigator.clipboard.writeText(copy).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Press and hold the link to copy'; });
   if (id) {
     const i = all.get(id);
     if (isVideo(i) || i.kind === 'podcast' || i.links) goTo(i);
@@ -917,7 +925,7 @@ function tabs() {
 }
 function chips() {
   tabs();
-  const row = [['', 'For you'], ...Object.entries(KINDS).map(([k, v]) => [k, v.name])].filter(([k]) => !k || items.some(i => i.kind === k));
+  const row = [['', 'For you'], ...Object.entries(KINDS).map(([k, v]) => [k, v.name])].filter(([k]) => !k || !KINDS[k].inFeedOnly && items.some(i => i.kind === k));
   $('kinds').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${k === only}">${n}</button>`).join('');
   $('menu').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}"${k === only ? ' aria-current="true"' : ''}>${n}</button>`).join('')
     + '<button type="button" id="about">About</button><a href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support</a>';

@@ -55,6 +55,10 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 .body h2.small { font-size:20px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .by { font-weight:700; }
 .by span { display:block; }
+.from { display:flex; align-items:center; gap:14px; margin-top:-8px; }
+.info { flex:none; min-height:44px; padding:0; display:inline-flex; align-items:center; gap:6px; font-weight:700; text-decoration:underline; text-underline-offset:4px; }
+.info svg { width:22px; height:22px; }
+.link { overflow-wrap:anywhere; user-select:all; -webkit-user-select:all; }
 .read { font-size:calc(17px*var(--fit,1)); }
 .verse { white-space:pre-line; }
 .more { min-height:44px; padding:0 18px; border-radius:22px; background:var(--ink); color:var(--sky); font-weight:700; display:inline-flex; align-items:center; text-decoration:none; }

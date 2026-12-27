@@ -87,8 +87,9 @@ def show(name, url, theme):
         if not audio.startswith('https://'): continue
         key = re.sub(r'[^A-Za-z0-9]+', '-', it.findtext('guid') or audio)[-60:].strip('-')
         date = email.utils.parsedate_to_datetime(it.findtext('pubDate')).date().isoformat() if it.findtext('pubDate') else ''
+        link = (it.findtext('link') or '').strip().replace('http://', 'https://', 1)
         rows.append({'id': 'c-' + key, 'theme': theme, 'title': title, 'source': name, 'audio': audio, 'date': date,
-                     'seconds': seconds(it.findtext('{http://www.itunes.com/dtds/podcast-1.0.dtd}duration'))})
+                     'seconds': seconds(it.findtext('{http://www.itunes.com/dtds/podcast-1.0.dtd}duration')), **({'link': link} if link.startswith('https://') else {})})
     return sorted(rows, key=lambda r: r['date'], reverse=True)[:PER_SHOW]
 
 def podcasts():

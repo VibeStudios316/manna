@@ -9,7 +9,7 @@ const KINDS = {
   author:     { name: 'Authors', one: 'From the authors', base: 2 },
   music:      { name: 'Music', one: 'Music', base: 1.5 },
   podcast:    { name: 'Podcasts', one: 'Podcast', base: 1.3 },
-  hymn:       { name: 'Hymns', one: 'Hymn', base: 1 },
+  hymn:       { name: 'Hymns', one: 'Hymn', base: 1, inFeedOnly: true },
 };
 const THEMES = ['hope', 'peace', 'faith', 'love', 'strength', 'courage', 'grace', 'forgiveness', 'gospel', 'wisdom', 'comfort', 'praise', 'gratitude'];
 
