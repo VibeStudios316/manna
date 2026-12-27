@@ -1,0 +1,94 @@
+// What the feed has learned, and how it picks the next item. Everything stays in this browser.
+const KINDS = {
+  verse:      { name: 'Verses', one: 'Bible verse', base: 5 },
+  short:      { name: 'Shorts', one: 'Short', base: 3 },
+  video:      { name: 'Videos', one: 'Video', base: 2 },
+  prayer:     { name: 'Prayers', one: 'Prayer', base: 2 },
+  devotional: { name: 'Devotionals', one: 'Devotional', base: 1.8 },
+  author:     { name: 'Authors', one: 'From the authors', base: 2 },
+  music:      { name: 'Music', one: 'Music', base: 1.5 },
+  podcast:    { name: 'Podcasts', one: 'Podcast', base: 1.3 },
+  hymn:       { name: 'Hymns', one: 'Hymn', base: 1 },
+};
+const THEMES = ['hope', 'peace', 'faith', 'love', 'strength', 'courage', 'grace', 'forgiveness', 'gospel', 'wisdom', 'comfort', 'praise', 'gratitude'];
+
+class Taste {
+  constructor(store) {
+    this.store = store;
+    let saved = {};
+    try { saved = JSON.parse(store?.getItem('manna') || '{}'); } catch {}
+    this.votes = saved.votes || {};     // id -> { v: 1 or -1, keys }
+    this.watched = saved.watched || {}; // key -> small bonus for playing or reading to the end
+    this.seen = saved.seen || {};       // id -> number of times shown
+    this.saved = saved.saved || [];
+    this.skip = saved.skip || [];       // videos that would not play or are the wrong length
+    this.autoplay = saved.autoplay ?? true;
+    this.recent = [];
+    this.lastKind = '';
+    this.weigh();
+  }
+  keep() {
+    const { votes, watched, seen, saved, skip, autoplay } = this;
+    try { this.store?.setItem('manna', JSON.stringify({ votes, watched, seen, saved, skip, autoplay })); } catch {}
+  }
+  static keys(item) {
+    const keys = ['kind:' + item.kind, 'theme:' + item.theme];
+    return item.kind === 'verse' || item.kind === 'prayer' ? keys : [...keys, 'source:' + item.source];
+  }
+  weigh() {
+    this.w = { ...this.watched };
+    for (const { v, keys } of Object.values(this.votes)) for (const k of keys) this.w[k] = (this.w[k] || 0) + v;
+  }
+  weight(key) { return Math.max(-5, Math.min(5, this.w[key] || 0)); }
+  vote(item, v) {
+    if (this.votes[item.id]?.v === v) delete this.votes[item.id];
+    else this.votes[item.id] = { v, keys: Taste.keys(item) };
+    this.weigh(); this.keep();
+    return this.votes[item.id]?.v || 0;
+  }
+  enjoyed(item) {
+    for (const k of Taste.keys(item)) this.watched[k] = Math.min(2, (this.watched[k] || 0) + .2);
+    this.weigh(); this.keep();
+  }
+  show(item) { this.seen[item.id] = (this.seen[item.id] || 0) + 1; this.keep(); }
+  drop(item) { if (!this.skip.includes(item.id)) this.skip.push(item.id); this.keep(); }
+  save(item) {
+    const i = this.saved.indexOf(item.id);
+    i < 0 ? this.saved.unshift(item.id) : this.saved.splice(i, 1);
+    this.keep();
+    return i < 0;
+  }
+  reset() { this.votes = {}; this.watched = {}; this.weigh(); this.keep(); }
+
+  // Disliked items never come back. Everything else can, but items seen least come first, so the feed cannot run out.
+  pick(items, only) {
+    const pool = items.filter(i => this.votes[i.id]?.v !== -1 && !this.skip.includes(i.id) && (!only || i.kind === only));
+    if (!pool.length) return null;
+    const by = {};
+    for (const i of pool) (by[i.kind] ||= []).push(i);
+    const kind = Taste.draw(Object.keys(by), k => KINDS[k].base * Math.exp(.35 * this.weight('kind:' + k)) * (k === this.lastKind ? .25 : 1));
+    let list = by[kind];
+    const mine = new Set(list.map(i => i.id)), gap = Math.min(mine.size - 1, 60);
+    const last = gap ? new Set(this.recent.filter(id => mine.has(id)).slice(-gap)) : new Set();
+    list = list.filter(i => !last.has(i.id));
+    const item = Taste.draw(list, i => Math.exp(.45 * this.weight('theme:' + i.theme) + .5 * this.weight('source:' + i.source)) / (1 + (this.seen[i.id] || 0)) ** 1.5);
+    this.took(item);
+    return item;
+  }
+  took(item) {
+    this.lastKind = item.kind;
+    this.recent.push(item.id);
+    if (this.recent.length > 600) this.recent.shift();
+  }
+  why(item) {
+    if (this.weight('source:' + item.source) >= 1) return `Because you like ${item.source}`;
+    if (this.weight('theme:' + item.theme) >= 2) return `Because you like ${item.theme}`;
+    return '';
+  }
+  static draw(list, weight) {
+    const w = list.map(weight);
+    let r = Math.random() * w.reduce((a, b) => a + b, 0);
+    return list[Math.max(0, w.findIndex(x => (r -= x) <= 0))];
+  }
+}
+if (typeof module !== 'undefined') module.exports = { Taste, KINDS, THEMES };

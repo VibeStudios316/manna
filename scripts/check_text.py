@@ -1,0 +1,33 @@
+"""Fails if any Bible verse in the app differs from the publisher's own text, or if text without a source gets in.
+
+Usage: python3 scripts/check_text.py [bsb.txt]      Without a file, it downloads https://bereanbible.com/bsb.txt
+Runs on every change (see .github/workflows/check.yml). Compares every character, punctuation included.
+The one thing left out of a passage is a psalm's title or closing music note ("For the choirmaster. A Psalm of David.").
+"""
+import json, pathlib, re, sys, urllib.request
+
+DATA = pathlib.Path(__file__).resolve().parent.parent / 'data'
+raw = open(sys.argv[1], 'rb').read() if len(sys.argv) > 1 else urllib.request.urlopen('https://bereanbible.com/bsb.txt', timeout=60).read()
+official = dict(line.split('\t')[:2] for line in raw.decode('utf-8-sig').splitlines() if re.match(r'.+ \d+:\d+\t', line))
+load = lambda name: json.loads((DATA / name).read_text(encoding='utf-8'))
+bad, titles, count = [], [], 0
+
+for row in load('verses.json') + load('bible_prayers.json'):
+    m = re.fullmatch(r'(.+) (\d+):(\d+)(?:-(\d+))?', row['ref'])
+    first, last = int(m[3]), int(m[4] or m[3])
+    want = ' '.join(re.sub(r'\s+', ' ', official[f'{m[1]} {m[2]}:{n}']).strip() for n in range(first, last + 1))
+    count += last - first + 1
+    if set(row) != {'id', 'theme', 'text', 'ref', 'source'}: bad.append((row['ref'], 'unexpected fields', sorted(row)))
+    if row['text'] == want: continue
+    if m[1] in ('Psalm', 'Habakkuk') and row['text'] in want:
+        titles.append((row['ref'], want.replace(row['text'], ' … ').strip()))
+    else: bad.append((row['ref'], row['text'], want))
+
+for name in ('author_prayers.json', 'library.json', 'hymns.json', 'devotionals.json'):
+    for row in load(name):
+        if not row.get('source') or 'this app' in row['source']: bad.append((name, row['id'], 'no source'))
+
+print(f'{len(official)} verses in the official text. Checked {count} verses in the app.')
+print(f'{len(titles)} passages leave out a title or music note:', *titles, sep='\n  ')
+for b in bad: print('DIFFERENT:', *b, sep='\n  ')
+sys.exit(1 if bad else 0)

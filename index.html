@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Manna</title>
+<meta name="claude:search" content="An endless, swipeable feed of Bible verses, prayers, devotionals, hymns, quotes, videos and podcasts, with a separate Shorts section of 15 to 60 second videos from Christian ministries. A person gives each card a thumbs up or down and the feed shows more of what they like. Full-screen colour cards with drawn landscapes, like a Christian version of a reels or social media feed.">
+<meta name="description" content="An endless feed of Bible verses, prayers, devotionals and Christian teaching.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6b25e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Manna">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <strong>Manna</strong>
+  <nav id="kinds" aria-label="What to show"></nav>
+</header>
+
+<main id="feed" tabindex="-1" aria-label="Feed"><p id="loading">Opening your feed…</p></main>
+
+<div id="steps">
+  <button id="prev" type="button" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></svg></button>
+  <button id="next" type="button" aria-label="Next"><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
+</div>
+
+<footer id="tabs">
+  <button type="button" id="tab-feed" aria-current="page">Feed</button>
+  <button type="button" id="tab-shorts">Shorts</button>
+  <button type="button" id="tab-saved">Saved</button>
+  <button type="button" id="tab-taste">My likes</button>
+</footer>
+
+<dialog id="sheet"><button type="button" id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div id="page"></div></dialog>
+<div id="toast" role="status"></div>
+<script src="scenes.js"></script>
+<script src="taste.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+"""Refreshes data/shorts.json, data/videos.json and data/podcasts.json. Runs every day on GitHub (see .github/workflows/refresh.yml).
+
+Videos come from the list in videos.txt, checked with YouTube's public oEmbed service.
+Shorts come from the Shorts page of each channel in SHORTS. YouTube does not give their length there, so the app checks
+it when a Short starts and passes over any that is not 15 to 60 seconds long (see startShort in app.js).
+Podcasts come from the shows' own RSS feeds. If a source cannot be read, its previous entries are kept.
+"""
+import concurrent.futures as cf, email.utils, html, json, pathlib, re, sys, urllib.error, urllib.request
+import xml.etree.ElementTree as ET
+
+HERE = pathlib.Path(__file__).resolve().parent
+DATA = HERE.parent / 'data'
+
+# Protestant ministries and artists whose own channels may appear in the feed.
+CHANNELS = {'Desiring God', 'The Gospel Coalition', 'Gospel in Life', 'Grace to You', 'Ligonier Ministries', 'Truth For Life',
+            'Truth for Life', 'Alistair Begg', 'Billy Graham Evangelistic Association', 'BibleProject', 'Living Waters', 'Crossway', 'Paul David Tripp',
+            'CSLewisDoodle', 'CityAlight', 'Shane & Shane', 'The Worship Initiative', 'Keith & Kristyn Getty', 'KeithandKristyn Getty', 'Getty Music', 'Shane and Shane', 'Sovereign Grace Music',
+            'C. S. Lewis Institute', 'SovereignGraceMusic', 'Founders Ministries', 'Voddie Baucham Ministries'}
+SHOWS = [('Ask Pastor John', 'https://feed.desiringgod.org/ask-pastor-john.rss', 'wisdom'),
+         ('Renewing Your Mind', 'https://feeds.ligonier.org/RenewingYourMind', 'faith'),
+         ('Things Unseen with Sinclair Ferguson', 'https://thingsunseen.libsyn.com/rss', 'comfort'),
+         ('Truth For Life with Alistair Begg', 'https://feeds.feedburner.com/TruthForLife', 'gospel')]
+PER_SHOW = 20
+# Channel address on YouTube -> name shown in the app, and the topic used when a title does not suggest one.
+SHORTS = {'desiringGod': ('Desiring God', 'faith'), 'ligonier': ('Ligonier Ministries', 'faith'), 'gospelinlife': ('Gospel in Life', 'gospel'),
+          'thegospelcoalition': ('The Gospel Coalition', 'wisdom'), 'gracetoyou': ('Grace to You', 'wisdom'), 'truthforlife1': ('Alistair Begg', 'gospel'),
+          'billygraham': ('Billy Graham Evangelistic Association', 'hope'), 'bibleproject': ('BibleProject', 'wisdom'),
+          'PaulDavidTripp': ('Paul David Tripp', 'grace'), 'CSLewisInstitute': ('C. S. Lewis Institute', 'wisdom'),
+          'shaneandshanemusic': ('Shane and Shane', 'praise'), 'sovereigngracemusic': ('Sovereign Grace Music', 'praise'),
+          'theworshipinitiative': ('The Worship Initiative', 'praise')}
+PER_CHANNEL = 60
+# Announcements, adverts and event clips.
+PROMO = re.compile('|'.join([
+    r"\b(out now|available|officially out|tickets?|coming (soon|october)|join us|invite you to join|with us!|pre-?order|sign up|start class|full (video|episode))\b",
+    r"\b(apps?|download|dropbox|podcast series|podcast$|audiobook|listen to the sessions|live video|find out how|see what happened|free (online|resources|book)|reading plan)\b",
+    r"\b(behind the scenes|bts|in the studio|meet the|event|tour|conference|weekend|highlights|gathered|declaration|proclaimed|lifted high|labor day|thanksgiving)\b",
+    r"\b(help (cover|equip|make)|donat\w*|milestone|global (reach|community)|in \d+ languages|flip the script|got a group|join a conversation|with your group|daily devo\w*|happy easter|prepare him room|heard about god)\b",
+    r"^sermon:|\d{1,2}/\d{1,2}\b|^(january|february|march|april|may|june|july|august|september|october|november|december) \d"]), re.I)
+SKIP = re.compile(r'\b(sex\w*|porn\w*|adulter\w*|abus\w*|suicid\w*|abortion)\b', re.I)  # adult topics stay out of a surprise feed
+
+def get(url):
+    req = urllib.request.Request(url, headers={'User-Agent': 'feed-refresh/1.0'})
+    return urllib.request.urlopen(req, timeout=30).read()
+
+def old(name):
+    try: return json.loads((DATA / name).read_text(encoding='utf-8'))
+    except (OSError, ValueError): return []
+
+def save(name, rows):
+    (DATA / name).write_text('[\n' + ',\n'.join(json.dumps(r, ensure_ascii=False) for r in rows) + '\n]\n', encoding='utf-8')
+
+def video(line):
+    kind, theme, shape, vid = line.split()
+    try: info = json.loads(get(f'https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v={vid}'))
+    except urllib.error.HTTPError as e: return vid, None, f'HTTP {e.code}'   # 401: embedding off, 404: gone
+    except OSError as e: return vid, 'keep', str(e)
+    if info['author_name'] not in CHANNELS: return vid, None, f"channel {info['author_name']!r}"
+    row = {'id': 'y-' + vid, 'kind': kind, 'theme': theme, 'video': vid, 'title': re.sub(r'\s*#\w+', '', info['title']).strip(), 'source': info['author_name'].replace('KeithandKristyn', 'Keith & Kristyn')}
+    if shape == 'tall': row['tall'] = True
+    return vid, row, 'ok'
+
+def videos():
+    lines = [l for l in (HERE / 'videos.txt').read_text().splitlines() if l.strip() and l[0] != '#']
+    before, rows = {r['video']: r for r in old('videos.json')}, []
+    with cf.ThreadPoolExecutor(6) as pool:
+        for vid, row, note in pool.map(video, lines):
+            if row == 'keep': row = before.get(vid)
+            if row: rows.append(row)
+            if note != 'ok': print('video', vid, note)
+    save('videos.json', rows)
+    print(len(rows), 'videos of', len(lines))
+
+def seconds(s):
+    n = 0
+    for part in (s or '').strip().split(':'):
+        if not part.isdigit(): return 0
+        n = n * 60 + int(part)
+    return n
+
+def show(name, url, theme):
+    rows = []
+    for it in ET.fromstring(get(url)).iter('item'):
+        enc, title = it.find('enclosure'), html.unescape((it.findtext('title') or '').strip())
+        if enc is None or not title or SKIP.search(title): continue
+        audio = enc.get('url', '').replace('http://', 'https://', 1)
+        if not audio.startswith('https://'): continue
+        key = re.sub(r'[^A-Za-z0-9]+', '-', it.findtext('guid') or audio)[-60:].strip('-')
+        date = email.utils.parsedate_to_datetime(it.findtext('pubDate')).date().isoformat() if it.findtext('pubDate') else ''
+        rows.append({'id': 'c-' + key, 'theme': theme, 'title': title, 'source': name, 'audio': audio, 'date': date,
+                     'seconds': seconds(it.findtext('{http://www.itunes.com/dtds/podcast-1.0.dtd}duration'))})
+    return sorted(rows, key=lambda r: r['date'], reverse=True)[:PER_SHOW]
+
+def podcasts():
+    before, rows = old('podcasts.json'), []
+    for name, url, theme in SHOWS:
+        try: new = show(name, url, theme)
+        except Exception as e: new = []; print('podcast', name, repr(e))
+        rows += new or [r for r in before if r['source'] == name]
+        print(len(new), 'new episodes:', name)
+    save('podcasts.json', rows)
+
+THEMES = [(t, re.compile(rf'\b({w})', re.I)) for t, w in [
+    ('gratitude', 'thank|grateful'), ('forgiveness', 'forgiv|mercy|merciful|repent|sin\\b|sins\\b|guilt|restored'),
+    ('comfort', 'suffer|grief|griev|comfort|weak|hospital|lost|death|dying|struggl|sorrow|valley|storm|overwhelm'),
+    ('peace', 'peace|anxi|worry|rest\\b|calm|still'), ('courage', 'courage|fear|afraid|bold|stand'), ('strength', 'strength|strong|power|endure'),
+    ('hope', 'hope|heaven|resurrect|waiting|wait\\b|future|christmas|advent|emmanuel|immanuel'), ('love', 'love|beloved'), ('grace', 'grace|undeserv'),
+    ('praise', 'prais|sing|song|worship|joy|glory|rejoice|magnif'), ('gospel', 'gospel|cross\\b|saved?\\b|salvation|incarnat|justif|savior|jesus|christ\\b'),
+    ('faith', 'faith|believ|trust|pray|doubt'), ('wisdom', 'wis|bible|scripture|theolog|commandment|why|how|what|should')]]
+
+def shorts_page(handle):
+    page = get(f'https://www.youtube.com/@{handle}/shorts').decode('utf-8', 'replace')
+    found = {}
+    for m in re.finditer(r'"accessibilityText":"((?:[^"\\]|\\.)*?), [\d.,]+ ?(?:thousand|million)? ?views? - play Short".{0,3000}?"videoId":"([\w-]{11})"', page):
+        title = re.sub(r'\s*#\w[\w ]*$|\s*#\w+|\s*\|\s*(#?shorts?)?\s*$', '', json.loads(f'"{m[1]}"'), flags=re.I).strip()
+        if title and not SKIP.search(title) and not PROMO.search(title): found.setdefault(m[2], title)
+    return found
+
+def shorts():
+    before, rows = old('shorts.json'), []
+    for handle, (name, theme) in SHORTS.items():
+        kept = [r for r in before if r['source'] == name]
+        try: found = shorts_page(handle)
+        except OSError as e: found = {}; print('shorts', name, repr(e))
+        have = {r['video'] for r in kept}
+        new = [v for v in found if v not in have]
+        def playable(v):
+            try: return json.loads(get(f'https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/shorts/{v}'))['author_name'] in CHANNELS
+            except (OSError, ValueError): return False   # not allowed in other apps, gone, or checked again tomorrow
+        with cf.ThreadPoolExecutor(4) as pool: ok = [v for v, good in zip(new, pool.map(playable, new)) if good]
+        add = [{'id': 's-' + v, 'theme': next((t for t, w in THEMES if w.search(found[v])), theme), 'video': v, 'title': found[v], 'source': name, 'tall': True} for v in ok]
+        rows += (add + kept)[:PER_CHANNEL]
+        print(f'{name}: {len(found)} suitable Shorts on the page, {len(add)} new')
+    save('shorts.json', rows)
+
+shorts(); videos(); podcasts()

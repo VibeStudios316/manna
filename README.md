@@ -1,0 +1,19 @@
+# Manna
+
+An endless feed of Bible verses, prayers, devotionals, hymns, historic Christian authors, videos, music and podcasts. Thumbs up and down teach it what each person likes. It is a plain web app with no build step and no server: likes are kept in the browser.
+
+- Run it: `python3 -m http.server`, then open http://localhost:8000
+- Test it: `node --test test/taste.test.js`
+- Host it: Settings > Pages > Deploy from a branch > `main`, `/ (root)`
+
+`taste.js` picks what comes next, `app.js` runs the feed, `scenes.js` draws the landscapes.
+
+## Content
+
+Nothing in the feed is generated. Every verse, prayer, reading and quote comes from a named source, and `scripts/check_text.py` compares each verse with the Bible publisher's own file on every change.
+
+- `scripts/build_content.py` and `scripts/build_library.py` build the text in `data/` from public domain sources. Each script names its sources.
+- `scripts/quotes.json` holds short quotes from authors still under copyright, such as C.S. Lewis and Billy Graham.
+- `scripts/videos.txt` lists the videos and `CHANNELS` in `scripts/refresh.py` lists the channels allowed. `SHOWS` lists the podcasts.
+- Shorts come from the channels in `SHORTS` in `scripts/refresh.py`. The app passes over any that is not 15 to 60 seconds long when it starts.
+- `.github/workflows/refresh.yml` runs `refresh.py` every day. It loads new Shorts and podcast episodes and drops videos that no longer play.

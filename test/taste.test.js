@@ -1,0 +1,36 @@
+const test = require('node:test'), assert = require('node:assert');
+const { Taste, KINDS, THEMES } = require('../taste.js');
+const items = Object.keys(KINDS).flatMap(kind => THEMES.flatMap(theme => [1, 2].map(n => ({ id: `${kind}-${theme}-${n}`, kind, theme, source: `${kind} source ${n}` }))));
+const share = (t, f, n = 3000) => { let k = 0; for (let i = 0; i < n; i++) { const x = t.pick(items); t.show(x); k += f(x); } return k / n; };
+
+test('the feed never runs out, even from one item', () => {
+  const t = new Taste(null);
+  for (let i = 0; i < 5000; i++) assert.ok(t.pick(items));
+  for (let i = 0; i < 10; i++) assert.equal(t.pick(items.slice(0, 1)).id, items[0].id);
+});
+test('nothing repeats close together', () => {
+  const t = new Taste(null), seen = [];
+  for (let i = 0; i < 2000; i++) { const x = t.pick(items); assert.ok(!seen.slice(-20).includes(x.id)); seen.push(x.id); }
+});
+test('thumbs up brings more and thumbs down brings less', () => {
+  // Average over many new users who each vote on 4 hope items, then scroll 100 cards.
+  const hope = i => i.theme === 'hope', voted = items.filter(hope).filter((_, n) => n % 4 === 0).slice(0, 4);
+  const average = v => { let sum = 0; for (let k = 0; k < 60; k++) { const t = new Taste(null); if (v) voted.forEach(i => t.vote(i, v)); sum += share(t, hope, 100); } return sum / 60; };
+  const plain = average(0), up = average(1), down = average(-1);
+  assert.ok(up > plain * 1.5, `${up} vs ${plain}`);
+  assert.ok(down < plain * .5, `${down} vs ${plain}`);
+});
+test('a disliked item does not come back, and voting twice undoes the vote', () => {
+  const t = new Taste(null), x = items[0];
+  t.vote(x, -1);
+  assert.equal(share(t, i => i.id === x.id), 0);
+  assert.equal(t.vote(x, -1), 0);
+  assert.equal(t.w['theme:' + x.theme], undefined);
+});
+test('likes survive closing the app', () => {
+  const m = {}, store = { getItem: k => m[k] ?? null, setItem: (k, v) => m[k] = v };
+  const a = new Taste(store); a.vote(items[0], 1); a.save(items[1]);
+  const b = new Taste(store);
+  assert.equal(b.weight('theme:' + items[0].theme), 1);
+  assert.deepEqual(b.saved, [items[1].id]);
+});

@@ -1,0 +1,386 @@
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+let store = null;
+try { store = window.localStorage; } catch {}
+const taste = new Taste(store), feed = $('feed'), sheet = $('sheet');
+const all = new Map();        // id -> item
+const items = [];
+let cards = [], now = -1, only = '', audio = null, audioCard = null, sound = false;
+
+// A preview inside Claude blocks players from other sites, so videos and podcasts become links there.
+const PREVIEW = document.documentElement.dataset.preview === 'yes';
+
+const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const THUMB = '<path d="M7 11v9H4v-9zM7 11l4-8c1.7 0 2.6 1.2 2.3 2.800L12.7 9H18c1.4 0 2.3 1.2 2 2.500l-1.5 6.700c-.3 1.1-1.2 1.8-2.3 1.800H7"/>';
+const LOUD = '<path d="M4 9v6h4l5 4V5L8 9zM16.5 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/>', QUIET = '<path d="M4 9v6h4l5 4V5L8 9zM17 9.500l5 5M22 9.500l-5 5"/>';
+const PLAY = '<path d="M8 5v14l11-7z" fill="currentColor"/>', PAUSE = '<path d="M7 5h4v14H7zM14 5h4v14h-4z" fill="currentColor"/>';
+
+// ---------- cards ----------
+const mins = s => s ? `${Math.max(1, Math.round(s / 60))} min` : '';
+const day = d => { const [m, n] = d.split('-'); return m[0].toUpperCase() + m.slice(1) + ' ' + n; };
+const clip = (t, n) => t.length <= n ? t : t.slice(0, t.lastIndexOf(' ', n)).replace(/[,;:—-]+$/, '') + '…';
+const size = t => t.length < 90 ? 'xl' : t.length < 190 ? 'l' : t.length < 330 ? 'm' : 's';
+
+const isBible = i => i.source === 'Berean Standard Bible';
+
+const BODY = {
+  verse: i => `<blockquote class="big ${size(i.text)}">${esc(i.text)}</blockquote><p class="by">${esc(i.ref)}</p>`,
+  prayer: i => `<p class="big ${size(i.text)} soft">${esc(i.text.length > 600 ? clip(i.text, 430) : i.text)}</p>${i.text.length > 600 ? '<button type="button" class="more" data-do="read">Read it all</button>' : ''}<p class="by">${isBible(i) ? esc(i.ref) : `${esc(i.source)}<span>${esc(i.ref)}</span>`}</p>`,
+  devotional: i => `<h2>${esc(i.quote)}</h2><p class="by">${esc(i.ref)}, King James Version</p><p class="read">${esc(clip(i.text, 300))}</p><button type="button" class="more" data-do="read">Read it all</button><p class="by">${esc(i.source)}, Morning and Evening, ${esc(day(i.date))}</p>`,
+  author: i => `<blockquote class="big ${size(i.text)}">${esc(clip(i.text, 430))}</blockquote>${i.text.length > 430 ? '<button type="button" class="more" data-do="read">Read it all</button>' : ''}<p class="by">${esc(i.source)}<span>${esc(i.ref)}</span></p>`,
+  hymn: i => `<h2>${esc(i.title)}</h2><p class="read verse">${esc(i.stanzas[0])}</p>${i.stanzas.length > 1 ? '<button type="button" class="more" data-do="read">All verses</button>' : ''}<p class="by">${esc(i.source)}</p>`,
+  podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${mins(i.seconds)}</span></p>${PREVIEW
+    ? `<a class="more" target="_blank" rel="noopener" href="${esc(i.audio)}">Listen to this episode</a>`
+    : `<div class="player"><button type="button" data-do="play" aria-label="Play">${icon(PLAY)}</button><input type="range" min="0" max="1000" value="0" aria-label="Position"><output>${mins(i.seconds)}</output></div>`}`,
+  video: i => `<div class="frame ${i.tall ? 'tall' : ''}">${poster(i)}</div><h2 class="small">${esc(i.title)}</h2><p class="by">${esc(i.source)}</p>`,
+};
+BODY.music = BODY.short = BODY.video;
+const watch = i => `https://www.youtube.com/${i.tall ? 'shorts/' : 'watch?v='}${encodeURIComponent(i.video)}`;
+const poster = i => PREVIEW
+  ? `<a target="_blank" rel="noopener" href="${watch(i)}">${drawScene(i)}<b>${icon(PLAY)}</b><span>Watch on YouTube</span></a>`
+  : `<button type="button" data-do="video" aria-label="Play ${esc(i.title)}">${drawScene(i)}<img alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(i.video)}/hqdefault.jpg"><b>${icon(PLAY)}</b></button>`;
+
+const isVideo = i => i.kind === 'video' || i.kind === 'music' || i.kind === 'short';
+
+function fill(card) {
+  const i = card.item, v = taste.votes[i.id]?.v || 0, why = taste.why(i);
+  card.el.innerHTML = `${isVideo(i) ? '' : drawScene(i)}
+    <div class="body"><p class="kind">${KINDS[i.kind].one}<span>${why ? esc(why) : esc(i.theme)}</span></p>${BODY[i.kind](i)}</div>
+    <div class="acts">
+      ${i.kind === 'short' && !PREVIEW ? `<button type="button" data-do="sound" aria-pressed="${sound}" aria-label="Sound">${icon(sound ? LOUD : QUIET)}</button>` : ''}
+      <button type="button" data-do="up" aria-pressed="${v === 1}" aria-label="More like this">${icon(THUMB)}</button>
+      <button type="button" data-do="down" aria-pressed="${v === -1}" aria-label="Less like this">${icon(`<g transform="rotate(180 12 12)">${THUMB}</g>`)}</button>
+      <button type="button" data-do="save" aria-pressed="${taste.saved.includes(i.id)}" aria-label="Save">${icon('<path d="M6 4h12v16l-6-4.500L6 20z"/>')}</button>
+      <button type="button" data-do="share" aria-label="Share">${icon('<path d="M12 15V4M8 7.5 12 3.500l4 4M5 12v8h14v-8"/>')}</button>
+    </div>`;
+  card.el.querySelector('img')?.addEventListener('error', e => e.target.remove());
+  card.full = true;
+  if (!isVideo(i)) fit(card.el);
+}
+// Long text gets less landscape, then smaller type, until it fits the card.
+function fit(el) {
+  const body = el.querySelector('.body'), spills = () => {
+    const s = getComputedStyle(body), room = body.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom);
+    return body.lastElementChild.getBoundingClientRect().bottom - body.firstElementChild.getBoundingClientRect().top > room + 1;
+  };
+  el.classList.remove('long'); el.style.setProperty('--fit', 1);
+  if (spills()) el.classList.add('long');
+  for (let f = 1; f > .7 && spills(); f -= .05) el.style.setProperty('--fit', f);
+}
+let resized;
+addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(() => { cards.forEach(c => c.full && !isVideo(c.item) && fit(c.el)); placeStage(); }, 150); });
+document.fonts?.ready.then(() => cards.forEach(c => c.full && !isVideo(c.item) && fit(c.el)));
+function empty(card) {
+  if (audioCard === card) return;
+  card.el.textContent = ''; card.full = false;
+}
+
+function dress({ el, item }) {
+  const c = sceneFor(item);
+  el.className = 'card ' + item.kind;
+  el.style.cssText = `--sky:${c.sky};--low:${c.low};--ink:${c.ink};--near:${c.near};--orb:${c.orb}`;
+  el.setAttribute('aria-label', KINDS[item.kind].one);
+}
+function add(item) {
+  const el = document.createElement('article'), card = { el, item, full: false };
+  el.card = card;
+  dress(card);
+  cards.push(card);
+  feed.append(el);
+  near.observe(el); here.observe(el);
+}
+function more(n = 8) {
+  for (let k = 0; k < n; k++) { const i = taste.pick(items, only); if (i) add(i); }
+}
+// After a vote, drop the cards that have not been reached yet and pick them again.
+function rethink() {
+  const keep = now + 1;
+  for (const c of cards.splice(keep)) { near.unobserve(c.el); here.unobserve(c.el); c.el.remove(); }
+  const last = cards.at(-1);
+  if (last) taste.lastKind = last.item.kind;
+  taste.recent = cards.map(c => c.item.id).slice(-600);
+  more();
+}
+function restart() {
+  stopAudio(); stopShort();
+  for (const c of cards) { near.unobserve(c.el); here.unobserve(c.el); clearTimeout(c.timer); clearTimeout(c.liked); c.el.remove(); }
+  cards = []; now = -1; feed.scrollTop = 0;
+  more();
+}
+
+// Only cards close to the screen hold content, so a long session stays light.
+const near = new IntersectionObserver(es => es.forEach(e => {
+  const c = e.target.card;
+  if (e.isIntersecting && !c.full) fill(c);
+  else if (!e.isIntersecting && c.full) empty(c);
+}), { root: feed, rootMargin: '250% 0px' });
+
+const here = new IntersectionObserver(es => {
+  for (const e of es) {
+    const c = e.target.card;
+    if (!e.isIntersecting) { stopVideo(c); clearTimeout(c.timer); if (audioCard === c) stopAudio(); continue; }
+    now = cards.indexOf(c);
+    if (!c.full) fill(c);
+    const s = sceneFor(c.item);
+    const dark = isVideo(c.item);
+    document.body.style.cssText = `--ink:${dark ? '#fff' : s.ink};--sky:${dark ? s.near : s.sky};--near:${s.near};--orb:${s.orb}`;
+    document.querySelector('meta[name=theme-color]').content = dark ? s.near : s.sky;
+    if (!c.shown) { c.shown = true; taste.show(c.item); }
+    if (isVideo(c.item) && taste.autoplay && !PREVIEW) c.timer = setTimeout(() => startVideo(c, true), c.item.kind === 'short' ? 150 : 500);
+    if (now >= cards.length - 5) more();
+  }
+}, { root: feed, threshold: .6 });
+
+// ---------- players ----------
+function startVideo(c, quiet) {
+  if (c.item.kind === 'short') return startShort(c, !quiet);
+  const box = c.el.querySelector('.frame');
+  if (!box || box.querySelector('iframe')) return;
+  const f = document.createElement('iframe');
+  f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(c.item.video)}?autoplay=1&playsinline=1&rel=0${quiet ? '&mute=1' : ''}`;
+  f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+  f.allowFullscreen = true;
+  f.referrerPolicy = 'strict-origin-when-cross-origin';
+  f.title = c.item.title;
+  box.append(f);
+  c.liked = setTimeout(() => taste.enjoyed(c.item), 20000);
+}
+function stopVideo(c) { if (shortCard === c) stopShort(); clearTimeout(c.liked); c.el.querySelector('iframe')?.remove(); }
+
+// Shorts share one YouTube player that moves from card to card. Phones only allow sound in a player
+// the person has already tapped, so with one player the sound stays on for every Short after that.
+// It is hidden until the video is running and its length is known.
+const SHORTEST = 15, LONGEST = 60;
+const stage = document.createElement('div');
+stage.id = 'stage';
+let yt = null, ytReady = false, shortCard = null;
+
+function startShort(c, tapped) {
+  if (shortCard === c && ytReady) {
+    if (tapped) yt.getPlayerState() === 1 ? yt.pauseVideo() : yt.playVideo();
+    return;
+  }
+  if (tapped && yt && !ytReady) return window.open(watch(c.item), '_blank', 'noopener');  // YouTube's player could not load
+  stage.className = '';
+  shortCard = c;
+  if (!yt) return loadPlayer();
+  if (ytReady) playShort();
+}
+function loadPlayer() {
+  yt = {};
+  feed.append(stage);
+  stage.append(document.createElement('div'));
+  window.onYouTubeIframeAPIReady = () => {
+    yt = new YT.Player(stage.firstChild, {
+      host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%',
+      playerVars: { autoplay: 1, mute: 1, playsinline: 1, controls: 0, disablekb: 1, rel: 0, origin: location.origin },
+      events: {
+        onReady: () => { ytReady = true; if (shortCard) playShort(); },
+        onStateChange: e => { if (shortCard) e.data === 1 ? shortRunning() : e.data === 0 && shortEnded(); },
+        onError: e => { if (shortCard && [2, 100, 101, 150].includes(e.data)) swapShort(); },  // removed, or not allowed in other apps
+        onAutoplayBlocked: () => { if (sound) { setSound(false); yt.playVideo(); } },
+      },
+    });
+  };
+  const s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  s.onerror = () => { s.remove(); yt = null; shortCard = null; stage.textContent = ''; };
+  document.head.append(s);
+}
+function placeStage() {
+  const box = shortCard?.el.querySelector('.frame');
+  if (!box) return;
+  const b = box.getBoundingClientRect(), f = feed.getBoundingClientRect();
+  stage.style.cssText = `left:${b.left - f.left}px;top:${b.top - f.top + feed.scrollTop}px;width:${b.width}px;height:${b.height}px`;
+}
+function playShort() {
+  placeStage();
+  sound ? yt.unMute() : yt.mute();
+  yt.loadVideoById(shortCard.item.video);
+}
+function shortRunning() {
+  // A late event from the Short before this one is not about this card.
+  if (yt.getVideoData && yt.getVideoData().video_id !== shortCard.item.video) return;
+  const s = Math.round(yt.getDuration());
+  if (s && (s < SHORTEST || s > LONGEST)) return swapShort();
+  stage.className = 'on';
+}
+function shortEnded() {
+  if (!shortCard.enjoyed) { shortCard.enjoyed = true; taste.enjoyed(shortCard.item); }
+  yt.seekTo(0); yt.playVideo();
+}
+function swapShort() {
+  const c = shortCard;
+  taste.drop(c.item);
+  stage.className = '';
+  const i = taste.pick(items.filter(i => i.kind === 'short'), 'short');
+  if (!i) return stopShort();
+  c.item = i; c.enjoyed = false;
+  taste.show(i); dress(c); fill(c);
+  playShort();
+}
+function stopShort() {
+  shortCard = null; stage.className = '';
+  if (ytReady) yt.pauseVideo();
+}
+function setSound(on) {
+  sound = on;
+  if (ytReady) on ? yt.unMute() : yt.mute();
+  for (const b of feed.querySelectorAll('[data-do=sound]')) { b.ariaPressed = on; b.innerHTML = icon(on ? LOUD : QUIET); }
+}
+const rest = away => { if (shortCard && ytReady) away ? yt.pauseVideo() : taste.autoplay && yt.playVideo(); };
+document.addEventListener('visibilitychange', () => rest(document.hidden || sheet.open));
+sheet.addEventListener('close', () => rest(false));
+
+function stopAudio() {
+  if (!audio) return;
+  audio.pause();
+  const b = audioCard.el.querySelector('[data-do=play]');
+  if (b) { b.innerHTML = icon(PLAY); b.ariaLabel = 'Play'; }
+  audio = audioCard = null;
+}
+const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function toggleAudio(c, b) {
+  if (audioCard === c) { audio.paused ? audio.play() : audio.pause(); return; }
+  stopAudio();
+  const bar = c.el.querySelector('input'), out = c.el.querySelector('output'), a = new Audio(c.item.audio);
+  audio = a; audioCard = c;
+  let told = false;
+  a.onplay = () => { b.innerHTML = icon(PAUSE); b.ariaLabel = 'Pause'; };
+  a.onpause = () => { b.innerHTML = icon(PLAY); b.ariaLabel = 'Play'; };
+  a.ontimeupdate = () => {
+    if (a.duration) bar.value = 1000 * a.currentTime / a.duration;
+    out.textContent = clock(a.currentTime);
+    if (!told && a.currentTime > 60) { told = true; taste.enjoyed(c.item); }
+  };
+  a.onerror = () => { if (audio === a) { stopAudio(); toast('This episode would not play. Try another one.'); } };
+  bar.oninput = () => { if (a.duration) a.currentTime = a.duration * bar.value / 1000; };
+  a.play().catch(() => {});
+}
+
+// ---------- actions ----------
+let toastTimer;
+function toast(t) {
+  $('toast').textContent = t; $('toast').className = 'on';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').className = '', 2200);
+}
+const label = i => isVideo(i) || i.kind === 'podcast' ? i.source : i.theme;
+const asText = i => {
+  if (isVideo(i)) return `${i.title}\n${i.source}\n${watch(i)}`;
+  if (i.kind === 'podcast') return `${i.title}\n${i.source}\n${i.audio}`;
+  if (i.kind === 'hymn') return `${i.title}\n\n${i.stanzas[0]}\n\n${i.source}`;
+  if (i.kind === 'devotional') return `“${i.quote}” ${i.ref}\n\n${i.text}\n\n${i.source}`;
+  return `${i.title ? i.title + '\n\n' : ''}${i.text}\n\n${[isBible(i) ? '' : i.source, i.ref].filter(Boolean).join(', ')}`;
+};
+async function share(i) {
+  const text = asText(i);
+  try {
+    if (navigator.share && !PREVIEW) return await navigator.share({ text });
+    await navigator.clipboard.writeText(text); toast('Copied. Paste it anywhere to share it.');
+  } catch (e) { if (e.name !== 'AbortError') toast('Sharing is not available here.'); }
+}
+function step(d) { cards[Math.max(0, now + d)]?.el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+
+feed.addEventListener('click', e => {
+  const b = e.target.closest('[data-do]');
+  if (!b) return;
+  const c = b.closest('.card').card, i = c.item;
+  switch (b.dataset.do) {
+    case 'up': case 'down': {
+      const v = taste.vote(i, b.dataset.do === 'up' ? 1 : -1);
+      c.el.querySelector('[data-do=up]').ariaPressed = v === 1;
+      c.el.querySelector('[data-do=down]').ariaPressed = v === -1;
+      if (cards[now] === c) rethink();
+      toast(v === 1 ? `You’ll see more ${label(i)}` : v === -1 ? `You’ll see less ${label(i)}` : 'Vote removed');
+      if (v === -1) setTimeout(() => { if (cards[now] === c) step(1); }, 500);
+      break;
+    }
+    case 'save': b.ariaPressed = taste.save(i); toast(taste.saved.includes(i.id) ? 'Saved' : 'Removed from saved'); break;
+    case 'share': share(i); break;
+    case 'read': readAll(i); break;
+    case 'play': toggleAudio(c, b); break;
+    case 'sound': setSound(!sound); break;
+    case 'video': startVideo(c, false); break;
+  }
+});
+
+// ---------- sheets ----------
+function open(html) { rest(true); $('page').innerHTML = html; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
+const paras = t => t.split(/\n+/).map(p => `<p>${esc(p)}</p>`).join('');
+function readAll(i) {
+  if (i.kind === 'devotional') open(`<h2>${esc(i.quote)}</h2><p class="by">${esc(i.ref)}, King James Version</p>${paras(i.text)}<p class="by">${esc(i.source)}, Morning and Evening, ${esc(day(i.date))}, ${esc(i.period)}</p>`);
+  else if (i.kind === 'hymn') open(`<h2>${esc(i.title)}</h2>${i.stanzas.map(s => `<p class="verse">${esc(s)}</p>`).join('')}<p class="by">${esc(i.source)}</p>`);
+  else if (i.kind === 'podcast' || isVideo(i)) {
+    const link = i.audio || watch(i);
+    open(`<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}</p><p><a target="_blank" rel="noopener" href="${esc(link)}">${i.audio ? 'Listen to this episode' : 'Watch on YouTube'}</a></p>`);
+  } else open(`${i.title ? `<h2>${esc(i.title)}</h2>` : ''}<p>${esc(i.text)}</p><p class="by">${esc([isBible(i) ? '' : i.source, i.ref].filter(Boolean).join(', '))}</p>`);
+  taste.enjoyed(i);
+}
+function savedPage() {
+  const list = taste.saved.map(id => all.get(id)).filter(Boolean);
+  open(`<h1>Saved</h1>${list.length ? `<ul>${list.map(i => `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(clip(i.title || i.quote || i.text, 90))}<small>${esc(i.ref || i.source)}</small></button></li>`).join('')}</ul>` : '<p>Tap the bookmark on anything in the feed and it will be kept here.</p>'}`);
+}
+function tastePage() {
+  const rows = prefix => Object.entries(taste.w).filter(([k, v]) => k.startsWith(prefix) && Math.abs(v) >= .2)
+    .sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => {
+      const name = k.slice(prefix.length);
+      return `<li><span>${esc(prefix === 'kind:' ? KINDS[name]?.name : name)}</span><i><b class="${v < 0 ? 'less' : ''}" style="width:${Math.min(100, Math.abs(v) * 20)}%"></b></i><em>${v < 0 ? 'less' : 'more'}</em></li>`;
+    }).join('');
+  const part = (t, p) => rows(p) ? `<h3>${t}</h3><ul class="bars">${rows(p)}</ul>` : '';
+  const any = Object.keys(taste.w).length;
+  open(`<h1>My likes</h1>${any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}` : '<p>Nothing yet. Give a few cards a thumbs up or down and this page will fill in.</p>'}
+    <h3>Settings</h3><label class="switch"><input type="checkbox" id="autoplay" ${taste.autoplay ? 'checked' : ''}> Start videos on their own, with the sound off</label>
+    ${any ? '<button type="button" id="reset" class="more">Start over</button>' : ''}
+    <h3>About</h3><p>Your likes stay on this device. Verses are from the Berean Standard Bible, which is in the public domain. Prayers come from the Bible or from historic Christian prayer books. Videos and podcasts play from the ministries that made them. The older books, such as Spurgeon’s, are in the public domain. Newer authors appear only in short quotes.</p>`);
+}
+$('page').addEventListener('click', e => {
+  const o = e.target.closest('[data-open]');
+  if (o) readAll(all.get(o.dataset.open));
+  if (e.target.id === 'reset') { taste.reset(); tastePage(); rethink(); toast('The feed has forgotten your likes'); }
+});
+$('page').addEventListener('change', e => { if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } });
+$('close').onclick = () => sheet.close();
+sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });
+function show(kind) { only = kind; chips(); restart(); }
+$('tab-feed').onclick = () => show(only === 'short' ? '' : only);
+$('tab-shorts').onclick = () => show('short');
+$('tab-saved').onclick = savedPage;
+$('tab-taste').onclick = tastePage;
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+addEventListener('keydown', e => {
+  if (sheet.open || e.target.matches('input') || e.metaKey || e.ctrlKey) return;
+  const d = { ArrowDown: 1, j: 1, PageDown: 1, ArrowUp: -1, k: -1, PageUp: -1 }[e.key];
+  if (d) { e.preventDefault(); step(d); }
+});
+
+// ---------- start ----------
+const get = (f, kind) => fetch(`data/${f}.json`).then(r => r.ok ? r.json() : []).catch(() => [])
+  .then(rows => rows.map(r => ({ ...r, kind: kind || r.kind })));
+function load(rows) { for (const r of rows) if (KINDS[r.kind] && !all.has(r.id)) { all.set(r.id, r); items.push(r); } }
+
+function chips() {
+  $('tab-feed').ariaCurrent = only === 'short' ? null : 'page';
+  $('tab-shorts').ariaCurrent = only === 'short' ? 'page' : null;
+  $('kinds').innerHTML = [['', 'For you'], ...Object.entries(KINDS).map(([k, v]) => [k, v.name])]
+    .filter(([k]) => !k || k !== 'short' && items.some(i => i.kind === k))
+    .map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${k === only}">${n}</button>`).join('');
+}
+$('kinds').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  show(b.dataset.kind);
+  $('kinds').querySelector('[aria-pressed=true]').scrollIntoView({ inline: 'center', block: 'nearest' });
+});
+
+(async () => {
+  const slow = get('devotionals', 'devotional');
+  for (const rows of await Promise.all([get('verses', 'verse'), get('bible_prayers', 'prayer'), get('author_prayers', 'prayer'), get('hymns', 'hymn'),
+    get('library', 'author'), get('shorts', 'short'), get('videos'), get('podcasts', 'podcast')])) load(rows);
+  if (!items.length) { $('loading').textContent = 'The feed could not load. Check your connection and open the app again.'; return; }
+  $('loading').remove(); chips(); more();
+  load(await slow); chips();
+})();
+if (!PREVIEW && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}

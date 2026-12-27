@@ -1,0 +1,2 @@
+{"name":"Manna","short_name":"Manna","description":"An endless feed of Bible verses, prayers, devotionals and Christian teaching.","start_url":"./","scope":"./","display":"standalone","background_color":"#f9c784","theme_color":"#f9c784",
+"icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
