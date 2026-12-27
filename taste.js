@@ -44,14 +44,15 @@ class Taste {
     this.books = saved.books || ['spurgeon'];  // the daily devotionals to show
     this.topics = saved.topics || [];  // keys of TOPICS
     this.asked = !!saved.asked;        // whether the question about them was shown
+    this.adfree = !!saved.adfree;      // only music that plays without ads
     this.recent = [];
     this.channels = [];  // of the last few Shorts
     this.lastKind = '';
     this.weigh();
   }
   keep() {
-    const { votes, watched, seen, saved, skip, fits, autoplay, days, order, hidden, blocked, books, topics, asked } = this;
-    try { this.store?.setItem('manna', JSON.stringify({ votes, watched, seen, saved, skip, fits, autoplay, days, order, hidden, blocked, books, topics, asked })); } catch {}
+    const { votes, watched, seen, saved, skip, fits, autoplay, days, order, hidden, blocked, books, topics, asked, adfree } = this;
+    try { this.store?.setItem('manna', JSON.stringify({ votes, watched, seen, saved, skip, fits, autoplay, days, order, hidden, blocked, books, topics, asked, adfree })); } catch {}
   }
   static keys(item) {
     const keys = ['kind:' + item.kind, 'theme:' + item.theme];
@@ -85,7 +86,7 @@ class Taste {
   // Topics give the feed its start. With every vote they count for less, down to a third.
   lean(i) { return this.topic(i) ? 2.2 * Math.max(1 / 3, 1 - Object.keys(this.votes).length / 30) : 0; }
   static heat(i) { return (i.views || 0) + 20 * (i.likes ?? (i.views || 0) / 30); }  // about one viewer in twenty to thirty taps like
-  static onYouTube(item) { return ['short', 'video', 'music'].includes(item.kind); }
+  static onYouTube(item) { return ['short', 'video', 'music'].includes(item.kind) && !item.audio; }
   hides(item) { return Taste.onYouTube(item) && this.blocked.includes(item.source); }
   unblock(source) {  // its Shorts with a thumbs down lose that vote too
     this.blocked = this.blocked.filter(s => s !== source);

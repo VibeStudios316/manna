@@ -1,4 +1,4 @@
-:root { --gap:10px; --glass:56px; --dock:calc(var(--gap) + var(--glass)); --sky:#f9c784; --ink:#3b1524; --near:#5f2142; --orb:#fff1cf; --bar:56px; --paper:#fffaf0; --pen:#2d1a14; --tint:#2d1a1414; --line:#2d1a1430; --field:#fff; --panel:#2d1a14; }
+:root { --gap:10px; --glass:56px; --dock:calc(var(--gap) + var(--glass)); --sky:#f9c784; --ink:#3b1524; --near:#5f2142; --orb:#fff1cf; --bar:56px; --more:0px; --paper:#fffaf0; --pen:#2d1a14; --tint:#2d1a1414; --line:#2d1a1430; --field:#fff; --panel:#2d1a14; }
 [data-mode=dark] { color-scheme:dark; --sky:#2b1320; --ink:#fbeadb; --near:#1c0a15; --orb:#f7d9a8; --paper:#1d1715; --pen:#f3e8dc; --tint:#f3e8dc1c; --line:#f3e8dc33; --field:#2b2320; --panel:#40332d; }
 * { box-sizing:border-box; min-width:0; }
 html, body { overscroll-behavior-x:none; height:100%; margin:0; }
@@ -77,12 +77,26 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 
 /* Keeps a card that is sliding in from widening the page. */
 #window { position:fixed; inset:0; overflow:hidden; }
+/* Under the sections of Music: the switch for songs without ads, then the genres. */
+[data-genres] { --more:48px; }
+#genres { position:absolute; top:var(--bar); left:0; right:0; height:48px; padding-left:max(12px, calc(50vw - 328px)); display:flex; align-items:center; gap:8px; }
+#genres[hidden] { display:none; }
+#genres div { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding-right:16px; }
+#genres button { flex:none; height:44px; padding:0; font-size:15px; font-weight:600; }
+#genres div button { display:flex; align-items:center; position:relative; z-index:0; padding:0 13px; }
+#genres div button::before { content:""; position:absolute; z-index:-1; inset:5px 0; border-radius:17px; background:currentColor; opacity:.13; }
+#genres div [aria-pressed=true]::before { opacity:.32; }
+#adfree { display:flex; align-items:center; gap:7px; }
+#adfree i { width:40px; height:24px; padding:3px; border-radius:12px; background:#0005; }
+#adfree i::before { content:""; display:block; width:18px; height:18px; border-radius:50%; background:#fff; transition:translate .15s; }
+#adfree[aria-checked=true] i { background:#d9694f; }
+#adfree[aria-checked=true] i::before { translate:16px 0; }
 #pull { position:fixed; z-index:2; top:var(--bar); left:50%; width:48px; height:48px; margin:-56px 0 0 -24px; border-radius:50%; background:var(--orb); color:var(--near); display:grid; place-items:center; opacity:0; pointer-events:none; box-shadow:0 2px 10px #0004; }
 #pull svg { width:26px; height:26px; }
 #pull.spin svg { animation:spin .7s linear infinite; }
 @keyframes spin { to { rotate:360deg; } }
 #feed { position:relative; touch-action:pan-y; height:100%; overflow-y:scroll; scroll-snap-type:y mandatory; overscroll-behavior:contain; scrollbar-width:none; outline:0; }
-#feed::-webkit-scrollbar, #kinds::-webkit-scrollbar { display:none; }
+#feed::-webkit-scrollbar, #kinds::-webkit-scrollbar, #genres div::-webkit-scrollbar { display:none; }
 #loading { padding:40vh 24px 0; text-align:center; }
 .card { position:relative; height:100%; scroll-snap-align:start; scroll-snap-stop:always; overflow:hidden; color:var(--ink); background:linear-gradient(var(--sky) 45%, var(--low)); display:flex; justify-content:center; }
 .scene { position:absolute; inset:auto 0 40px; width:100%; height:36%; stroke:none; overflow:visible; }
@@ -91,7 +105,7 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 .card.plain .acts button { box-shadow:0 1px 6px #0002; }
 .long .scene { transform:translateY(33%); }
 .long .body { padding-bottom:23dvh; }
-.body { position:relative; width:min(680px, 100%); height:100%; padding:calc(var(--bar) + 12px) 76px 34dvh 20px; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:12px; }
+.body { position:relative; width:min(680px, 100%); height:100%; padding:calc(var(--bar) + var(--more) + 12px) 76px 34dvh 20px; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:12px; }
 .body > * { margin:0; }
 .kind { font-weight:700; font-size:15px; display:flex; flex-wrap:wrap; gap:0 10px; }
 .kind span, .by span { font-weight:500; opacity:.8; }
@@ -122,7 +136,7 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 .acts [aria-pressed=true] svg { fill:currentColor; }
 
 .card.video, .card.music, .card.short { background:var(--near); color:#fff; }
-.card.video .body, .card.music .body, .card.short .body { padding-bottom:calc(var(--dock) + 16px); padding-top:calc(var(--bar) + 4px); }
+.card.video .body, .card.music .body, .card.short .body { padding-bottom:calc(var(--dock) + 16px); padding-top:calc(var(--bar) + var(--more) + 4px); }
 .frame { position:relative; align-self:stretch; aspect-ratio:16/9; border-radius:14px; overflow:hidden; background:#000; }
 .frame:not(.tall) { margin-right:-56px; }
 /* A Short, or another upright video: the video in the middle, its buttons in a row right under it. YouTube allows nothing on top of its player,

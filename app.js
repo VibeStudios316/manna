@@ -77,8 +77,8 @@ const BODY = {
     : `${devoHead(i)}<p class="read${i.poem ? ' verse' : ''}">${esc(i.poem ? i.text : clip(i.text || '', room(i)))}</p>${choices(!i.poem && (i.text || '').length > room(i) || i.title && i.quote ? '<button type="button" class="more" data-do="read">Read it all</button>' : '')}<p class="by">${esc(devoFoot(i))}</p>`),
   author: i => `<blockquote class="big ${size(i.text)}${LINES(i)}">${esc(clip(i.text, 430))}</blockquote>${i.text.length > 430 ? '<button type="button" class="more" data-do="read">Read it all</button>' : ''}<p class="by">${esc(i.source)}<span>${esc(i.ref)}</span></p>`,
   hymn: i => `<h2>${esc(i.title)}</h2><p class="read verse">${esc(i.stanzas[0])}</p>${i.stanzas.length > 1 ? '<button type="button" class="more" data-do="read">All verses</button>' : ''}<p class="by">${esc(i.source)}</p>`,
-  podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${played.left(i.id) || mins(i.seconds)}</span></p>${infoButton}${PREVIEW
-    ? `<a class="more" target="_blank" rel="noopener" href="${esc(i.audio)}">Listen to this episode</a>`
+  podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${i.year ? `Recorded in ${i.year}` : i.kind === 'music' ? 'No ads' : played.left(i.id) || mins(i.seconds)}</span></p>${infoButton}${PREVIEW
+    ? `<a class="more" target="_blank" rel="noopener" href="${esc(i.audio)}">Listen</a>`
     : `<div class="player"><button type="button" data-do="play" aria-label="Play">${icon(PLAY)}</button><input type="range" min="0" max="1000" value="${Math.round(1000 * played.part(i.id))}" aria-label="Position"><output>${played.at(i.id) ? clock(played.at(i.id)) : mins(i.seconds)}</output></div>`}`,
   video: i => `<div class="frame ${i.tall ? 'tall' : ''}">${poster(i)}</div><h2 class="small">${esc(i.title)}</h2><div class="from"><p class="by">${esc(i.source)}</p>${infoButton}</div>`,
 };
@@ -93,18 +93,19 @@ BODY.gospel = i => i.type === 'links' ? `<ul class="links">${i.links.map(l => `<
     : `<a target="_blank" rel="noopener" href="${esc(l.url)}">${esc(l.name)}<small>${esc(l.by)}</small></a>`}</li>`).join('')}</ul>`
   : i.type === 'question' ? `<h2>${esc(i.title)}</h2><p class="read">${esc(i.text)}</p><p class="by">${esc(i.source)}<span>${esc(i.ref)}</span></p>`
   : i.type === 'verse' ? BODY.verse(i) : BODY.author(i);
-BODY.music = BODY.short = BODY.video;
+BODY.short = BODY.video;
+BODY.music = i => i.audio ? BODY.podcast(i) : BODY.video(i);
 const watch = i => `https://www.youtube.com/${i.tall ? 'shorts/' : 'watch?v='}${encodeURIComponent(i.video)}`;
 const poster = i => PREVIEW
   ? `<a target="_blank" rel="noopener" href="${watch(i)}">${drawScene(i)}<b>${icon(PLAY)}</b><span>Watch on YouTube</span></a>`
   : `<button type="button" data-do="video" aria-label="${i.kind === 'short' ? 'Turn the sound on, then pause or play' : `Play ${esc(i.title)}`}">${drawScene(i)}<img alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(i.video)}/hqdefault.jpg"><b>${icon(PLAY)}</b></button>`;
 
-const isVideo = i => i.kind === 'video' || i.kind === 'music' || i.kind === 'short';
+const isVideo = i => i.kind === 'video' || i.kind === 'music' && !i.audio || i.kind === 'short';
 
 function fill(card) {
   const i = card.item, v = taste.votes[i.id]?.v || 0, why = taste.why(i);
   card.el.innerHTML = `${isVideo(i) ? '' : drawScene(i)}
-    <div class="body"><p class="kind">${KINDS[i.kind].one}<span>${esc(i.part || (i.day ? 'Proverbs for the day' : why || i.theme))}</span></p>${BODY[i.kind](i)}</div>
+    <div class="body"><p class="kind">${KINDS[i.kind].one}<span>${esc(i.part || (i.day ? 'Proverbs for the day' : why || (i.genre ? GENRES[i.genre[0]] : i.theme)))}</span></p>${BODY[i.kind](i)}</div>
     <div class="acts">
       ${i.kind === 'short' && !PREVIEW ? `<button type="button" data-do="pause"></button><button type="button" data-do="sound" aria-pressed="${!sound}" aria-label="Mute">${icon(sound ? LOUD : QUIET)}</button>` : ''}
       <button type="button" data-do="up" aria-pressed="${v === 1}" aria-label="More like this">${icon(THUMB)}</button>
@@ -139,7 +140,7 @@ function empty(card) {
 
 function dress({ el, item }) {
   const c = sceneFor(item);
-  el.className = 'card ' + item.kind + (look === 'plain' ? ' plain' : '') + (el.classList.contains('upright') && item.tall ? ' upright' : '');
+  el.className = 'card ' + (item.kind === 'music' && item.audio ? 'song' : item.kind) + (look === 'plain' ? ' plain' : '') + (el.classList.contains('upright') && item.tall ? ' upright' : '');
   el.style.cssText = `--sky:${c.sky};--low:${c.low};--ink:${c.ink};--near:${c.near};--orb:${c.orb}`;
   el.setAttribute('aria-label', KINDS[item.kind].one);
 }
@@ -151,6 +152,32 @@ function add(item) {
   feed.append(el);
   near.observe(el); here.observe(el);
 }
+// Music has genres, and a switch for the recordings that play in the app itself, without YouTube and its ads.
+const GENRES = { worship: 'Modern worship', contemporary: 'Contemporary', hymns: 'Hymns', prayer: 'Prayer and meditation', gospel: 'Gospel', southern: 'Southern gospel', folk: 'Folk', rock: 'Rock', hiphop: 'Hip hop', choir: 'Choir and classical', instrumental: 'Instrumental', kids: 'Kids' };
+let genre = '';
+const sings = i => (only === 'music' ? !genre || i.genre.includes(genre) : !i.genre.includes('kids') && (taste.adfree || !i.audio)) && (!taste.adfree || !!i.audio);
+function genres() {
+  const nav = $('genres');
+  nav.hidden = only !== 'music';
+  document.body.toggleAttribute('data-genres', !nav.hidden);
+  if (nav.hidden) return;
+  const there = new Set(items.filter(i => i.kind === 'music' && (!taste.adfree || i.audio)).flatMap(i => i.genre));
+  if (!there.has(genre)) genre = '';
+  $('adfree').ariaChecked = taste.adfree;
+  nav.lastElementChild.innerHTML = [['', 'All'], ...Object.entries(GENRES).filter(([k]) => there.has(k))].map(([k, n]) => `<button type="button" data-genre="${k}" aria-pressed="${k === genre}">${n}</button>`).join('');
+}
+$('genres').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const row = $('genres').lastElementChild, at = row.scrollLeft;
+  if (b.id === 'adfree') {
+    taste.adfree = !taste.adfree; taste.keep();
+    toast(taste.adfree ? `Ad-free is on. There is less to choose from: ${items.filter(i => i.kind === 'music' && i.audio).length} recordings, mostly older hymns and gospel songs.` : 'All music is back. YouTube may show ads.', null, 6000);
+  } else if (b.dataset.genre === genre && now < 1) return;
+  else genre = b.dataset.genre;
+  genres(); restart();
+  row.scrollLeft = b.id === 'adfree' ? 0 : at;
+});
 // The first cards of someone new show what there is: something to read at once, then the most popular Shorts in between.
 const MIX = ['verse', 'short', 'author', 'short', 'prayer', 'video', 'short', 'verse', 'podcast'], fresh = !Object.keys(taste.seen).length;
 function more(n = 8) {
@@ -158,9 +185,10 @@ function more(n = 8) {
     for (const i of readings().slice(cards.length)) { taste.took(i); add(i); }
     return;
   }
-  const shorts = items.filter(i => i.kind === 'short'), others = only === 'short' ? [] : items.filter(i => i.kind !== 'short' && (i.kind !== 'devotional' || isToday(i) && chosen(i) && !taste.recent.includes(i.id)));
+  const shorts = items.filter(i => i.kind === 'short'), others = only === 'short' ? [] : items.filter(i => i.kind !== 'short' && (i.kind !== 'music' || sings(i)) && (i.kind !== 'devotional' || isToday(i) && chosen(i) && !taste.recent.includes(i.id)));
   for (let k = 0; k < n; k++) {
-    const list = !only || only === 'short' ? [...others, ...taste.shortlist(shorts, known)] : others, kind = !only && fresh && MIX[cards.length];
+    // YouTube decides about ads and does not tell. So the app never opens on a video, but on something to read.
+    const list = !only && !cards.length ? others.filter(i => ['verse', 'author', 'prayer'].includes(i.kind)) : !only || only === 'short' ? [...others, ...taste.shortlist(shorts, known)] : others, kind = !only && fresh && MIX[cards.length];
     const asked = kind ? list.filter(i => i.kind === kind && taste.topic(i)) : [], i = taste.pick(asked.length ? asked : list, only || kind);
     if (i) add(i);
   }
@@ -516,7 +544,7 @@ function toggleAudio(c, b) {
     if (Math.abs(a.currentTime - kept) > 5) { kept = a.currentTime; keepPlace(); }
     if (!told && a.currentTime > start + 60) { told = true; taste.enjoyed(c.item); }
   };
-  a.onerror = () => { if (audio === a) { stopAudio(); toast('This episode would not play. Try another one.'); } };
+  a.onerror = () => { if (audio === a) { stopAudio(); toast('This recording would not play. Try another one.'); } };
   bar.oninput = () => { if (a.duration) { a.placed = true; a.currentTime = a.duration * bar.value / 1000; } };
   a.play().catch(() => {});
 }
@@ -526,16 +554,16 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) keepP
 
 // ---------- actions ----------
 let toastTimer;
-function toast(t, undo) {
+function toast(t, undo, ms = undo ? 7000 : 2200) {
   $('toast').textContent = t; $('toast').className = 'on';
   if (undo) {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = 'Undo'; b.onclick = () => { $('toast').className = ''; undo(); };
     $('toast').append(b);
   }
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').className = '', undo ? 7000 : 2200);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').className = '', ms);
 }
-const label = i => isVideo(i) || i.kind === 'podcast' ? i.source : i.theme;
+const label = i => isVideo(i) || i.audio ? i.source : i.theme;
 // Sharing sends one sentence with a link to that very card. In a link, a verse from the Bible tab is written as b-John_3:16.
 const SITE = 'https://vibestudios316.github.io/manna/';
 async function share(i) {
@@ -759,7 +787,7 @@ function readAll(i) {
   else if (i.url) open(`<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}</p><p><a class="more" target="_blank" rel="noopener" href="${esc(i.url)}">Read today’s devotional</a></p>`);
   else if (i.kind === 'devotional') open(`${i.title ? `<h2>${esc(i.title)}</h2>${i.quote ? `<blockquote>${esc(i.quote)}</blockquote>` : ''}<p class="by">${esc(i.ref)}</p>` : i.poem ? '' : `<h2>${esc(i.quote || i.ref)}</h2>${i.quote ? `<p class="by">${esc(i.ref)}${bookOf(i) === 'quiet' ? '' : ', King James Version'}</p>` : ''}`}${i.poem ? `<p class="poem">${esc(i.text)}</p>` : paras(i.text || '')}<p class="by">${esc(devoFoot(i))}</p>`);
   else if (i.kind === 'hymn') open(`<h2>${esc(i.title)}</h2>${i.stanzas.map(s => `<p class="verse">${esc(s)}</p>`).join('')}<p class="by">${esc(i.source)}</p>`);
-  else if (i.kind === 'podcast' || isVideo(i)) infoPage(i);
+  else if (i.audio || isVideo(i)) infoPage(i);
   else open(`${i.title ? `<h2>${esc(i.title)}</h2>` : ''}<p class="poem">${esc(i.text)}</p><p class="by">${esc([isBible(i) ? '' : i.source, i.ref].filter(Boolean).join(', '))}</p>`);
   taste.enjoyed(i);
 }
@@ -797,7 +825,8 @@ function infoPage(i) {
   const date = i.date && new Date(i.date + 'T12:00').toLocaleDateString('en-US', { dateStyle: 'long' });
   open(`<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${esc([KINDS[i.kind].one, date, mins(i.seconds)].filter(Boolean).join(', '))}</span></p>
     ${series ? `<h3>All parts of ${esc(series.name)}</h3><ul id="parts" data-of="${esc(i.id)}"><li>Loading…</li></ul>` : ''}
-    ${isVideo(i) ? link(watch(i), 'Open in YouTube') : `${i.link ? `<h3>Episode page</h3>${link(i.link, 'Open the page')}<h3>Audio file</h3>` : ''}${link(i.audio, 'Open the audio')}`}`);
+    ${isVideo(i) ? link(watch(i), 'Open in YouTube') : i.kind === 'music' ? `<p>${i.year ? `Recorded in ${i.year}. It is in the public domain and comes from the <a target="_blank" rel="noopener" href="${esc(i.from)}">National Jukebox of the Library of Congress</a>.` : `Shared by ${esc(i.source)} under the <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/2.5/">Creative Commons Attribution 2.5</a> license.`}</p>${link(i.link, 'Open the page')}`
+      : `${i.link ? `<h3>Episode page</h3>${link(i.link, 'Open the page')}<h3>Audio file</h3>` : ''}${link(i.audio, 'Open the audio')}`}`);
   if (series) listParts(i);
 }
 // One page that stays the same, built from the cards of data/gospel.json marked for it.
@@ -885,7 +914,7 @@ function historyPage() {
   keepPlace();
   const row = ({ item: i, long }) => {
     const part = played.part(i.id);
-    return `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc([i.source, played.left(i.id) || i.kind === 'podcast' && mins(long || i.seconds)].filter(Boolean).join(', '))}</small>${part ? `<i class="part"><b style="width:${100 * part}%"></b></i>` : ''}</button></li>`;
+    return `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc([i.source, played.left(i.id) || i.audio && mins(long || i.seconds)].filter(Boolean).join(', '))}</small>${part ? `<i class="part"><b style="width:${100 * part}%"></b></i>` : ''}</button></li>`;
   };
   const unfinished = played.list.filter(e => played.at(e.item.id)).slice(0, 5), rest = played.list.filter(e => !unfinished.includes(e));
   const days = new Map();
@@ -928,7 +957,7 @@ $('page').addEventListener('click', e => {
   if (copy) navigator.clipboard.writeText(copy).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Press and hold the text to copy'; });
   if (id) {
     const i = all.get(id);
-    if (isVideo(i) || i.kind === 'podcast' || i.links) goTo(i);
+    if (isVideo(i) || i.audio || i.links) goTo(i);
     else { const fromSearch = !!$('q'); readAll(i); if (fromSearch) $('page').insertAdjacentHTML('afterbegin', back()); }
   }
   if (chapter) { const [book, ...n] = chapter.split('|'); openBible(book, ...n.map(Number)); }
@@ -1409,7 +1438,7 @@ async function refresh() {
   const p = $('pull');
   p.className = 'spin'; p.style.cssText = 'opacity:1;transform:translateY(84px)';
   const [rows] = await Promise.all([
-    Promise.race([Promise.all([get('shorts', 'short'), get('videos'), get('podcasts', 'podcast'), get('passages', 'author')]), new Promise(r => setTimeout(r, 4000, []))]),
+    Promise.race([Promise.all([get('shorts', 'short'), get('videos'), get('free_music', 'music'), get('podcasts', 'podcast'), get('passages', 'author')]), new Promise(r => setTimeout(r, 4000, []))]),
     new Promise(r => setTimeout(r, 600))]);
   rows.forEach(load);
   chips(); restart();
@@ -1450,7 +1479,7 @@ function tabs() {
   $('tabs').style.setProperty('--at', ['feed', 'shorts', 'bible'].indexOf(here));
 }
 function chips() {
-  tabs();
+  tabs(); genres();
   const row = [['', 'For you'], ...taste.sections().filter(k => !taste.hidden.includes(k) && items.some(i => i.kind === k)).map(k => [k, KINDS[k].name])];
   $('kinds').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${k === only}">${n}</button>`).join('');
   $('menu').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}"${k === only ? ' aria-current="true"' : ''}>${n}</button>`).join('')
@@ -1586,7 +1615,7 @@ $('page').addEventListener('click', e => {
 (async () => {
   const slow = get('devotionals', 'devotional');
   for (const rows of await Promise.all([get('gospel', 'gospel'), get('verses', 'verse'), get('bible_prayers', 'prayer'), get('author_prayers', 'prayer'), get('hymns', 'hymn'), get('proverbs', 'devotional'),
-    get('library', 'author'), get('passages', 'author'), get('old_soul', 'author').then(r => r.filter(i => dates.includes(i.date))), get('shorts', 'short'), get('videos'), get('podcasts', 'podcast')])) load(rows);
+    get('library', 'author'), get('passages', 'author'), get('old_soul', 'author').then(r => r.filter(i => dates.includes(i.date))), get('shorts', 'short'), get('videos'), get('free_music', 'music'), get('podcasts', 'podcast')])) load(rows);
   if (!items.length) { opened(); $('loading').textContent = 'The feed could not load. Check your connection and open the app again.'; return; }
   for (const i of items.filter(i => i.use)) items.splice(items.indexOf(i), 1);  // a pointer to a video, not a card
   const first = await shared();

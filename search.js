@@ -26,7 +26,7 @@ class Search {
     }
   }
   loadItems(items) {
-    this.rows = items.map(i => ({ item: i, title: plain(i.title || i.quote), look: plain([i.title, i.quote, i.text, i.ref, i.source, i.theme, i.part, ...(i.links || []).map(l => l.name + ' ' + l.by), ...(i.stanzas || [])].join(' ')) }));
+    this.rows = items.map(i => ({ item: i, title: plain(i.title || i.quote), look: plain([i.title, i.quote, i.text, i.ref, i.source, i.theme, i.part, ...(i.genre || []), ...(i.links || []).map(l => l.name + ' ' + l.by), ...(i.stanzas || [])].join(' ')) }));
   }
 
   // "John 3:16", "1 cor 13", "Psalm 23:1-4" -> { book, chapter, from, to }

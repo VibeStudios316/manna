@@ -1,12 +1,13 @@
-"""Refreshes data/shorts.json, data/videos.json and data/podcasts.json. Runs every day on GitHub (see .github/workflows/refresh.yml).
+"""Refreshes data/shorts.json, data/videos.json, data/free_music.json and data/podcasts.json. Runs every day on GitHub (see .github/workflows/refresh.yml).
 
 Videos come from the list in videos.txt, checked with YouTube's public oEmbed service.
 Shorts come from the Shorts page of each channel in SHORTS. YouTube does not give their length there, so the app checks
 it before a Short comes into view, and passes over any that is not 15 to 60 seconds long (see measure in app.js).
+Songs without ads come from the list in free_music.txt, checked with archive.org.
 New author passages come from next_passages.json, which build_more.py fills.
 Podcasts come from the shows' own RSS feeds. If a source cannot be read, its previous entries are kept.
 """
-import concurrent.futures as cf, datetime, email.utils, html, json, pathlib, re, sys, urllib.error, urllib.request
+import concurrent.futures as cf, datetime, email.utils, html, json, pathlib, re, sys, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -19,6 +20,23 @@ CHANNELS = {'Desiring God', 'The Gospel Coalition', 'Gospel in Life', 'Grace to 
             'C. S. Lewis Institute', 'SovereignGraceMusic', 'Founders Ministries', 'Voddie Baucham Ministries',
             'Gavin Ortlund', 'Sean McDowell', 'THE BEAT by Allen Parr', 'Daily Disciple', 'Spoken Gospel', 'Got Questions Ministries', 'Union Theology', 'Stand to Reason',
             'Every Woman a Theologian', 'The Village Church - Flower Mound'}
+# Channels for scripts/music.txt only. NAMES gives the artist where the channel is called something else.
+MUSIC = {'Alan Jackson - Topic', 'Alison Krauss - Topic', 'Andrae Crouch - Topic', 'Andrew Peterson - Topic', 'Audio Adrenaline - Topic', 'Big Daddy Weave',
+         'Billy Blue Records', 'Brooklyn Tabernacle Choir - Topic', 'Caroline Cobb', 'Casting Crowns', 'Celtic Worship', 'David Im', 'Ellie Holcomb',
+         'Flame - Topic', 'Humble Beast', 'Jon Foreman', 'Josh Garrels - Topic', 'Josh Snodgrass', 'Kaleb Brasee', 'Keith & Kristyn Getty - Topic',
+         'Keith Green - Topic', 'Mahalia Jackson - Topic', 'Malaco Gospel', 'Natalie Grant', 'Netherlands Bach Society', 'Oxford Choral Recordings',
+         'Page CXVI', 'Pat Barrett', 'Poor Bishop Hooper', 'Reach Records', 'Reawaken Hymns', 'Relient K', 'Rend Co. Kids', 'Rich Mullins - Topic',
+         'Richard Smallwood - Topic', 'Robert Shaw - Topic', 'Sandra McCracken - Topic', 'Scripture Lullabies', 'Seeds Kids Worship', 'Shai Linne - Topic',
+         'Shane & Shane - Topic', 'Skillet', 'Slugs & Bugs', 'St. Olaf College', 'Switchfoot', 'Taryn Harbridge', 'Tenebrae Choir',
+         'The Choir of Trinity College Cambridge', 'The Clark Sisters - Topic', 'The Collingsworth Family', 'The Corner Room', 'The Worship Initiative - Topic',
+         'Thousand Foot Krutch', 'for KING + COUNTRY'}
+NAMES = {'mercymeVEVO': 'MercyMe', 'JeremyCampVEVO': 'Jeremy Camp', 'MatthewWestVEVO': 'Matthew West', 'SCChapmanVEVO': 'Steven Curtis Chapman',
+         'GaitherVEVO': 'Gaither Music', 'zachwilliamsVEVO': 'Zach Williams', 'MattRedmanVEVO': 'Matt Redman', 'ChrisTomlinVEVO': 'Chris Tomlin',
+         'PhilWickhamVEVO': 'Phil Wickham', 'PassionVEVO': 'Passion', 'AndrewPetersonVEVO': 'Andrew Peterson', 'ChrisRiceVEVO': 'Chris Rice',
+         'KingsKVEVO': 'Kings Kaleidoscope', 'TheSelahVideos': 'Selah', 'CeCeWinansVEVO': 'CeCe Winans', 'EdwinHawkinsVEVO': 'The Edwin Hawkins Singers',
+         'ErnieHaase': 'Ernie Haase & Signature Sound', 'JoeyRoryVEVO': 'Joey + Rory', 'HulveyVEVO': 'Hulvey', 'REDVEVO': 'Red', 'ThirdDayVEVO': 'Third Day',
+         'RoyalChoralSoc': 'Royal Choral Society', 'apollosfirebaroque': "Apollo's Fire", 'YancynotNancy': 'Yancy',
+         'SovereignGraceMusic': 'Sovereign Grace Music'}
 SHOWS = [('Ask Pastor John', 'https://feed.desiringgod.org/ask-pastor-john.rss', 'wisdom'),
          ('Renewing Your Mind', 'https://renewingyourmind.ligonier.org/rss', 'faith'),  # the old feed, feeds.ligonier.org, stopped in 2024 and names this one
          ('Things Unseen with Sinclair Ferguson', 'https://thingsunseen.libsyn.com/rss', 'comfort'),
@@ -72,17 +90,19 @@ def save(name, rows):
     (DATA / name).write_text('[\n' + ',\n'.join(json.dumps(r, ensure_ascii=False) for r in rows) + '\n]\n', encoding='utf-8')
 
 def video(line):
-    kind, theme, shape, vid = line.split()
+    kind, theme, shape, vid = line.split() if len(line.split()) == 4 else ('music', line.split()[1], 'wide', line.split()[2])
     try: info = json.loads(get(f'https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v={vid}'))
     except urllib.error.HTTPError as e: return vid, None, f'HTTP {e.code}'   # 401: embedding off, 404: gone
     except OSError as e: return vid, 'keep', str(e)
-    if info['author_name'] not in CHANNELS: return vid, None, f"channel {info['author_name']!r}"
-    row = {'id': 'y-' + vid, 'kind': kind, 'theme': theme, 'video': vid, 'title': re.sub(r'\s*#\w+', '', info['title']).strip(), 'source': info['author_name'].replace('KeithandKristyn', 'Keith & Kristyn')}
+    name = info['author_name']
+    if name not in CHANNELS and not (kind == 'music' and (name in MUSIC or name in NAMES)): return vid, None, f'channel {name!r}'
+    row = {'id': 'y-' + vid, 'kind': kind, 'theme': theme, 'video': vid, 'title': re.sub(r'\s*#\w+', '', info['title']).strip(), 'source': NAMES.get(name, name.replace('KeithandKristyn', 'Keith & Kristyn').removesuffix(' - Topic'))}
+    if kind == 'music': row['genre'] = line.split()[0].split(',')
     if shape == 'tall': row['tall'] = True
     return vid, row, 'ok'
 
 def videos():
-    lines = [l for l in (HERE / 'videos.txt').read_text().splitlines() if l.strip() and l[0] != '#']
+    lines = [l for name in ('videos.txt', 'music.txt') for l in (HERE / name).read_text().splitlines() if l.strip() and l[0] != '#']
     before, rows = {r['video']: r for r in old('videos.json')}, []
     with cf.ThreadPoolExecutor(6) as pool:
         for vid, row, note in pool.map(video, lines):
@@ -91,6 +111,27 @@ def videos():
             if note != 'ok': print('video', vid, note)
     save('videos.json', rows)
     print(len(rows), 'videos of', len(lines))
+
+# Songs without ads, from archive.org. What is known about a recording does not change, so each is looked up once.
+def free_music():
+    known, rows = {r['id']: r for r in old('free_music.json')}, []
+    for line in (HERE / 'free_music.txt').read_text().splitlines():
+        if not line.strip() or line[0] == '#': continue
+        name, genre, theme, artist = [x.strip() for x in line.split('|')]
+        row = known.get('m-' + name)
+        if not row:
+            try: page = json.loads(get('https://archive.org/metadata/' + name))
+            except (OSError, ValueError) as e: print('song', name, e); continue
+            about, files = page.get('metadata', {}), [f for f in page.get('files', []) if f['name'].endswith('.mp3')]
+            free, year = about.get('licenseurl', '').split('creativecommons.org/')[-1].strip('/'), int((about.get('date') or '0')[:4])
+            if not files or free not in ('publicdomain/mark/1.0', 'licenses/by/2.5') or free[0] == 'p' and not 0 < year < 1926: print('song', name, 'left out:', free, year); continue
+            best = next((f for f in files if f.get('source') == 'original'), files[0])
+            row = {'id': 'm-' + name, 'kind': 'music', 'title': about['title'].strip(), 'audio': f"https://archive.org/download/{name}/{urllib.parse.quote(best['name'])}",
+                   'seconds': round(float(best['length'])), 'link': 'https://archive.org/details/' + name}
+            if free[0] == 'p': row |= {'year': year, 'from': 'https://www.loc.gov/item/' + about['external-identifier']}
+        rows.append(row | {'theme': theme, 'source': artist, 'genre': genre.split(',')})
+    save('free_music.json', rows)
+    print(len(rows), 'songs without ads')
 
 def seconds(s):
     n = 0
@@ -205,4 +246,4 @@ def passages():
         save('../scripts/next_passages.json', waiting[1:])
     print(len(waiting), 'author passages in line')
 
-shorts(); videos(); podcasts(); passages()
+shorts(); videos(); free_music(); podcasts(); passages()

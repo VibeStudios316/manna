@@ -1,0 +1,77 @@
+# archive.org-id | genre[,genre] | theme | performer    Recordings without ads that may be shared, also in an app that earns money.
+# A recording belongs here only if the song itself is out of copyright (its writers died before 1956) and the recording is
+# either out of copyright (Library of Congress National Jukebox, issued before 1926) or shared by the performers
+# themselves under Creative Commons Attribution. refresh.py checks the licence and the year.
+loc-jukebox-128141-swing-low-sweet-chariot | gospel | hope | Fisk University Jubilee Singers
+loc-jukebox-665185-were-you-there | gospel | gospel | Fisk University Jubilee Singers
+loc-jukebox-128181-there-is-a-balm-in-gilead | gospel | comfort | Fisk University Jubilee Singers
+loc-jukebox-128182-roll-jordan-roll | gospel | hope | Fisk University Jubilee Singers
+loc-jukebox-665209-i-ain-t-goin-to-study-war-no-more | gospel | peace | Fisk University Jubilee Singers
+loc-jukebox-653180-good-news-the-chariot-s-coming | gospel | hope | Fisk University Jubilee Singers
+loc-jukebox-128142-i-couldn-t-hear-nobody-pray | gospel | faith | Fisk University Jubilee Singers
+loc-jukebox-665138-i-want-to-be-ready | gospel | faith | Fisk University Jubilee Singers
+loc-jukebox-665188-you-hear-the-lambs-a-cryin | gospel | comfort | Fisk University Jubilee Singers
+loc-jukebox-128180-little-david-play-on-yo-harp | gospel | courage | Fisk University Jubilee Singers
+loc-jukebox-128259-great-campmeeting | gospel | hope | Fisk University Jubilee Singers
+loc-jukebox-673481-hope-i-ll-join-the-band | gospel | hope | Fisk University Jubilee Singers
+loc-jukebox-11026-go-down-moses | gospel | courage | Tuskegee Institute Singers
+loc-jukebox-187640-steal-away | gospel | comfort | Tuskegee Institute Singers
+loc-jukebox-14870-the-old-time-religion | gospel | faith | Tuskegee Institute Singers
+loc-jukebox-71993-my-lord-what-a-mornin | gospel | hope | Marian Anderson
+loc-jukebox-61720-a-mighty-fortress-is-our-god | hymns | strength | Trinity Male Choir
+loc-jukebox-119201-holy-holy-holy | hymns | praise | Trinity Choir
+loc-jukebox-43557-christ-the-lord-is-risen-to-day | hymns | hope | Trinity Quartet
+loc-jukebox-19919-angels-from-the-realms-of-glory | hymns | praise | Trinity Choir
+loc-jukebox-50636-nearer-my-god-to-thee | hymns | comfort | Peerless Quartet
+loc-jukebox-652434-what-a-friend-we-have-in-jesus | hymns | comfort | Henry Burr
+loc-jukebox-28551-god-be-with-you-till-we-meet-again | hymns | peace | Orpheus Quartet
+loc-jukebox-130936-in-the-cross-of-christ-i-glory | hymns | gospel | Trinity Choir
+loc-jukebox-133562-the-precious-name | hymns | praise | Trinity Choir
+loc-jukebox-11743-abide-with-me | hymns | comfort | Elsie Baker and Olive Kline
+loc-jukebox-61718-oh-god-our-help-in-ages-past | hymns | strength | Trinity Male Choir
+loc-jukebox-653373-jesus-lover-of-my-soul | hymns | comfort | Henry Burr
+loc-jukebox-125722-my-jesus-i-love-thee | hymns | praise | Frederic Freemantel
+loc-jukebox-761413-nothing-but-the-blood-of-jesus | hymns | gospel | Metropolitan Trio
+loc-jukebox-135190-rock-of-ages | hymns | grace | Louise Homer and Alma Gluck
+loc-jukebox-59819-pass-me-not-o-gentle-saviour | hymns | grace | Charles Harrison and Clifford Cairns
+loc-jukebox-189493-saviour-like-a-shepherd-lead-us | hymns | comfort | Elsie Baker and Olive Kline
+loc-jukebox-126943-my-faith-looks-up-to-thee | hymns | faith | Trinity Choir
+loc-jukebox-27967-softly-and-tenderly | hymns | gospel | Henry Burr
+loc-jukebox-5463-onward-christian-soldiers | hymns | courage | Haydn Quartet
+loc-jukebox-70472-day-is-dying-in-the-west | hymns | praise | Trinity Choir
+loc-jukebox-56503-lord-i-m-coming-home | hymns | forgiveness | Henry Burr
+loc-jukebox-130938-hark-the-herald-angels-sing | hymns | praise | Trinity Choir
+loc-jukebox-121174-safe-in-the-arms-of-jesus | hymns | comfort | Trinity Choir
+loc-jukebox-668111-i-heard-the-voice-of-jesus-say | hymns | peace | Gipsy Smith
+loc-jukebox-16658-in-the-garden | hymns,southern | comfort | Homer Rodeheaver and Mrs. William Asher
+loc-jukebox-12876-since-jesus-came-into-my-heart | hymns,southern | grace | Homer Rodeheaver
+loc-jukebox-133692-the-unclouded-day | hymns,southern | hope | Homer Rodeheaver
+loc-jukebox-673883-shall-we-gather-at-the-river | hymns,southern | hope | Homer Rodeheaver and Mrs. William Asher
+loc-jukebox-59825-life-s-railway-to-heaven | southern | faith | Charles Harrison and Clifford Cairns
+loc-jukebox-306153-hallelujah-chorus | choir | praise | Victor Oratorio Chorus
+loc-jukebox-14909-and-the-glory-of-the-lord | choir | praise | Victor Mixed Chorus
+loc-jukebox-131545-i-know-that-my-redeemer-liveth | choir | hope | Lucy Isabelle Marsh
+loc-jukebox-43568-god-so-loved-the-world | choir | gospel | Trinity Quartet
+loc-jukebox-325694-o-rest-in-the-lord | choir,prayer | peace | Elsie Baker
+loc-jukebox-122147-but-the-lord-is-mindful-of-his-own | choir | comfort | Corinne Morgan
+JeremyWestcottThisIsMyFather_sWorld | prayer,instrumental | praise | Jeremy Westcott
+JeremyWestcottBeThouMyVision_Instrumental_ | prayer,instrumental | wisdom | Jeremy Westcott
+JeremyWestcottWhatAFriendWeHaveInJesus | prayer,instrumental | comfort | Jeremy Westcott
+JeremyWestcottItIsWellWithMySoul | prayer,instrumental | peace | Jeremy Westcott
+JeremyWestcottHolyHolyHoly | prayer,instrumental | praise | Jeremy Westcott
+JeremyWestcottDrawMeNearer | prayer,instrumental | faith | Jeremy Westcott
+JeremyWestcottWhenISurveyTheWondrousCross | prayer,instrumental | gospel | Jeremy Westcott
+JeremyWestcottThereIsAFountain | prayer,instrumental | grace | Jeremy Westcott
+HighlandBaptistChurchChoirIAmRedeemed_0 | hymns | grace | Highland Baptist Church Choir
+HighlandBaptistChurchChoirANewNameInGlory | hymns | grace | Highland Baptist Church Choir
+HighlandBaptistChurchChoirWheretheSoulNeverDies | southern | hope | Highland Baptist Church Choir
+HighlandBaptistChurchchoirSilentNight | hymns | peace | Highland Baptist Church Choir
+HighlandBaptistChurchchoirOHolyNight | hymns | praise | Highland Baptist Church Choir
+HighlandBaptistChurchChoirAmazingGrace | hymns | grace | Highland Baptist Church
+HighlandBaptistChurchChoirItCameUponAMidnightClear | hymns | peace | Highland Baptist Church Choir
+HighlandBaptistChurchChoirStandingOnthePromises | hymns | faith | Highland Baptist Church Choir
+HighlandBaptistChurchChoirRockofAges | hymns | grace | Highland Baptist Church Choir
+HighlandBaptistChurchToGodBetheGlory | hymns | praise | Highland Baptist Church Choir
+HighlandBaptistChurchMoreAboutJesus | hymns | faith | Highland Baptist Church Choir
+HighlandBaptistChurchIStandAmazedinthePresence | hymns | praise | Highland Baptist Church Choir
+LindaLongI_mAChildOftheKing | hymns | hope | Linda Long
