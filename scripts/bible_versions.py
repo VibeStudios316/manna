@@ -1,7 +1,7 @@
 """Lists every Bible the YouVersion app key can open, for the version picker, and reports how that went without showing the key.
 
 Usage (deploy.yml): python3 scripts/bible_versions.py _site/data/versions.json
-Without the file the app asks YouVersion itself, so a failure here does not stop the site from going online.
+If YouVersion does not answer, the site goes online with the list in data/versions.json, from 2026-12-27.
 """
 import json, os, sys, urllib.error, urllib.parse, urllib.request
 KEY = os.environ.get('YOUVERSION_APP_KEY', '').strip()
