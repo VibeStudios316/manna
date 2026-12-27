@@ -151,13 +151,19 @@ function add(item) {
   feed.append(el);
   near.observe(el); here.observe(el);
 }
+// The first cards of someone new show what there is: something to read at once, then the most popular Shorts in between.
+const MIX = ['verse', 'short', 'author', 'short', 'prayer', 'video', 'short', 'verse', 'podcast'], fresh = !Object.keys(taste.seen).length;
 function more(n = 8) {
   if (only === 'devotional') {  // these come to an end
     for (const i of readings().slice(cards.length)) { taste.took(i); add(i); }
     return;
   }
   const shorts = items.filter(i => i.kind === 'short'), others = only === 'short' ? [] : items.filter(i => i.kind !== 'short' && (i.kind !== 'devotional' || isToday(i) && chosen(i) && !taste.recent.includes(i.id)));
-  for (let k = 0; k < n; k++) { const i = taste.pick(!only || only === 'short' ? [...others, ...taste.shortlist(shorts, known)] : others, only); if (i) add(i); }
+  for (let k = 0; k < n; k++) {
+    const list = !only || only === 'short' ? [...others, ...taste.shortlist(shorts, known)] : others, kind = !only && fresh && MIX[cards.length];
+    const asked = kind ? list.filter(i => i.kind === kind && taste.topic(i)) : [], i = taste.pick(asked.length ? asked : list, only || kind);
+    if (i) add(i);
+  }
   measure();
 }
 // After a vote, drop the cards that have not been reached yet and pick them again.
@@ -224,6 +230,7 @@ const here = new IntersectionObserver(es => {
 
 // ---------- players ----------
 function startVideo(c, quiet) {
+  if ($('ask')) return;  // the question about topics lies over the feed
   if (c.item.kind === 'short') return startShort(c, !quiet);
   const box = c.el.querySelector('.frame');
   if (!box) return;
@@ -860,7 +867,7 @@ function profilePage() {
     <h2>My likes</h2>${any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}` : '<p>Nothing yet. Give a few cards a thumbs up or down and your likes will show here.</p>'}
     ${taste.blocked.length ? `<h3>Hidden channels</h3><p>A thumbs down on a Short hides its YouTube channel.</p><ul class="blocked">${taste.blocked.map(s => `<li><span>${esc(s)}</span><button type="button" data-unblock="${esc(s)}" aria-label="Show ${esc(s)} again">Show again</button></li>`).join('')}</ul>` : ''}
     <h3>Settings</h3><label class="switch"><input type="checkbox" id="autoplay" ${taste.autoplay ? 'checked' : ''}> Start videos on their own, with the sound off</label>
-    <button type="button" id="arrange-too" class="more">Edit sections</button> <button type="button" id="books-too" class="more">Daily devotionals</button>
+    <button type="button" id="arrange-too" class="more">Edit sections</button> <button type="button" id="books-too" class="more">Daily devotionals</button> <button type="button" id="topics-too" class="more">Topics</button>
     ${any ? '<button type="button" id="reset" class="more">Start over</button>' : ''}
     <h3>About</h3><p>Your likes, your history and your streak stay on this device. Verses are from the Berean Standard Bible, which is in the public domain. Prayers come from the Bible or from historic Christian prayer books. Videos and podcasts play from the ministries that made them. The older books, such as Spurgeon’s, are in the public domain. Newer authors appear only in short quotes.</p>`);
 }
@@ -1460,7 +1467,7 @@ function guide() {
   if (PREVIEW || inApp || note('manna-saved') || Date.now() - guided < HOURS * 36e5 || document.hidden) return;
   const steps = guideSteps();
   if (!steps) return;
-  if (sheet.open || !$('menu').hidden || !$('bible').hidden || now < 1 && Date.now() - linked < 45e3) return setTimeout(guide, 5000);  // not over something they are doing, or a card someone sent them
+  if ($('opening') || sheet.open || !$('menu').hidden || !$('bible').hidden || now < 1 && Date.now() - linked < 45e3) return setTimeout(guide, 5000);  // not over something they are doing, or a card someone sent them
   guided = Date.now();
   try { sessionStorage.setItem('manna-guide', guided); } catch {}
   open(`<img src="icons/icon-192.png" alt=""><h1>Save Manna to your ${/Android|iP(hone|od|ad)/.test(agent) || isIPad ? 'home screen' : 'computer'}</h1><p>It opens like an app, with one tap.</p>`
@@ -1478,14 +1485,62 @@ $('page').addEventListener('click', async e => {
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(guide, 2500); });
 
+// ---------- opening ----------
+// The sunrise plays for about two seconds. A tap ends it, and it never outlasts them unless the feed is still loading.
+const SUNRISE = still.matches ? 900 : 1900;
+let sunUp = false;
+function opened(ask) {
+  const box = $('opening');
+  if (!box) return;
+  const end = () => { if (sunUp) return; sunUp = true; ask ? askTopics(box) : leave(box); };
+  box.addEventListener('click', end);
+  if (hurry) return end();
+  setTimeout(end, Math.max(0, SUNRISE - performance.now()));
+}
+let hurry = false;  // tapped before the feed was there
+$('opening')?.addEventListener('click', () => { hurry = true; });
+function leave(box) {
+  $('ask')?.remove();
+  for (const id of ['top', 'window', 'tabs', 'steps']) $(id).inert = false;
+  box.className = 'gone';
+  setTimeout(() => box.remove(), 320);
+}
+const topicList = () => `<div class="topics" role="group" aria-label="Topics">${Object.entries(TOPICS).map(([k, t]) => `<button type="button" data-topic="${k}" aria-pressed="${taste.topics.includes(k)}">${t.name}</button>`).join('')}</div>`;
+const pressed = box => [...box.querySelectorAll('[data-topic][aria-pressed=true]')].map(b => b.dataset.topic);
+function askTopics(box) {
+  for (const id of ['top', 'window', 'tabs', 'steps']) $(id).inert = true;
+  box.insertAdjacentHTML('beforeend', `<div id="ask" role="dialog" aria-labelledby="ask-title"><h1 id="ask-title" tabindex="-1">What would you like more of?</h1><p>Manna is an endless feed of Bible verses, prayers and teaching, to scroll instead of social media.</p>${topicList()}<button type="button" class="more" id="topics-go" disabled>Show my feed</button><button type="button" class="later" id="topics-skip">Skip</button></div>`);
+  box.classList.add('asks');
+  const lift = () => { const h = $('ask')?.offsetHeight; if (h) box.style.setProperty('--ground', `${h}px`); };
+  lift(); addEventListener('resize', lift);
+  $('ask-title').focus({ preventScroll: true });
+  $('ask').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.topic) { b.ariaPressed = b.ariaPressed !== 'true'; $('topics-go').disabled = !pressed(box).length; return; }
+    removeEventListener('resize', lift);
+    taste.choose(b.id === 'topics-go' ? pressed(box) : []);
+    leave(box);
+    if (taste.topics.length) restart();
+  });
+}
+function topicsPage() { open(`<h1>Topics</h1><p>Choose what you would like more of. Your thumbs count more and more as you use them.</p>${topicList()}`); }
+$('page').addEventListener('click', e => {
+  if (e.target.id === 'topics-too') return topicsPage();
+  const b = e.target.closest('[data-topic]');
+  if (!b) return;
+  b.ariaPressed = b.ariaPressed !== 'true';
+  taste.choose(pressed($('page'))); rethink();
+});
+
 (async () => {
   const slow = get('devotionals', 'devotional');
   for (const rows of await Promise.all([get('gospel', 'gospel'), get('verses', 'verse'), get('bible_prayers', 'prayer'), get('author_prayers', 'prayer'), get('hymns', 'hymn'), get('proverbs', 'devotional'),
     get('library', 'author'), get('passages', 'author'), get('old_soul', 'author').then(r => r.filter(i => dates.includes(i.date))), get('shorts', 'short'), get('videos'), get('podcasts', 'podcast')])) load(rows);
-  if (!items.length) { $('loading').textContent = 'The feed could not load. Check your connection and open the app again.'; return; }
+  if (!items.length) { opened(); $('loading').textContent = 'The feed could not load. Check your connection and open the app again.'; return; }
   for (const i of items.filter(i => i.use)) items.splice(items.indexOf(i), 1);  // a pointer to a video, not a card
   const first = await shared();
-  $('loading').remove(); chips(); restart(first); setTimeout(guide, 2500);
+  $('loading').remove(); chips(); restart(first); opened(!first && fresh && !taste.asked); setTimeout(guide, 2500);
   if (location.hash === '#bible') { history.replaceState(null, '', './'); openBible(); }  // back from signing in
   load(await slow); await loadBooks(); chips();
   for (const { item } of played.list) if (!all.has(item.id)) all.set(item.id, item);  // what has left the feed still opens from the history

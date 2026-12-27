@@ -106,3 +106,16 @@ test('someone new sees the most watched and liked Shorts first, and later their 
   assert.ok(shown.slice(0, 20).filter(Boolean).every(n => n > 250));
   assert.ok(t.shortlist(shorts, () => true).length > 5);
 });
+test('the topics someone chose give the feed its start, and count for less with every vote', () => {
+  const kept = {}, store = { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } };
+  const t = new Taste(store), items = Array.from({ length: 200 }, (_, n) => ({ id: 'i' + n, kind: 'verse', theme: n % 10 ? 'wisdom' : 'peace', text: n % 10 === 1 ? 'Do not be anxious' : 'x', source: 'BSB' }));
+  t.choose(['peace']);
+  assert.equal(t.topic(items[0]), 'peace'); assert.equal(t.topic(items[1]), 'peace'); assert.equal(t.topic(items[2]), undefined);
+  assert.equal(t.why(items[1]), 'You chose Peace and anxiety');
+  let hits = 0; for (let n = 0; n < 60; n++) if (t.topic(t.pick(items))) hits++;
+  assert.ok(hits > 25);  // a fifth of all items
+  const start = t.lean(items[0]);
+  for (let n = 0; n < 40; n++) t.vote(items[n], 1);
+  assert.ok(t.lean(items[0]) < start / 2);
+  assert.deepEqual(new Taste(store).topics, ['peace']);
+});

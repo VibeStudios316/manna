@@ -9,6 +9,44 @@ html[data-held]::-webkit-scrollbar { display:none; }
 html[data-held] body { position:fixed; inset:0; height:auto; }
 button, input { font:inherit; color:inherit; }
 button { cursor:pointer; border:0; background:none; touch-action:manipulation; }
+
+/* The opening. --ground is how high the hills stand; the question about topics lifts them. */
+#opening { --ground:40%; --up:#fbd58d; --low:#f08f5a; --dim:#3a1a33; --glow:#fff1cf; --hill:#d9694f; --soil:#5f2142; --ink:#3b1524; position:fixed; z-index:10; inset:0; overflow:hidden; background:var(--dim); color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+[data-mode=dark] #opening { --up:#472039; --low:#a4503f; --dim:#12070f; --glow:#f7d9a8; --hill:#5a2436; --soil:#1c0a15; --ink:#fbeadb; }
+#opening.gone { opacity:0; transition:opacity .3s; pointer-events:none; }
+.dawn, .dawn > * { position:absolute; }
+.dawn { inset:0; }
+.dawn::before { content:""; position:absolute; inset:0; background:linear-gradient(var(--up) 25%, var(--low) 75%); animation:show 1.2s ease-out both; }
+.dawn svg { stroke:none; }
+.dawn .word { left:50%; top:max(56px, 17%); width:min(210px, 52vw); translate:-50% 0; fill:var(--ink); animation:rise .7s .45s ease-out both; }
+.dawn .sun { left:50%; bottom:calc(var(--ground) + 4px); width:min(190px, 48vw, 34vh); aspect-ratio:1; border-radius:50%; background:var(--glow); box-shadow:0 0 0 clamp(18px, 6vw, 34px) color-mix(in srgb, var(--glow) 35%, transparent); translate:-50% 0; animation:sunrise 1.35s cubic-bezier(.2,.7,.3,1) both; }
+.dawn .back, .dawn .front { left:0; width:100%; height:calc(var(--ground) + 3%); bottom:0; }
+.dawn .back { fill:var(--hill); height:calc(var(--ground) + 9%); }
+.dawn .front { fill:var(--soil); }
+.dawn .loaf { left:50%; bottom:calc(var(--ground) - 4% - 6px); width:min(150px, 38vw, 26vh); translate:-50% 0; }
+.loaf .crust { fill:#c9793a; }
+.loaf .light { fill:#eab06a; }
+.loaf .score { stroke:#7d3f1c; stroke-width:5; fill:none; }
+.loaf .shadow { fill:#0004; }
+@keyframes show { from { opacity:0; } }
+@keyframes rise { from { opacity:0; transform:translateY(14px); } }
+@keyframes sunrise { from { transform:translateY(125%); } }
+#ask { position:absolute; inset:auto 0 0; max-height:100%; overflow-y:auto; margin:0 auto; padding:26px 20px calc(18px + env(safe-area-inset-bottom)); background:var(--paper); color:var(--pen); border-radius:24px 24px 0 0; text-align:center; cursor:default; animation:ask .4s ease-out both; }
+@keyframes ask { from { transform:translateY(100%); } }
+#opening.asks .word { animation:none; opacity:0; }
+#opening.asks .loaf { bottom:calc(var(--ground) - 3px); }
+#opening.asks .shadow { display:none; }
+#ask h1 { outline:0; }
+#opening.asks .dawn > * { transition:bottom .4s ease-out, height .4s ease-out, opacity .3s; }
+#ask h1 { margin:0 0 6px; font-size:27px; line-height:1.2; }
+#ask p { max-width:30em; margin:0 auto 14px; }
+.topics { display:grid; grid-template-columns:1fr 1fr; gap:8px; max-width:520px; margin:0 auto 14px; padding:0; }
+.topics button { min-height:52px; padding:6px 10px; border-radius:16px; background:var(--tint); font-weight:600; line-height:1.2; }
+.topics [aria-pressed=true] { background:var(--pen); color:var(--paper); }
+#ask .more { justify-content:center; width:100%; max-width:520px; min-height:50px; border-radius:25px; background:var(--pen); color:var(--paper); font-size:17px; }
+#ask .more:disabled { opacity:.35; }
+@media (max-height:640px) { #ask { padding-top:16px; } #ask h1 { font-size:23px; } #ask p { font-size:15px; line-height:1.35; margin-bottom:10px; } .topics button { min-height:46px; font-size:15px; } #ask .later { margin-top:0; } }
+@media (prefers-reduced-motion:reduce) { #opening *, .dawn::before { animation:none !important; } }
 :focus-visible { outline:3px solid currentColor; outline-offset:2px; }
 svg { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-weight:400; text-wrap:pretty; }

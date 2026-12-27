@@ -13,6 +13,17 @@ const KINDS = {
 };
 const THEMES = ['hope', 'peace', 'faith', 'love', 'strength', 'courage', 'grace', 'forgiveness', 'gospel', 'wisdom', 'comfort', 'praise', 'gratitude'];
 const FIRST = 60;  // Shorts
+// What a person can ask for more of. An item belongs to a topic by its theme, its kind, or the words in its title or text.
+const TOPICS = {
+  peace: { name: 'Peace and anxiety', themes: ['peace'], words: /anxi|worry|worried|panic|\bpeace|calm|afraid|\bfear/i },
+  hope: { name: 'Hope in hard times', themes: ['hope', 'comfort'], words: /suffer|grief|griev|trials?\b|hard times|hardship|sorrow|lonel|depress/i },
+  prayer: { name: 'Prayer', themes: [], kinds: ['prayer'], words: /\bpray(?!er book)/i },
+  family: { name: 'Marriage and family', themes: ['love'], words: /marriage|\bmarry|husband|\bwi(fe|ves)\b|\bparent|famil|motherhood|\bdating|\bkids\b|household/i },
+  bible: { name: 'Knowing the Bible', themes: [], words: /bible|scripture|testament|word of god|genesis|psalms|proverbs|hebrew|greek|commandment/i, sources: ['BibleProject', 'Spoken Gospel'] },
+  forgiveness: { name: 'Forgiveness and grace', themes: ['forgiveness', 'grace'], words: /forgiv|mercy/i },
+  purpose: { name: 'Purpose and work', themes: ['strength', 'courage'], words: /purpose|calling\b|vocation|\bwork(s|ing|place)?\b|\bjob\b|career|success|money|wealth|busy/i },
+  new: { name: 'New to faith', themes: ['gospel'], kinds: ['gospel'], words: /who is jesus|good news|salvation|born again|gospel|doubt|who created|evidence/i },
+};
 
 class Taste {
   constructor(store) {
@@ -31,14 +42,16 @@ class Taste {
     this.hidden = saved.hidden || [];   // the sections taken off the top row and the menu
     this.blocked = saved.blocked || []; // YouTube channels never to show again, after a thumbs down on one of their Shorts
     this.books = saved.books || ['spurgeon'];  // the daily devotionals to show
+    this.topics = saved.topics || [];  // keys of TOPICS
+    this.asked = !!saved.asked;        // whether the question about them was shown
     this.recent = [];
     this.channels = [];  // of the last few Shorts
     this.lastKind = '';
     this.weigh();
   }
   keep() {
-    const { votes, watched, seen, saved, skip, fits, autoplay, days, order, hidden, blocked, books } = this;
-    try { this.store?.setItem('manna', JSON.stringify({ votes, watched, seen, saved, skip, fits, autoplay, days, order, hidden, blocked, books })); } catch {}
+    const { votes, watched, seen, saved, skip, fits, autoplay, days, order, hidden, blocked, books, topics, asked } = this;
+    try { this.store?.setItem('manna', JSON.stringify({ votes, watched, seen, saved, skip, fits, autoplay, days, order, hidden, blocked, books, topics, asked })); } catch {}
   }
   static keys(item) {
     const keys = ['kind:' + item.kind, 'theme:' + item.theme];
@@ -58,6 +71,19 @@ class Taste {
     this.weigh(); this.keep();
     return now;
   }
+  choose(topics) { this.topics = topics; this.asked = true; this.fitting = new Map(); this.keep(); }
+  // The topic the person asked for that an item belongs to, if any.
+  topic(i) {
+    if (!this.topics.length) return;
+    this.fitting ||= new Map();
+    if (!this.fitting.has(i.id)) this.fitting.set(i.id, this.topics.find(k => {
+      const t = TOPICS[k];
+      return t && (t.themes.includes(i.theme) || t.kinds?.includes(i.kind) || t.sources?.includes(i.source) || t.words.test(i.title || i.text || ''));
+    }));
+    return this.fitting.get(i.id);
+  }
+  // Topics give the feed its start. With every vote they count for less, down to a third.
+  lean(i) { return this.topic(i) ? 2.2 * Math.max(1 / 3, 1 - Object.keys(this.votes).length / 30) : 0; }
   static heat(i) { return (i.views || 0) + 20 * (i.likes ?? (i.views || 0) / 30); }  // about one viewer in twenty to thirty taps like
   static onYouTube(item) { return ['short', 'video', 'music'].includes(item.kind); }
   hides(item) { return Taste.onYouTube(item) && this.blocked.includes(item.source); }
@@ -105,7 +131,7 @@ class Taste {
     this.keep();
     return i < 0;
   }
-  reset() { this.votes = {}; this.watched = {}; this.blocked = []; this.weigh(); this.keep(); }
+  reset() { this.votes = {}; this.watched = {}; this.blocked = []; this.choose([]); this.weigh(); this.keep(); }
 
   // Disliked items never come back. Everything else can, but items seen least come first, so the feed cannot run out.
   pick(items, only) {
@@ -115,12 +141,12 @@ class Taste {
     if (!pool.length) return null;
     const by = {};
     for (const i of pool) (by[i.kind] ||= []).push(i);
-    const kind = Taste.draw(Object.keys(by), k => KINDS[k].base * Math.exp(.35 * this.weight('kind:' + k)) * (k === this.lastKind ? .25 : 1));
+    const kind = Taste.draw(Object.keys(by), k => KINDS[k].base * Math.exp(.35 * this.weight('kind:' + k) + (this.topics.some(t => TOPICS[t]?.kinds?.includes(k)) ? .8 : 0)) * (k === this.lastKind ? .25 : 1));
     let list = by[kind];
     const mine = new Set(list.map(i => i.id)), gap = Math.min(mine.size - 1, 60);
     const last = gap ? new Set(this.recent.filter(id => mine.has(id)).slice(-gap)) : new Set();
     list = list.filter(i => !last.has(i.id));
-    const item = Taste.draw(list, i => Math.exp(.45 * this.weight('theme:' + i.theme) + .5 * this.weight('source:' + i.source)) / (1 + (this.seen[i.id] || 0)) ** 1.5);
+    const item = Taste.draw(list, i => Math.exp(.45 * this.weight('theme:' + i.theme) + .5 * this.weight('source:' + i.source) + this.lean(i)) / (1 + (this.seen[i.id] || 0)) ** 1.5);
     this.took(item);
     return item;
   }
@@ -133,7 +159,7 @@ class Taste {
     let list = pool.filter(i => (this.seen[i.id] || 0) === least);
     for (const test of [known, i => !this.channels.includes(i.source)]) if (list.some(test)) list = list.filter(test);
     // Someone new sees what most people watched and liked on YouTube first. After that, their own votes decide.
-    if (shorts.filter(i => this.seen[i.id]).length < FIRST && list.some(i => i.views)) list = list.sort((a, b) => Taste.heat(b) - Taste.heat(a)).slice(0, 5);
+    if (shorts.filter(i => this.seen[i.id]).length < FIRST && list.some(i => i.views)) list = list.sort((a, b) => Taste.heat(b) * Math.exp(this.lean(b)) - Taste.heat(a) * Math.exp(this.lean(a))).slice(0, 5);
     return list;
   }
   took(item) {
@@ -145,7 +171,8 @@ class Taste {
   why(item) {
     if (this.weight('source:' + item.source) >= 1) return `Because you like ${item.source}`;
     if (this.weight('theme:' + item.theme) >= 2) return `Because you like ${item.theme}`;
-    return '';
+    const topic = this.topic(item);
+    return topic ? `You chose ${TOPICS[topic].name}` : '';
   }
   static draw(list, weight) {
     const w = list.map(weight);
