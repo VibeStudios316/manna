@@ -17,9 +17,11 @@
 </head>
 <body>
 <header id="top">
-  <strong>Manna</strong>
+  <button type="button" id="name" aria-label="Manna, all categories" aria-expanded="false" aria-controls="menu"><strong>Manna</strong><svg viewBox="0 0 24 24"><path d="m6 9.500 6 6 6-6"/></svg></button>
   <button type="button" id="find" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5"/></svg></button>
   <nav id="kinds" aria-label="What to show"></nav>
+  <div id="shade" hidden></div>
+  <nav id="menu" aria-label="All categories" hidden></nav>
 </header>
 
 <div id="window"><main id="feed" tabindex="-1" aria-label="Feed"><p id="loading">Opening your feed…</p></main></div>

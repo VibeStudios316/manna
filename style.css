@@ -9,7 +9,17 @@ svg { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stro
 h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-weight:400; text-wrap:pretty; }
 
 #top { position:fixed; z-index:3; inset:0 0 auto; height:var(--bar); padding-left:max(20px, calc(50vw - 320px)); display:flex; align-items:center; gap:14px; color:var(--ink); }
-#top strong { flex:none; font-size:22px; }
+#top strong { font-size:22px; }
+#name { flex:none; height:44px; padding:0; display:flex; align-items:center; gap:3px; }
+#name svg { width:18px; height:18px; transition:rotate .15s; }
+#name[aria-expanded=true] svg { rotate:180deg; }
+#top.open { z-index:5; }
+#shade { position:fixed; inset:0; }
+#menu { position:absolute; top:calc(var(--bar) - 4px); left:max(12px, calc(50vw - 328px)); width:min(250px, calc(100vw - 24px)); max-height:calc(100dvh - var(--bar) - 72px); overflow-y:auto; overscroll-behavior:contain; padding:8px; border-radius:16px; background:var(--orb); color:var(--near); box-shadow:0 6px 24px #0005; }
+#shade[hidden], #menu[hidden] { display:none; }
+#menu button { display:block; width:100%; min-height:46px; padding:0 14px; border-radius:10px; font-size:17px; font-weight:500; text-align:left; }
+#menu [aria-current] { background:var(--near); color:var(--orb); font-weight:700; }
+@media (hover:hover) { #menu button:not([aria-current]):hover { background:#0001; } }
 #find { flex:none; width:44px; height:44px; padding:10px; margin:0 -6px; }
 #kinds { display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; padding-right:16px; }
 #kinds button { flex:none; height:44px; padding:0 12px; font-weight:500; opacity:.75; }

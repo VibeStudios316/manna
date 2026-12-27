@@ -909,14 +909,33 @@ function tabs() {
 }
 function chips() {
   tabs();
-  $('kinds').innerHTML = [['', 'For you'], ...Object.entries(KINDS).map(([k, v]) => [k, v.name])]
-    .filter(([k]) => !k || items.some(i => i.kind === k))
-    .map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${k === only}">${n}</button>`).join('');
+  const row = [['', 'For you'], ...Object.entries(KINDS).map(([k, v]) => [k, v.name])].filter(([k]) => !k || items.some(i => i.kind === k));
+  $('kinds').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${k === only}">${n}</button>`).join('');
+  $('menu').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}"${k === only ? ' aria-current="true"' : ''}>${n}</button>`).join('');
 }
-$('kinds').addEventListener('click', e => {
+for (const id of ['kinds', 'menu']) $(id).addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
+  menu(false);
   show(b.dataset.kind);
+});
+// The list of every category, under the name of the app.
+function menu(open) {
+  $('menu').hidden = $('shade').hidden = !open;
+  $('top').classList.toggle('open', open);
+  $('name').ariaExpanded = open;
+}
+$('name').onclick = () => {
+  menu($('menu').hidden);
+  if (!$('menu').hidden) $('menu').querySelector('[aria-current]').focus({ focusVisible: false });
+};
+$('shade').onclick = () => menu(false);
+$('top').addEventListener('keydown', e => {
+  if ($('menu').hidden) return;
+  const rows = [...$('menu').children], d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (e.key === 'Escape') { menu(false); $('name').focus(); }
+  if (d) { e.preventDefault(); rows[(rows.indexOf(document.activeElement) + d + rows.length) % rows.length].focus(); }
+  if (d || e.key === 'Escape') e.stopPropagation();
 });
 
 (async () => {
