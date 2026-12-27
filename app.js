@@ -501,11 +501,13 @@ function readAll(i) {
   } else open(`${i.title ? `<h2>${esc(i.title)}</h2>` : ''}<p class="poem">${esc(i.text)}</p><p class="by">${esc([isBible(i) ? '' : i.source, i.ref].filter(Boolean).join(', '))}</p>`);
   taste.enjoyed(i);
 }
-// The words are the owner's own.
 function aboutPage() {
   open(`<h1>About Manna</h1>
-    <p>This app is designed to reduce negative content from being so pervasive on someone’s phone who is seeking to grow in their relationship with Christ.</p>
-    <p>The point is to reduce negative doomscrolling and replace it with spiritual food (Manna) to encourage you.</p>`);
+    <p>Manna helps you replace doomscrolling with spiritual food. It is for anyone who wants less negative content on their phone and is seeking to grow in their relationship with Christ.</p>
+    <p>Scroll through Bible verses, prayers, devotionals, hymns, music, podcasts and short videos from Christian pastors, authors and artists. You can also read the whole Bible and learn what the gospel is.</p>
+    <p>The name comes from Exodus 16, where God fed His people in the wilderness with manna, bread from heaven, day by day. We hope what you find here encourages you every day.</p>
+    <h3>Where the words come from</h3>
+    <p>Bible verses in the feed are from the Berean Standard Bible. Every prayer, quote and devotional names its author or source.</p>`);
 }
 function savedPage() {
   const list = taste.saved.map(id => all.get(id)).filter(Boolean);
