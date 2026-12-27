@@ -83,27 +83,27 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 .card.video .body, .card.music .body, .card.short .body { padding-bottom:76px; padding-top:calc(var(--bar) + 4px); }
 .frame { position:relative; align-self:stretch; aspect-ratio:16/9; border-radius:14px; overflow:hidden; background:#000; }
 .frame:not(.tall) { margin-right:-56px; }
-/* A Short: the video in the middle, its buttons in a row right under it. YouTube allows nothing on top of its player,
+/* A Short, or another upright video: the video in the middle, its buttons in a row right under it. YouTube allows nothing on top of its player,
    and asks for 200 pixels or more in width. --rest is what the bars, the buttons and the title need. */
-.card.short { --rest:264px; }
-.card.short .body { padding:calc(var(--bar) + 4px) 16px 68px; align-items:center; text-align:center; gap:10px; }
-.card.short .kind { display:none; }
-.card.short .body h2 { flex:none; -webkit-line-clamp:1; font-size:18px; line-height:1.3; }
-.card.short .from { flex:none; max-width:100%; margin-top:-10px; }
-.card.short .by { margin:0; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.card.upright { --rest:264px; }
+.card.upright .body { padding:calc(var(--bar) + 4px) 16px 68px; align-items:center; text-align:center; gap:10px; }
+.card.upright .kind { display:none; }
+.card.upright .body h2 { flex:none; -webkit-line-clamp:1; font-size:18px; line-height:1.3; }
+.card.upright .from { flex:none; max-width:100%; margin-top:-10px; }
+.card.upright .by { margin:0; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .card .frame.tall { aspect-ratio:9/16; flex:none; align-self:center; height:min(100dvh - var(--rest), (100vw - 32px) * 16 / 9); }
-.card.short .acts { position:static; flex:none; display:flex; gap:12px; }
-.card.short .acts button { width:48px; height:48px; }
+.card.upright .acts { position:static; flex:none; display:flex; gap:12px; }
+.card.upright .acts button { width:48px; height:48px; }
 .card:is(.video, .music, .short) .acts [aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--orb); }
 @media (max-height:640px) {
-  .card.short { --rest:228px; }
-  .card.short .body { padding:var(--bar) 12px 60px; gap:4px; }
-  .card.short .acts button { width:44px; height:44px; }
-  .card.short .body h2 { font-size:16px; }
-  .card.short .from { margin-top:-4px; }
-  .card.short .info { min-height:36px; }
+  .card.upright { --rest:228px; }
+  .card.upright .body { padding:var(--bar) 12px 60px; gap:4px; }
+  .card.upright .acts button { width:44px; height:44px; }
+  .card.upright .body h2 { font-size:16px; }
+  .card.upright .from { margin-top:-4px; }
+  .card.upright .info { min-height:36px; }
 }
-@media (max-height:584px) { .card.short { --rest:197px; } .card.short .body h2 { display:none; } .card.short .from { margin-top:-3px; } .card.short .info { min-height:32px; } }  /* Info has the title */
+@media (max-height:584px) { .card.upright { --rest:197px; } .card.upright .body h2 { display:none; } .card.upright .from { margin-top:-3px; } .card.upright .info { min-height:32px; } }  /* Info has the title */
 .frame > button, .frame > a { position:absolute; inset:0; width:100%; height:100%; padding:0; display:grid; place-items:center; background:linear-gradient(var(--sky), var(--low)); color:#fff; text-decoration:none; }
 .frame .scene { bottom:0; height:100%; }
 .frame img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
@@ -235,4 +235,17 @@ dialog .more { background:var(--pen); color:var(--paper); margin-top:12px; }
 #toast.on { opacity:1; }
 
 @media (max-height:640px) { .body { padding-bottom:26dvh; gap:8px; } .scene { height:25%; } .acts { gap:8px; } .acts button { width:46px; height:46px; } }
+/* Every card centered, with its buttons in a row below. Switched on by data-buttons in index.html. */
+[data-buttons=under] .card:not(.upright) .body { padding-left:20px; padding-right:20px; align-items:center; text-align:center; }
+[data-buttons=under] .kind { justify-content:center; }
+[data-buttons=under] .read:not(.verse) { text-align:left; }
+[data-buttons=under] .player { align-self:stretch; }
+[data-buttons=under] .frame:not(.tall) { margin-right:0; }
+[data-buttons=under] .from .by { margin:0; }
+[data-buttons=under] .acts { right:auto; left:50%; bottom:76px; translate:-50% 0; display:flex; gap:14px; }
+[data-buttons=under] .acts button { width:48px; height:48px; }
+[data-buttons=under] .card:is(.video, .music, .short) .acts { position:static; translate:none; }
+[data-buttons=under] .card.upright .acts { gap:12px; }
+[data-buttons=under] #toast { bottom:136px; }
+@media (max-height:640px) { [data-buttons=under] .acts { bottom:70px; } [data-buttons=under] .acts button { width:44px; height:44px; } }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
