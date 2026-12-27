@@ -276,8 +276,15 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 [data-buttons=under] .from .by { margin:0; }
 [data-buttons=under] .acts { right:auto; left:50%; bottom:calc(var(--dock) + 16px); translate:-50% 0; display:flex; gap:14px; }
 [data-buttons=under] .acts button { width:48px; height:48px; }
-[data-buttons=under] .card:is(.video, .music, .short) .acts { position:static; translate:none; }
-[data-buttons=under] .card.upright .acts { gap:12px; }
+[data-buttons=under] .card.upright .acts { position:absolute; }
+[data-buttons=under] .card:is(.video, .music, .short) .body { padding-bottom:calc(var(--dock) + 72px); }
+[data-buttons=under] .card.upright { --rest:calc(var(--dock) + 210px); }
 [data-buttons=under] #toast { bottom:calc(var(--dock) + 76px); }
-@media (max-height:640px) { [data-buttons=under] .acts { bottom:calc(var(--dock) + 10px); } [data-buttons=under] .acts button { width:44px; height:44px; } }
+@media (max-height:640px) {
+  [data-buttons=under] .acts { bottom:calc(var(--dock) + 6px); }
+  [data-buttons=under] .acts button { width:44px; height:44px; }
+  [data-buttons=under] .card:is(.video, .music, .short) .body { padding-bottom:calc(var(--dock) + 52px); }
+  [data-buttons=under] .card.upright { --rest:calc(var(--dock) + 171px); }
+}
+@media (max-height:584px) { [data-buttons=under] .card.upright { --rest:calc(var(--dock) + 141px); } }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }

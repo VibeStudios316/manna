@@ -72,7 +72,7 @@ function fill(card) {
       <button type="button" data-do="share" aria-label="Share">${icon('<path d="M12 15V4M8 7.5 12 3.500l4 4M5 12v8h14v-8"/>')}</button>
     </div>`;
   card.el.classList.toggle('upright', !!i.tall);
-  if (i.tall || isVideo(i) && document.body.dataset.buttons === 'under') card.el.querySelector('.frame').after(card.el.querySelector('.acts'));  // a row under the video
+  if (i.tall && document.body.dataset.buttons !== 'under') card.el.querySelector('.frame').after(card.el.querySelector('.acts'));  // a row under the video
   card.el.querySelector('img')?.addEventListener('error', e => e.target.remove());
   card.full = true;
   if (!isVideo(i)) fit(card.el);
