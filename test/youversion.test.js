@@ -6,7 +6,7 @@ const answer = (status, body) => new Response(status === 204 ? null : JSON.strin
 function make(reply) {
   const went = [], calls = [], yv = new YouVersion(box(), u => went.push(new URL(u)));
   yv.key = 'KEY';
-  globalThis.fetch = async (url, o = {}) => { calls.push([o.method || 'GET', String(url), o]); return reply(new URL(url), o, calls.length); };
+  globalThis.fetch = async (url, o = {}) => { calls.push([o.method || 'GET', String(url), o]); return reply(/^http/.test(url) ? new URL(url) : url, o, calls.length); };
   return { yv, went, calls };
 }
 const session = (yv, left = 3600e3, id = 'me') => { yv.write('yv-session', { access: 'A', refresh: 'R', until: Date.now() + left }); yv.write('yv-user', yv.user = { id, name: 'Dana' }); };
@@ -61,4 +61,9 @@ test('a second account does not get the first one’s highlights', async () => {
   session(yv, 3600e3, 'someone else'); calls.length = 0;
   await m.sync(3034, 'JHN.3');
   assert.ok(calls.every(c => c[0] === 'GET')); assert.deepEqual(state.colors, {});
+});
+test('languages and versions leave out Catholic and Orthodox Bibles', async () => {
+  const { yv } = make(u => String(u).startsWith('data/') ? answer(404, {}) : answer(200, { data: [[3034, 'en'], [42, 'en'], [823, 'la'], [51, 'de'], [9, 'zh-Hant-TW']].map(([id, language_tag]) => ({ id, language_tag, localized_abbreviation: 'X', localized_title: 'T', books: [] })) }));
+  assert.deepEqual(await yv.languages(), { en: 1, de: 1, zh: 1 });
+  assert.deepEqual((await yv.versions('en')).map(v => v.id), [3034]);
 });

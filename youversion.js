@@ -1,7 +1,9 @@
 // Talks to YouVersion, the makers of the Bible App: sign-in, highlights, and Bible versions other than the one built in.
 // The app key is the app's public ID. deploy.yml puts it in youversion.json; without that file all of this stays switched off.
 const YV_API = 'https://api.youversion.com';
-const YV_HIDDEN = [42];  // the Catholic Public Domain Version: the app keeps to Protestant sources
+// The app keeps to Protestant sources, so it leaves out Bibles made for other churches: the Catholic Public Domain Version, the Vulgate,
+// the Dutch Canisius and Mashi Catholic Bibles, and the Orthodox New Testament in Church Slavonic.
+const YV_HIDDEN = [42, 823, 2307, 3953, 45];
 
 class YouVersion {
   constructor(store, go = url => { location.href = url; }) { this.store = store; this.go = go; this.key = ''; this.user = this.read('yv-user'); }
@@ -89,11 +91,25 @@ class YouVersion {
     try { await this.call(`/v1/highlights/${encodeURIComponent(verse)}?bible_id=${version}`, { method: 'DELETE', mine: true }); }
     catch (e) { if (e.status !== 404) throw e; }  // it was already gone
   }
-  // The English versions this key may open.
-  async versions() {
-    const r = await this.call(`/v1/bibles?${new URLSearchParams({ 'language_ranges[]': 'en', page_size: 99 })}`);
-    return r.data.filter(v => !YV_HIDDEN.includes(v.id)).map(v => ({ id: v.id, abbr: v.localized_abbreviation || v.abbreviation, title: v.localized_title || v.title, copyright: v.copyright || '', books: v.books }));
+  // Every Bible this key may open. deploy.yml makes the list once a day; without it, YouVersion is asked.
+  async list(language) {
+    this.all ||= await fetch('data/versions.json').then(r => r.ok ? r.json() : null).catch(() => null);
+    const rows = this.all || (await this.call(`/v1/bibles?${language
+      ? new URLSearchParams({ 'language_ranges[]': language, page_size: 99 })
+      : 'language_ranges%5B%5D=*&page_size=*&fields%5B%5D=id&fields%5B%5D=language_tag'}`)).data;
+    return rows.filter(v => !YV_HIDDEN.includes(v.id) && (!language || v.language_tag.split('-')[0] === language));
   }
+  // The languages, with how many versions each has: { en: 10, de: 6 }.
+  async languages() {
+    const out = {};
+    for (const v of await this.list()) { const k = v.language_tag.split('-')[0]; out[k] = (out[k] || 0) + 1; }
+    return out;
+  }
+  async versions(language) {
+    return (await this.list(language)).map(v => ({ id: v.id, tag: v.language_tag, abbr: v.localized_abbreviation, title: v.localized_title, copyright: v.copyright || '', books: v.books }));
+  }
+  // The books of a version, with their names and how many chapters: { JHN: ['Johannes', 21] }.
+  async books(version) { return Object.fromEntries((await this.call(`/v1/bibles/${version}/books`)).data.map(b => [b.id, [b.title, b.chapters?.length || 0]])); }
   async chapter(version, passage) {
     const r = await this.call(`/v1/bibles/${version}/passages/${passage}?format=html&include_headings=false&include_notes=false`);
     return YouVersion.verses(new DOMParser().parseFromString(r.content, 'text/html').body);
@@ -103,7 +119,11 @@ class YouVersion {
     const rows = [];
     let row = null, title = '';  // the title of a psalm stands before its first verse, and the built-in Bible has it in verse 1
     const walk = n => {
-      if (n.nodeType === 3) { if (row) row.text += n.data; else if (n.parentElement.closest('.d')) title += n.data; return; }
+      if (n.nodeType === 3) {
+        if (row) row.text += n.parentElement.closest('.nd') ? n.data.toUpperCase() : n.data;  // the name of God, printed as LORD
+        else if (n.parentElement.closest('.d')) title += n.data;
+        return;
+      }
       if (n.nodeType !== 1 || n.classList.contains('yv-vlbl') || n.classList.contains('yv-n') || n.classList.contains('yv-h')) return;
       if (n.classList.contains('yv-v')) { const verse = parseInt(n.getAttribute('v'), 10); row = rows.find(r => r.verse === verse); if (!row) rows.push(row = { verse, text: rows.length ? '' : title + ' ' }); }
       const block = /^(DIV|P|BR|TR|TD|LI)$/.test(n.tagName);

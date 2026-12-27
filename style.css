@@ -130,6 +130,7 @@ output { font-variant-numeric:tabular-nums; font-weight:600; }
 .numbers { display:grid; grid-template-columns:repeat(auto-fill, minmax(54px, 1fr)); gap:8px; }
 .books button, .numbers button { min-height:48px; padding:0 10px; border-radius:12px; background:#2d1a1412; font-weight:600; font-size:16px; }
 .books [aria-current], .numbers [aria-current] { background:#2d1a14; color:#fffaf0; }
+.read sup { font-size:.62em; font-weight:700; margin-right:3px; }
 button.ref { padding:0; min-height:44px; font-weight:700; text-align:left; text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:5px; }
 
 dialog { width:min(680px, 100%); max-width:none; max-height:none; height:min(88dvh, 900px); margin:auto auto 0; border:0; border-radius:20px 20px 0 0; padding:24px 22px 40px; overflow-y:auto; background:#fffaf0; color:#2d1a14; font-size:18px; line-height:1.6; }

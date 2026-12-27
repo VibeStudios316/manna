@@ -22,7 +22,7 @@ jobs:
       - name: Add the YouVersion app key  # it is the app's public ID, so visitors may see it, but it stays out of the code
         env: { YOUVERSION_APP_KEY: '${{ secrets.YOUVERSION_APP_KEY }}' }
         run: |
-          python3 scripts/check_key.py
+          python3 scripts/bible_versions.py _site/data/versions.json
           python3 -c 'import json, os; json.dump({"key": os.environ["YOUVERSION_APP_KEY"].strip()}, open("_site/youversion.json", "w"))'
       - uses: actions/upload-pages-artifact@v3
       - id: site

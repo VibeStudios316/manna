@@ -130,10 +130,14 @@ for start, title, by, theme in HYMNS:
     rows.append({'id': 'h-' + slug(title), 'theme': theme, 'title': title, 'stanzas': [curl(s) for s in stanzas], 'source': by})
 save('hymns.json', rows)
 
-# A devotional is kept only if its opening verse is word for word in the King James Bible at the reference given
-# (Spurgeon often shortened or reworded it), and if two separate transcriptions of the reading agree.
+# A devotional is kept only if two separate transcriptions of the reading agree. Its opening verse is shown only if it is word for word
+# in the King James Bible at the reference given (Spurgeon often shortened or reworded it). Otherwise only the reference is shown.
 SPELLING = {'forever': 'for ever', 'today': 'to day', 'tonight': 'to night', 'tomorrow': 'to morrow', 'ever living': 'everliving', 'fulfillment': 'fulfilment',
-            'fullness': 'fulness', 'melchisedek': 'melchizedek', 'aye': 'ay', 'defenselessness': 'defencelessness', 'show': 'shew', 'any thing': 'anything', 'hill side': 'hillside'}
+            'fullness': 'fulness', 'melchisedek': 'melchizedek', 'aye': 'ay', 'defenselessness': 'defencelessness', 'show': 'shew', 'any thing': 'anything', 'hill side': 'hillside',
+            'tenour': 'tenor', 'merchandize': 'merchandise', 'favorites': 'favourites', 'fulfill': 'fulfil', 'succor': 'succour', 'enquire': 'inquire', 'paralyzed': 'paralysed',
+            'aggrandisement': 'aggrandizement', 'idolators': 'idolaters', 'goldbeater': 'gold beater', 'harpstrings': 'harp strings', 'heartsearching': 'heart searching', 'bloodwashed': 'blood washed',
+            'unskillfully': 'unskilfully', 'syrophenicia': 'syrophoenicia', 'benoni': 'ben oni'}
+CHECKED = {('december-1', 'morning')}  # the second transcription has a typing error here: 'soul' for 'soil'
 def words(s):
     s = ' '.join(re.findall(r'[a-z0-9]+', re.sub(r"['’‘]", '', s.lower())))
     for a, b in SPELLING.items(): s = re.sub(rf'\b{a}\b', b, s)
@@ -162,9 +166,17 @@ def text_ok(d):
     ops = [o for o in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes() if o[0] != 'equal']
     return '[' not in d['text'] and all(o[0] == 'insert' and o[1] in (0, len(a)) for o in ops)  # only the heading may be extra
 
+for d in devos:  # two readings in the file have their verse in the text and a page link where the reference belongs
+    if d['scripture'].startswith('['): d['verse'], d['scripture'], d['text'] = re.fullmatch(r'"(.+?)"\n\n(.+? \d+:\d+)\n\n(.+)', d['text'], re.S).groups()
+
 wrong_verse = [d for d in devos if not verse_ok(d)]
-wrong_text = [d for d in devos if not text_ok(d)]
-print(len(wrong_verse), 'left out for the verse,', len(wrong_text), 'for the text')
-devos = [d for d in devos if d not in wrong_verse and d not in wrong_text]
+wrong_text = [d for d in devos if not text_ok(d) and (d['date'], d['period']) not in CHECKED]
+print(len(wrong_verse), 'shown without the verse,', len(wrong_text), 'left out for the text')
+devos = [d for d in devos if d not in wrong_text]
+assert len({d['date'] for d in devos}) == 366, 'a day has no reading'
 save('devotionals.json', [{'id': f"d-{d['date']}-{d['period']}", 'theme': theme_of(d['text']), 'date': d['date'], 'period': d['period'],
-    'quote': curl(d['verse']), 'ref': d['scripture'], 'text': curl(d['text']), 'source': 'Charles Spurgeon'} for d in devos])
+    'quote': '' if d in wrong_verse else curl(d['verse']), 'ref': d['scripture'], 'text': curl(d['text']), 'source': 'Charles Spurgeon'} for d in devos])
+
+# The Proverbs chapter for each day of the month.
+save('proverbs.json', [{'id': f'proverb-{n}', 'theme': 'wisdom', 'day': n, 'ref': f'Proverbs {n}', 'source': 'Berean Standard Bible',
+    'verses': [passage(f'Proverbs {n}:{v}') for v in range(1, 40) if ('Proverbs', n, v) in BIBLE]} for n in range(1, 32)])

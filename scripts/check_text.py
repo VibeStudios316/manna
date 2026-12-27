@@ -24,6 +24,11 @@ for row in load('verses.json') + load('bible_prayers.json') + gospel:
         titles.append((row['ref'], want.replace(row['text'], ' … ').strip()))
     else: bad.append((row['ref'], row['text'], want))
 
+for row in load('proverbs.json'):
+    want = [text for ref, text in official.items() if ref.startswith(row['ref'] + ':')]
+    count += len(want)
+    if [re.sub(r'\s+', ' ', t).strip() for t in want] != row['verses']: bad.append((row['ref'], 'differs from the official text'))
+
 shipped = (DATA / 'bible.txt').read_text(encoding='utf-8').splitlines()
 if shipped != [f'{ref}\t{text}' for ref, text in official.items()]: bad.append(('bible.txt', 'differs from the official text'))
 
