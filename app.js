@@ -254,9 +254,9 @@ async function measure() {
     }
     for (;;) {
       if (document.hidden) { await wait(2000); continue; }
-      const open = i => i.kind === 'short' && !taste.fits[i.id] && !taste.skip.includes(i.id) && !tried.has(i.id);
+      const open = i => i.kind === 'short' && !taste.hides(i) && !taste.fits[i.id] && !taste.skip.includes(i.id) && !tried.has(i.id);
       const card = cards.slice(now + 1).find(c => open(c.item));
-      const stock = items.filter(i => i.kind === 'short' && taste.fits[i.id] && !taste.seen[i.id]).length;
+      const stock = items.filter(i => i.kind === 'short' && taste.fits[i.id] && !taste.seen[i.id] && !taste.hides(i)).length;
       const left = items.filter(open), item = card?.item || (stock < STOCK && left.length && Taste.draw(left, () => 1));
       if (!item) break;
       tried.add(item.id); gauge.bad = false;
@@ -387,9 +387,14 @@ function toggleAudio(c, b) {
 
 // ---------- actions ----------
 let toastTimer;
-function toast(t) {
+function toast(t, undo) {
   $('toast').textContent = t; $('toast').className = 'on';
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').className = '', 2200);
+  if (undo) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = 'Undo'; b.onclick = () => { $('toast').className = ''; undo(); };
+    $('toast').append(b);
+  }
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').className = '', undo ? 7000 : 2200);
 }
 const label = i => isVideo(i) || i.kind === 'podcast' ? i.source : i.theme;
 // Sharing sends one sentence with a link to that very card. In a link, a verse from the Bible tab is written as b-John_3:16.
@@ -402,6 +407,7 @@ async function share(i) {
   } catch (e) { if (e.name !== 'AbortError') toast('Sharing is not available here.'); }
 }
 // The card a shared link points to, also when it has left the feed since. It comes first in the feed.
+const ACCOUNTS = { 'THE BEAT by Allen Parr': 'Allen Parr', 'Got Questions Ministries': 'Got Questions', 'The Village Church - Flower Mound': 'The Village Church' };  // where YouTube has another name
 let linked = 0;  // when a shared link was opened
 async function shared() {
   if (!location.hash.startsWith('#read=')) return null;
@@ -423,7 +429,7 @@ async function shared() {
   } else if (!item) item = id.startsWith('d-') ? await find('devotionals', 'devotional') : id.startsWith('o-') ? await find('old_soul', 'author') : id.startsWith('c-') ? await find('older_podcasts', 'podcast') : null;
   if (!item && video) {  // only from the channels in Manna, so nobody can make a link that shows something else here
     const about = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${video[2]}`)}`).then(r => r.ok ? r.json() : null).catch(() => null);
-    if (items.some(i => isVideo(i) && i.source === about?.author_name)) item = { id, kind: video[1] === 's' ? 'short' : 'video', theme: 'faith', video: video[2], title: about.title, source: about.author_name, ...(video[1] === 's' && { tall: true }) };
+    if (items.some(i => isVideo(i) && i.source === about?.author_name) || ACCOUNTS[about?.author_name]) item = { id, kind: video[1] === 's' ? 'short' : 'video', theme: 'faith', video: video[2], title: about.title, source: ACCOUNTS[about.author_name] || about.author_name, ...(video[1] === 's' && { tall: true }) };
   }
   if (!item) { toast('This is no longer in Manna.'); return null; }
   if (!all.has(item.id)) all.set(item.id, item);
@@ -497,7 +503,11 @@ feed.addEventListener('click', e => {
       c.el.querySelector('[data-do=up]').ariaPressed = v === 1;
       c.el.querySelector('[data-do=down]').ariaPressed = v === -1;
       if (cards[now] === c) rethink();
-      toast(v === 1 ? `You’ll see more ${label(i)}` : v === -1 ? `You’ll see less ${label(i)}` : 'Vote removed');
+      if (i.kind === 'short' && v === -1) toast(`${i.source} is now hidden.`, () => {
+        taste.unblock(i.source); c.el.querySelector('[data-do=down]')?.setAttribute('aria-pressed', false);
+        rethink(); toast(`${i.source} is back.`);
+      });
+      else toast(v === 1 ? `You’ll see more ${label(i)}` : v === -1 ? `You’ll see less ${label(i)}` : 'Vote removed');
       if (v === -1) setTimeout(() => { if (cards[now] === c) step(1); }, 500);
       break;
     }
@@ -713,6 +723,7 @@ function profilePage() {
       return `<label><input type="radio" name="look" value="${k}" ${k === look ? 'checked' : ''}><i style="background:linear-gradient(${c.sky} 45%,${c.low})">${drawScene(item, k)}</i>${l.name}</label>`;
     }).join('')}</div>
     <h2>My likes</h2>${any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}` : '<p>Nothing yet. Give a few cards a thumbs up or down and your likes will show here.</p>'}
+    ${taste.blocked.length ? `<h3>Hidden channels</h3><p>A thumbs down on a Short hides its YouTube channel.</p><ul class="blocked">${taste.blocked.map(s => `<li><span>${esc(s)}</span><button type="button" data-unblock="${esc(s)}" aria-label="Show ${esc(s)} again">Show again</button></li>`).join('')}</ul>` : ''}
     <h3>Settings</h3><label class="switch"><input type="checkbox" id="autoplay" ${taste.autoplay ? 'checked' : ''}> Start videos on their own, with the sound off</label>
     <button type="button" id="arrange-too" class="more">Edit sections</button>
     ${any ? '<button type="button" id="reset" class="more">Start over</button>' : ''}
@@ -733,6 +744,7 @@ $('page').addEventListener('click', e => {
   if (b.id === 'all-books') chooseBook();
   if (group) { shown[group] = (shown[group] || 6) + 40; results(); }
   if (word) { lastSearch = $('q').value = word; shown = {}; results(); }
+  if (b.dataset.unblock) { const top = sheet.scrollTop; taste.unblock(b.dataset.unblock); profilePage(); sheet.scrollTop = top; rethink(); toast(`${b.dataset.unblock} is back.`); }
   if (b.id === 'back') searchPage();
   if (b.dataset.version) setVersion(+b.dataset.version, b.dataset.of);
   if (b.id === 'languages') languagePage();

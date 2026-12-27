@@ -28,13 +28,14 @@ class Taste {
     this.days = saved.days || [];       // the days the app was used, oldest first, as 2026-12-27
     this.order = saved.order || [];     // the sections in the person's own order, empty for the standard one
     this.hidden = saved.hidden || [];   // the sections taken off the top row and the menu
+    this.blocked = saved.blocked || []; // YouTube channels never to show again, after a thumbs down on one of their Shorts
     this.recent = [];
     this.lastKind = '';
     this.weigh();
   }
   keep() {
-    const { votes, watched, seen, saved, skip, fits, autoplay, days, order, hidden } = this;
-    try { this.store?.setItem('manna', JSON.stringify({ votes, watched, seen, saved, skip, fits, autoplay, days, order, hidden })); } catch {}
+    const { votes, watched, seen, saved, skip, fits, autoplay, days, order, hidden, blocked } = this;
+    try { this.store?.setItem('manna', JSON.stringify({ votes, watched, seen, saved, skip, fits, autoplay, days, order, hidden, blocked })); } catch {}
   }
   static keys(item) {
     const keys = ['kind:' + item.kind, 'theme:' + item.theme];
@@ -48,8 +49,18 @@ class Taste {
   vote(item, v) {
     if (this.votes[item.id]?.v === v) delete this.votes[item.id];
     else this.votes[item.id] = { v, keys: Taste.keys(item) };
+    const now = this.votes[item.id]?.v || 0;
+    if (item.kind === 'short' && now < 0) this.blocked = [...new Set([...this.blocked, item.source])];
+    else if (Taste.onYouTube(item)) this.blocked = this.blocked.filter(s => s !== item.source);
     this.weigh(); this.keep();
-    return this.votes[item.id]?.v || 0;
+    return now;
+  }
+  static onYouTube(item) { return ['short', 'video', 'music'].includes(item.kind); }
+  hides(item) { return Taste.onYouTube(item) && this.blocked.includes(item.source); }
+  unblock(source) {  // its Shorts with a thumbs down lose that vote too
+    this.blocked = this.blocked.filter(s => s !== source);
+    for (const [id, { v, keys }] of Object.entries(this.votes)) if (v < 0 && keys.includes('kind:short') && keys.includes('source:' + source)) delete this.votes[id];
+    this.weigh(); this.keep();
   }
   enjoyed(item) {
     for (const k of Taste.keys(item)) this.watched[k] = Math.min(2, (this.watched[k] || 0) + .2);
@@ -90,11 +101,13 @@ class Taste {
     this.keep();
     return i < 0;
   }
-  reset() { this.votes = {}; this.watched = {}; this.weigh(); this.keep(); }
+  reset() { this.votes = {}; this.watched = {}; this.blocked = []; this.weigh(); this.keep(); }
 
   // Disliked items never come back. Everything else can, but items seen least come first, so the feed cannot run out.
   pick(items, only) {
-    const pool = items.filter(i => this.votes[i.id]?.v !== -1 && !this.skip.includes(i.id) && (!only || i.kind === only));
+    let pool = items.filter(i => this.votes[i.id]?.v !== -1 && !this.skip.includes(i.id) && (!only || i.kind === only));
+    const open = pool.filter(i => !this.hides(i));
+    if (open.length) pool = open;  // someone who hid every channel still gets something
     if (!pool.length) return null;
     const by = {};
     for (const i of pool) (by[i.kind] ||= []).push(i);

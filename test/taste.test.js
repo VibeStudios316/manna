@@ -62,3 +62,17 @@ test('sections keep the order a person gives them, and new ones find a place', (
   assert.equal(again.sections()[0], 'prayer');
   t.arrange(standard, []); assert.deepEqual(t.order, []);
 });
+test('a thumbs down on a Short hides its YouTube channel everywhere, until it is brought back', () => {
+  const kept = new Map(), store = { getItem: k => kept.get(k), setItem: (k, v) => kept.set(k, v) };
+  const rows = [1, 2, 3].flatMap(n => ['short', 'video', 'author'].map(kind => ({ id: `${kind}-${n}`, kind, theme: 'faith', source: n === 3 ? 'B' : 'A' })));
+  new Taste(store).vote(rows[0], -1);
+  const t = new Taste(store), seen = new Set();
+  for (let i = 0; i < 600; i++) seen.add(t.pick(rows).id);
+  assert.deepEqual([...seen].sort(), ['author-1', 'author-2', 'author-3', 'short-3', 'video-3']);
+  assert.ok(t.weight('theme:faith') < 0);
+  assert.equal(t.pick(rows.slice(0, 5), 'video').source, 'A');  // nothing else left
+  t.unblock('A');
+  assert.deepEqual([t.blocked, Object.keys(t.votes)], [[], []]);
+  t.vote(rows[1], -1);
+  assert.deepEqual(t.blocked, []);  // only Shorts do this
+});

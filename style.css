@@ -252,6 +252,8 @@ dialog .more { background:var(--pen); color:var(--paper); margin-top:12px; }
 [data-mode=dark] .acts button:not([aria-pressed=true]) { background:#ffffff26; color:inherit; }
 [data-mode=dark] .acts [aria-pressed=true] { background:var(--orb); color:var(--near); }
 #toast.on { opacity:1; }
+#toast.on:has(button) { pointer-events:auto; display:flex; align-items:center; }
+#toast button { flex:none; margin:-10px -12px -10px 8px; min-height:44px; padding:0 14px; color:#ffd9a0; font-weight:700; text-decoration:underline; text-underline-offset:3px; }
 
 @media (max-height:640px) { .body { padding-bottom:26dvh; gap:8px; } .scene { height:25%; } .acts { gap:8px; } .acts button { width:46px; height:46px; } }
 /* Edit sections */
@@ -319,3 +321,7 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 .looks .scene { bottom:0; height:82%; }
 .looks input:checked + i { box-shadow:0 0 0 3px var(--paper), 0 0 0 6px var(--pen); }
 .looks input:focus-visible + i { outline:3px solid var(--pen); outline-offset:8px; }
+
+/* Channels hidden with a thumbs down, on the Profile page */
+#page .blocked li { display:flex; align-items:center; justify-content:space-between; gap:12px; border-top:1px solid var(--line); padding:4px 0; }
+#page .blocked button { border:0; flex:none; width:auto; min-height:44px; padding:0 4px; font-weight:700; text-decoration:underline; text-underline-offset:3px; }

@@ -16,7 +16,9 @@ DATA = HERE.parent / 'data'
 CHANNELS = {'Desiring God', 'The Gospel Coalition', 'Gospel in Life', 'Grace to You', 'Ligonier Ministries', 'Truth For Life',
             'Truth for Life', 'Alistair Begg', 'Billy Graham Evangelistic Association', 'BibleProject', 'Living Waters', 'Crossway', 'Paul David Tripp',
             'CSLewisDoodle', 'CityAlight', 'Shane & Shane', 'The Worship Initiative', 'Keith & Kristyn Getty', 'KeithandKristyn Getty', 'Getty Music', 'Shane and Shane', 'Sovereign Grace Music',
-            'C. S. Lewis Institute', 'SovereignGraceMusic', 'Founders Ministries', 'Voddie Baucham Ministries'}
+            'C. S. Lewis Institute', 'SovereignGraceMusic', 'Founders Ministries', 'Voddie Baucham Ministries',
+            'Gavin Ortlund', 'Sean McDowell', 'THE BEAT by Allen Parr', 'Daily Disciple', 'Spoken Gospel', 'Got Questions Ministries', 'Union Theology', 'Stand to Reason',
+            'Every Woman a Theologian', 'The Village Church - Flower Mound'}
 SHOWS = [('Ask Pastor John', 'https://feed.desiringgod.org/ask-pastor-john.rss', 'wisdom'),
          ('Renewing Your Mind', 'https://feeds.ligonier.org/RenewingYourMind', 'faith'),
          ('Things Unseen with Sinclair Ferguson', 'https://thingsunseen.libsyn.com/rss', 'comfort'),
@@ -28,7 +30,22 @@ SHORTS = {'desiringGod': ('Desiring God', 'faith'), 'ligonier': ('Ligonier Minis
           'billygraham': ('Billy Graham Evangelistic Association', 'hope'), 'bibleproject': ('BibleProject', 'wisdom'),
           'PaulDavidTripp': ('Paul David Tripp', 'grace'), 'CSLewisInstitute': ('C. S. Lewis Institute', 'wisdom'),
           'shaneandshanemusic': ('Shane and Shane', 'praise'), 'sovereigngracemusic': ('Sovereign Grace Music', 'praise'),
-          'theworshipinitiative': ('The Worship Initiative', 'praise')}
+          'theworshipinitiative': ('The Worship Initiative', 'praise'),
+          'TruthUnites': ('Gavin Ortlund', 'faith'), 'SeanMcDowell': ('Sean McDowell', 'faith'), 'thebeatagp': ('Allen Parr', 'wisdom'),
+          'dailydisciple': ('Daily Disciple', 'faith'), 'spokengospel': ('Spoken Gospel', 'gospel'), 'gotquestions': ('Got Questions', 'wisdom'),
+          'uniontheology': ('Union Theology', 'grace'), 'STRvideos': ('Stand to Reason', 'faith'),
+          'everywomanatheologian': ('Every Woman a Theologian', 'wisdom'), 'thevillagechurch': ('The Village Church', 'grace')}
+# Creators who also speak about disputes and the news. Their Shorts on those subjects are left out.
+CREATORS = {'Gavin Ortlund', 'Sean McDowell', 'Allen Parr', 'Daily Disciple', 'Spoken Gospel', 'Got Questions', 'Union Theology', 'Stand to Reason',
+            'Every Woman a Theologian', 'The Village Church'}
+DISPUTED = re.compile('|'.join([
+    r"catholic|orthodox|protestant|denominat|luther\b|schism|relics?\b|\bmary\b|\bsaints?\b|sola scriptura|canon\b|creed|calvinis|infant|bapti[sz]|tongues|spiritual gifts|founded by",
+    r"muslim|islam|hindu|buddh|mormon|joseph smith|scien(ce|tology)|other religions?|every religion|gospel of barnabas|shroud|near-death",
+    r"politic|republican|democrat|election|vote|nationalis|right vs left|world leader|trump|kirk|iran\b|israel\b|immigra|feminis|misogyn|trad wife|women (be|pray)|gender|\bgay\b|drag queen|love is love",
+    r"demon|possess|deliverance|satan|occult|\bcult\b|ghosts?|zombies?|trick or treat|antichrist|end times|tribulation|666|harlot|unforgivable|apostles|false prophets?|church founded",
+    r"lust|hook.?up|spicy|guard your eyes|\U0001F33D|contracepti|before marriage|divorce|killed|judas|hell\b|wicked woman|lose your salvation|free will|does god choose",
+    r"fraud|con man|crazy lady|very confused|defends himself|exposing|debate|viral churches|spectacle|sermon prop|worship leaders|wom[ae]n .*pastors?|influencer",
+    r"\bai\b|chatgpt|trivia|guess|comic con|dr\. doom|batman|superman|\bthor\b|freddy|the chosen|challenge|bloopers|laughing|unboxing|my new book|chapter was|introducing|promo|nashvill|subscribe|my jacket|thrifting|went to|bestie"]), re.I)
 PER_CHANNEL = 60
 # Announcements, adverts and event clips.
 PROMO = re.compile('|'.join([
@@ -124,7 +141,7 @@ def shorts():
     before, rows = old('shorts.json'), []
     for handle, (name, theme) in SHORTS.items():
         kept = [r for r in before if r['source'] == name]
-        try: found = shorts_page(handle)
+        try: found = {v: t for v, t in shorts_page(handle).items() if name not in CREATORS or not DISPUTED.search(t)}
         except OSError as e: found = {}; print('shorts', name, repr(e))
         have = {r['video'] for r in kept}
         new = [v for v in found if v not in have]
