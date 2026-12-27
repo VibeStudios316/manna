@@ -1015,6 +1015,7 @@ async function openBible(book, n, from = 0, to = from) {
 // Goes back to the feed. True if the Bible was open.
 function closeBible() {
   if ($('bible').hidden) return false;
+  stopTape();
   $('bible').hidden = true; $('window').inert = $('top').inert = false;
   pick(); tabs();
   const c = cards[now];
@@ -1023,13 +1024,14 @@ function closeBible() {
 }
 let drawing = 0;
 async function drawChapter(from = 0, to = 0) {
+  if (tape && tape.of !== hereNow()) stopTape();
   const { book, chapter: n, version } = reader, next = nextChapter(1), turn = ++drawing, top = reader.top || 0;
   document.documentElement.style.setProperty('--read', reader.size + 'px');
   $('where').textContent = `${niceBook(book)} ${n}`;
   $('bar').querySelector('[data-turn="-1"]').disabled = !nextChapter(-1);
   $('bar').querySelector('[data-turn="1"]').disabled = !next;
   const head = `${from && lastSearch ? '<p><button type="button" class="more" id="results-back">Back to search</button></p>' : ''}<h1 dir="auto">${esc(inBook(book))} ${n}</h1>
-    <p class="how"><button type="button" id="version" aria-label="Bible version: ${esc(version.title)}. Change">Version: ${esc(version.abbr)}</button>${yv.key ? `<button type="button" id="account">${yv.user ? 'YouVersion account' : 'Sign in with YouVersion'}</button>` : ''}</p>`;
+    <p class="how"><button type="button" id="listen" hidden></button><button type="button" id="version" aria-label="Bible version: ${esc(version.title)}. Change">Version: ${esc(version.abbr)}</button>${yv.key ? `<button type="button" id="account">${yv.user ? 'YouVersion account' : 'Sign in with YouVersion'}</button>` : ''}</p>`;
   const end = `<div class="end">${next ? `<button type="button" class="more" data-turn="1">${esc(niceBook(next[0]))} ${next[1]}</button>` : ''}<a class="more" target="_blank" rel="noopener" href="${esc(bibleApp(book, n))}">Open in the Bible App</a><a class="more" target="_blank" rel="noopener" href="${esc(blueLetter(book, n))}">Study in Blue Letter Bible</a></div><small>${esc(version.title)}. ${esc(version.copyright)}</small>`;
   rows = version.id === BSB.id ? search.chapter(book, n) : [];
   pick(); keepReader();
@@ -1040,11 +1042,11 @@ async function drawChapter(from = 0, to = 0) {
     else try { const got = version.file ? await fromFile(version.file, book, n) : await yv.chapter(version.id, code(book, n)); if (turn !== drawing) return; rows = got; }
     catch (e) { why = e.status === 403 ? `${version.title} is not open to this app.` : e.status === 404 ? `${version.title} does not include this chapter.` : `${version.title} could not load. ${e.status === 429 ? `YouVersion is taking a break from requests. Try again in ${Math.max(1, Math.ceil(yv.resting() / 60e3))} minutes.` : 'Check your connection.'}`; }
     if (turn !== drawing) return;
-    if (!rows.length) { $('chapter').innerHTML = `${head}<p>${esc(why || 'This chapter is empty in this version.')}</p><p><button type="button" class="more" data-version="${BSB.id}">Read it in the ${BSB.title}</button></p>${end}`; return; }
+    if (!rows.length) { stopTape(); $('chapter').innerHTML = `${head}<p>${esc(why || 'This chapter is empty in this version.')}</p><p><button type="button" class="more" data-version="${BSB.id}">Read it in the ${BSB.title}</button></p>${end}`; return; }
   }
   $('chapter').innerHTML = head
     + rows.map(v => `<p class="line${v.verse >= from && v.verse <= to ? ' marked' : ''}" data-verse="${v.verse}" role="button" tabindex="0" aria-pressed="false" lang="${esc(version.tag || 'en')}" dir="auto"><sup>${v.verse}</sup>${esc(v.text)}</p>`).join('') + end;
-  paint();
+  paint(); offerTape();
   const at = from && $('chapter').querySelector(`[data-verse="${from}"]`);
   if (at) at.scrollIntoView({ block: 'center' }); else $('bible').scrollTop = top;
   syncMarks();
@@ -1058,6 +1060,92 @@ function paint() {
     p.style.color = c && [0, 2, 4].reduce((s, i, k) => s + parseInt(c.slice(i, i + 2), 16) * [.299, .587, .114][k], 0) < 110 ? '#fff' : '';
   }
 }
+// ---------- listening to the Bible ----------
+// A recording of the version on the page, from YouVersion. It goes on with the next chapter by itself.
+let tape = null, handled = 0;
+const hereNow = () => `${reader.version.id}/${code(reader.book, reader.chapter)}`;
+// An iPhone only plays sound that starts right at the tap. This moment of silence holds the place while the recording is looked up.
+const SILENCE = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
+async function canListen(version, book) {
+  const part = version.id === BSB.id ? yv.key && 'full' : version.file ? '' : await yv.recorded(version.id).catch(() => '');
+  return part === 'new_testament' ? search.books.indexOf(book) > 38 : part === 'old_testament' ? search.books.indexOf(book) < 39 : !!part;
+}
+async function offerTape() {
+  const of = hereNow(), can = await canListen(reader.version, reader.book);
+  if (of === hereNow() && $('listen')) { $('listen').hidden = !can; tapeIcon(); }
+}
+function tapeIcon() {
+  const on = tape && !tape.a.paused;
+  $('tape-play').innerHTML = icon(on ? PAUSE : PLAY); $('tape-play').ariaLabel = on ? 'Pause' : 'Play';
+  if ($('listen')) $('listen').innerHTML = `${icon(on ? PAUSE : PLAY)}${on ? 'Pause' : 'Listen'}`;
+}
+function playTape() {
+  if (tape) { tape.a.paused ? tape.a.play().catch(() => {}) : tape.a.pause(); return; }
+  const a = new Audio(SILENCE);
+  tape = { a };
+  a.play().catch(() => {});
+  a.onplay = a.onpause = tapeIcon;
+  a.onended = () => tape?.a === a && tape.url && nextTape();
+  a.ontimeupdate = () => tape?.a === a && tape.url && follow();
+  a.onerror = () => { if (tape?.a === a && tape.url) tape.again ? stopTape('The recording could not play. Check your connection.') : loadTape(a.currentTime, true); };  // its address may be too old
+  $('tape').hidden = false;
+  loadTape();
+}
+async function loadTape(at = 0, again = false) {
+  const t = tape, of = t.of = hereNow(), { version, book, chapter } = reader;
+  t.url = ''; t.again = again;
+  $('tape').querySelector('input').value = 0; $('tape').querySelector('output').textContent = at ? clock(at) : 'Loading';
+  try {
+    const got = await yv.spoken(version.id, code(book, chapter));
+    if (tape !== t || t.of !== of) return;
+    Object.assign(t, got);
+    t.a.src = got.url;
+    if (at) t.a.addEventListener('loadedmetadata', () => { t.a.currentTime = at; }, { once: true });
+    t.a.play().catch(e => { if (e.name === 'NotAllowedError' && tape === t) tapeIcon(); });
+    const about = $('chapter').querySelector('small');
+    if (about && !$('tape-by')) about.insertAdjacentHTML('beforeend', `<span id="tape-by">Recording: ${esc(got.title)}. ${esc(got.copyright)}</span>`);
+    if ('mediaSession' in navigator && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: `${inBook(book)} ${chapter}`, artist: version.title, album: 'Manna', artwork: [{ src: 'icons/icon-192.png', sizes: '192x192' }] });
+  } catch (e) {
+    if (tape === t && t.of === of) stopTape(e.status === 404 ? 'There is no recording of this chapter.' : e.status === 429 ? `YouVersion is taking a break from requests. Try again in ${Math.max(1, Math.ceil(yv.resting() / 60e3))} minutes.` : 'The recording could not load. Check your connection.');
+  }
+}
+async function nextTape() {
+  const t = tape, to = nextChapter(1);
+  if (!to || !await canListen(reader.version, to[0])) return stopTape();
+  if (tape !== t) return;
+  [reader.book, reader.chapter] = to; reader.top = 0;
+  t.of = hereNow();
+  drawChapter(); loadTape();
+}
+function stopTape(why) {
+  if (!tape) return;
+  const { a } = tape;
+  tape = null;
+  a.pause(); a.removeAttribute('src');
+  $('tape').hidden = true;
+  for (const p of $('chapter').querySelectorAll('.spoken')) p.classList.remove('spoken');
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
+  tapeIcon();
+  if (why) toast(why);
+}
+// Marks the verse that is being read, and keeps it in view unless the person has just scrolled.
+function follow() {
+  const { a, timings } = tape, bar = $('tape').querySelector('input');
+  if (a.duration) { bar.value = 1000 * a.currentTime / a.duration; $('tape').querySelector('output').textContent = clock(a.currentTime); }
+  if (tape.again && a.currentTime > 30 && !a.paused) tape.again = false;
+  const spoken = timings.filter(([, , from, to]) => a.currentTime >= from && a.currentTime < to);
+  for (const p of $('chapter').querySelectorAll('.line')) {
+    const on = spoken.some(([from, to]) => +p.dataset.verse >= from && +p.dataset.verse <= to);
+    if (on === p.classList.contains('spoken')) continue;
+    p.classList.toggle('spoken', on);
+    if (!on || a.paused || picked.size || Date.now() - handled < 6000) continue;
+    const r = p.getBoundingClientRect();
+    if (r.top < 130 || r.bottom > innerHeight - 130) p.scrollIntoView({ block: 'center', behavior: still.matches ? 'auto' : 'smooth' });
+  }
+}
+$('tape').querySelector('input').oninput = e => { if (tape?.url && tape.a.duration) { tape.a.currentTime = tape.a.duration * e.target.value / 1000; follow(); } };
+for (const t of ['touchmove', 'wheel', 'keydown']) $('bible').addEventListener(t, () => { handled = Date.now(); }, { passive: true });
+
 let told = false, syncing;
 const synced = {};  // chapter -> when, so that leafing through the Bible does not use up YouVersion's requests
 function syncMarks() {
@@ -1190,6 +1278,8 @@ $('bible').addEventListener('click', e => {
   const line = e.target.closest('.line'), b = e.target.closest('button');
   if (line) return pick(+line.dataset.verse);
   if (!b) return;
+  if (b.id === 'listen' || b.id === 'tape-play') playTape();
+  if (b.id === 'tape-off') stopTape();
   if (b.dataset.turn) turnChapter(+b.dataset.turn);
   if (b.id === 'version') versionPage();
   if (b.id === 'account') yv.user && b.dataset.allow !== 'yes' ? accountPage() : signIn();

@@ -121,6 +121,30 @@ class YouVersion {
     const r = await this.call(`/v1/bibles/${version}/passages/${passage}?format=html&include_headings=false&include_notes=false`);
     return YouVersion.verses(new DOMParser().parseFromString(r.content, 'text/html').body);
   }
+  // ---------- recordings ----------
+  // Which part of the Bible a version has been recorded in: full, new_testament, old_testament or portions. '' for none.
+  async recorded(version) { return (this.key && !YV_HIDDEN.includes(version) && (await this.list()).find(v => v.id === version)?.audio) || ''; }
+  // One chapter read aloud: { url, title, copyright, timings: [[verse, verse, from second, to second]] }. The address
+  // works for a while only, so it is not kept. A recording's number can change too, so it is asked for once a visit.
+  async spoken(version, passage) {
+    const tapes = this.tapes ||= {}, [book, n] = passage.split('.');
+    const list = tapes[version] ||= (await this.call(`/v1/audio-bibles?bible_id=${version}`))?.data || [];
+    let missing = Object.assign(new Error('No recording'), { status: 404 });
+    for (const t of list) {  // the most complete comes first, plain reading before drama
+      try {
+        const c = await this.call(`/v1/audio-bibles/${encodeURIComponent(t.id)}/books/${book}/chapters/${n}`);
+        const url = c.playback_sources.find(s => s.format === 'mp3')?.url || c.playback_sources[0]?.url;
+        if (url) return { url, title: t.title, copyright: t.copyright || '', timings: YouVersion.timings(c.timings) };
+      } catch (e) { if (e.status !== 404) throw e; missing = e; }
+    }
+    throw missing;
+  }
+  static timings(rows) {
+    return (rows || []).flatMap(t => t.passage_id.split('+').map(p => {
+      const [, from, to] = p.match(/\.(\d+)(?:-(?:\w+\.\d+\.)?(\d+))?$/) || [];
+      return from && [+from, +(to || from), t.start_ms / 1000, t.end_ms / 1000];
+    })).filter(Boolean);
+  }
   // Takes only the words of each verse out of YouVersion's page, unchanged: [{ verse, text }].
   static verses(body) {
     const rows = [];

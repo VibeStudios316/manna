@@ -171,6 +171,18 @@ output { font-variant-numeric:tabular-nums; font-weight:600; }
 #bar button:disabled { opacity:.25; }
 #bar svg { width:24px; height:24px; }
 #bar #where { flex:0 1 auto; padding:0 14px; border-radius:22px; background:var(--tint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
+#tape { position:sticky; top:57px; z-index:1; display:flex; align-items:center; gap:10px; padding:6px max(12px, calc(50vw - 320px)); background:var(--paper); border-bottom:1px solid var(--line); }
+#tape[hidden], .how [hidden] { display:none; }
+#tape button { flex:none; width:44px; height:44px; border-radius:50%; display:grid; place-items:center; }
+#tape svg { width:22px; height:22px; }
+#tape-play { background:var(--pen); color:var(--paper); }
+#tape input { flex:1; min-width:0; height:44px; accent-color:var(--pen); }
+#tape output { min-width:3.2em; text-align:right; font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; }
+#listen { display:inline-flex; align-items:center; gap:6px; }
+#listen svg { width:20px; height:20px; }
+#tape-by { display:block; margin-top:8px; white-space:pre-line; }
+#chapter .spoken { box-shadow:-4px 0 0 var(--pen); }
+#chapter .spoken:not(.colored, .marked) { background:var(--tint); }
 #letters { margin-left:auto; font-size:18px; }
 #chapter { width:min(640px, 100%); margin:0 auto; padding:22px 22px calc(var(--dock) + 90px); font-size:var(--read, 19px); line-height:1.65; }
 #chapter h1 { font-size:34px; line-height:1.15; margin:0 0 16px; }

@@ -67,3 +67,10 @@ test('languages and versions leave out Catholic and Orthodox Bibles', async () =
   assert.deepEqual(await yv.languages(), { en: 1, de: 1, zh: 1 });
   assert.deepEqual((await yv.versions('en')).map(v => v.id), [3034]);
 });
+test('a chapter read aloud: the first recording that has it, with the time of each verse', async () => {
+  const { yv, calls } = make(u => u.pathname.endsWith('/audio-bibles') ? answer(200, { data: [{ id: 'a.b', title: 'NT' }, { id: 'c', title: 'All', copyright: '©' }] })
+    : u.pathname.includes('/a.b/') ? answer(404, {}) : answer(200, { playback_sources: [{ url: 'x.m3u8', format: 'hls' }, { url: 'x.mp3', format: 'mp3' }], timings: [{ passage_id: 'GEN.1.1', start_ms: 3000, end_ms: 9300 }, { passage_id: 'GEN.1.2-3', start_ms: 9300, end_ms: 12000 }, { passage_id: 'GEN.1.4+GEN.1.6', start_ms: 12000, end_ms: 13000 }] }));
+  assert.deepEqual(await yv.spoken(12, 'GEN.1'), { url: 'x.mp3', title: 'All', copyright: '©', timings: [[1, 1, 3, 9.3], [2, 3, 9.3, 12], [4, 4, 12, 13], [6, 6, 12, 13]] });
+  await yv.spoken(12, 'GEN.2');
+  assert.equal(calls.filter(c => c[1].includes('bible_id=')).length, 1);  // asked for once
+});
