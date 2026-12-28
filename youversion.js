@@ -179,6 +179,7 @@ class YouVersion {
 
 // Highlights on this device, and the changes YouVersion has not been told about yet (made offline or signed out).
 // Both are keyed by version and verse: '3034/JHN.3.16'.
+const YV_OUTSIDE = 59;  // the ESV does not come from YouVersion, so its highlights stay on the device
 class Marks {
   constructor(state, yv, keep) { this.s = state; this.yv = yv; this.keep = keep; state.colors ||= {}; state.queue ||= {}; }
   color(version, verse) { return this.s.colors[`${version}/${verse}`]; }
@@ -186,7 +187,7 @@ class Marks {
     for (const v of verses) {
       const k = `${version}/${v}`;
       if (color) this.s.colors[k] = color; else delete this.s.colors[k];
-      this.s.queue[k] = color;
+      if (version !== YV_OUTSIDE) this.s.queue[k] = color;
     }
     this.keep();
   }

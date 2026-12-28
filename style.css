@@ -474,3 +474,4 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 .notes ul { margin:6px 0 0; padding:0; list-style:none; }
 .switch input[type=time] { width:auto; height:44px; padding:0 12px; border:0; border-radius:12px; background:var(--tint); color:inherit; font:inherit; }
 .guide .switch { justify-content:center; margin-bottom:10px; }
+#listen[hidden] { display: none; }

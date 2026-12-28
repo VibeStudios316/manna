@@ -74,3 +74,8 @@ test('a chapter read aloud: the first recording that has it, with the time of ea
   await yv.spoken(12, 'GEN.2');
   assert.equal(calls.filter(c => c[1].includes('bible_id=')).length, 1);  // asked for once
 });
+test('highlights in the ESV stay on the device', () => {
+  const state = {}, m = new Marks(state, {}, () => {});
+  m.set(59, ['JHN.3.16'], 'ffec5b'); m.set(111, ['JHN.3.16'], 'ffec5b');
+  assert.equal(m.color(59, 'JHN.3.16'), 'ffec5b'); assert.deepEqual(Object.keys(state.queue), ['111/JHN.3.16']);
+});
