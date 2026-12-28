@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://scrollmanna.com/sitemap.xml

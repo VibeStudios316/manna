@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { ref: main }
-      - run: mkdir _site && cp -r *.html *.css *.js manifest.webmanifest icons data _site/
+      - run: mkdir _site && cp -r *.html *.css *.js manifest.webmanifest robots.txt sitemap.xml icons data _site/
       - name: Name the code after its version  # so a page never runs with the code of another version
         run: sed -i -E "s/(src|href)=\"([a-z]+\.(js|css))\"/\1=\"\2?v=${GITHUB_SHA::8}\"/" _site/index.html
       - name: Add the YouVersion app key  # it is the app's public ID, so visitors may see it, but it stays out of the code
