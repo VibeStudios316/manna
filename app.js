@@ -192,8 +192,8 @@ function dress({ el, item, bg }) {
   el.setAttribute('aria-label', KINDS[item.kind].one);
 }
 let viewed = null, lastBgs = [];  // the backdrop in view, and those of the last few cards, so that the next one looks different
-function add(item) {
-  const el = document.createElement('article'), card = { el, item, full: false, bg: backdrop(lastBgs) };
+function add(item, bg = backdrop(lastBgs), shown = false) {
+  const el = document.createElement('article'), card = { el, item, full: false, bg, shown };
   lastBgs = [...lastBgs, card.bg].slice(-6);
   el.card = card;
   dress(card);
@@ -276,14 +276,43 @@ function rethink() {
   taste.recent = cards.map(c => c.item.id).slice(-600);
   more();
 }
+// Each section keeps its cards and the place in them until it is refreshed, so that a swipe sideways and back loses nothing.
+const decks = new Map();
+let dealt = '';  // which section the cards in the feed belong to
+const deckName = () => JSON.stringify([only, theme, look, ...(only === 'music' ? [taste.adfree, ...tunes] : [])]);
+function putAway() {
+  if (!cards.length || dealt === deckName()) return;
+  const at = Math.max(0, Math.min(cards.length - 1, Math.round(feed.scrollTop / feed.clientHeight))), from = Math.max(0, at - 40);
+  decks.set(dealt, { day: Taste.day(new Date()), at: at - from, cards: cards.slice(from, at + 20).map(({ item, base, bg, shown }) => ({ item: base || item, bg, shown })) });
+}
+function bringBack() {
+  const deck = decks.get(deckName());
+  if (!deck || dealt === deckName() || listOnly()) return false;
+  const here = deck.cards[deck.at], left = deck.cards.filter(c => c.item === END || taste.votes[c.item.id]?.v !== -1 && !taste.hides(c.item) && !taste.skip.includes(c.item.id));
+  if (!left.length || deck.day !== Taste.day(new Date())) return false;
+  if (only === 'devotional') {  // the authors may have been changed meanwhile
+    restart(); cards.find(c => c.item.id === here.item.id)?.el.scrollIntoView({ behavior: 'instant' });
+    return true;
+  }
+  clearFeed();
+  for (const c of left) add(c.item, c.bg, c.shown);
+  lastBgs = left.slice(-6).map(c => c.bg);
+  const at = Math.max(0, left.includes(here) ? left.indexOf(here) : left.findIndex(c => deck.cards.indexOf(c) > deck.at));
+  cards[at].el.scrollIntoView({ behavior: 'instant' });
+  return true;
+}
 function restart(first) {
+  clearFeed();
+  if (first) { taste.took(first); add(first); }
+  more();
+}
+function clearFeed() {
+  putAway(); dealt = deckName();
   stopShort();
   for (const c of cards) { near.unobserve(c.el); here.unobserve(c.el); clearTimeout(c.timer); clearTimeout(c.liked); c.el.remove(); }
   for (const p of [live, spare]) p?.box.classList.remove('on');
   lastBgs = viewed ? [viewed] : [];  // a swipe to another section changes the colours too
   cards = []; now = -1; feed.scrollTop = 0;
-  if (first) { taste.took(first); add(first); }
-  more();
 }
 
 // A thumbnail shows once all of it is there, and those of the next few videos are fetched ahead. YouTube's stand-in for a missing one is 120 wide.
@@ -1575,7 +1604,7 @@ $('page').addEventListener('click', e => {
   if (e.target.id === 'settings-too') settingsPage();
   if (e.target.id === 'arrange-too') sectionsPage();
   if (e.target.id === 'books-too') booksPage();
-  if (e.target.id === 'reset') { taste.reset(); profilePage(); rethink(); toast('The feed has forgotten your likes'); }
+  if (e.target.id === 'reset') { taste.reset(); decks.clear(); profilePage(); rethink(); toast('The feed has forgotten your likes'); }
 });
 $('page').addEventListener('change', e => { if (e.target.name === 'look') setLook(e.target.value); if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } if (e.target.id === 'subtitles') { taste.subtitles = e.target.checked; taste.keep(); for (const p of [live, spare]) if (p?.ready) taste.subtitles ? p.yt.loadModule?.('captions') : plain(p); } if (e.target.id === 'loud') { taste.loud = e.target.checked; taste.keep(); setSound(taste.loud); }
   if (e.target.id === 'remind') switchReminder(e.target);
@@ -1642,7 +1671,7 @@ for (const type of ['touchend', 'touchcancel']) $('page').addEventListener(type,
 function show(kind, about = '') {
   if (kind === 'gospel') return gospelPage();  // a page, not a feed
   if (kind === only && about === theme && now > 0) return toTop();
-  only = kind; theme = about; chips(); restart();
+  only = kind; theme = about; chips(); if (!bringBack()) restart();
   const row = $('kinds'), b = row.querySelector('[aria-pressed=true]');
   if (b) row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2;
 }
