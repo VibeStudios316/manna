@@ -73,6 +73,8 @@ const refButton = ref => `<button type="button" class="ref" data-do="chapter" ar
 
 const laterButton = i => { const on = taste.later.includes(i.id); return `<button type="button" class="info" data-do="later" aria-pressed="${on}" aria-label="Save for later">${icon(on ? '<circle cx="12" cy="12" r="9"/><path d="m8 12.500 3 3 5.500-6"/>' : '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.500l3.500 2"/>')}Later</button>`; };
 const songButton = i => { const on = taste.playlist.includes(i.id); return `<button type="button" class="info" data-do="playlist" aria-pressed="${on}" aria-label="My playlist">${icon(on ? '<circle cx="12" cy="12" r="9"/><path d="m8 12.500 3 3 5.500-6"/>' : '<path d="M4 7h10M4 12h10M4 17h6M17.500 13v7M14 16.500h7"/>')}Playlist</button>`; };
+// The name on a song opens everything there is by the same artist (artistPage).
+const singer = i => i.kind === 'music' && !i.live ? `<button type="button" class="artist" data-do="artist" aria-haspopup="dialog" aria-label="${esc(i.source)}. All their music">${esc(i.source)}</button>` : esc(i.source);
 const infoButton = `<button type="button" class="info" data-do="info">${icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.1"/>')}Info</button>`;
 const BODY = {
   verse: i => `<blockquote class="big ${size(i.text)}">${esc(i.text)}</blockquote>${refButton(i.ref)}${fromVersion(i)}`,
@@ -82,10 +84,10 @@ const BODY = {
     : `${devoHead(i)}<p class="read${i.poem ? ' verse' : ''}">${esc(i.poem ? i.text : clip(i.text || '', room(i)))}</p>${choices(!i.poem && (i.text || '').length > room(i) || i.title && i.quote ? '<button type="button" class="more" data-do="read">Read it all</button>' : '')}<p class="by">${esc(devoFoot(i))}</p>`),
   author: i => `<blockquote class="big ${size(i.text)}${LINES(i)}">${esc(clip(i.text, 430))}</blockquote>${i.text.length > 430 ? '<button type="button" class="more" data-do="read">Read it all</button>' : ''}<p class="by">${esc(i.source)}<span>${esc(i.ref)}</span></p>`,
   hymn: i => `<h2>${esc(i.title)}</h2><p class="read verse">${esc(i.stanzas[0])}</p>${i.stanzas.length > 1 ? '<button type="button" class="more" data-do="read">All verses</button>' : ''}<p class="by">${esc(i.source)}</p>`,
-  podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${i.year ? `Recorded in ${i.year}` : i.kind === 'music' ? 'No ads' : played.left(i.id) || mins(i.seconds)}</span></p><div class="from">${infoButton}${laterButton(i)}${i.kind === 'music' ? songButton(i) : ''}</div>${PREVIEW
+  podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${singer(i)}<span>${i.year ? `Recorded in ${i.year}` : i.kind === 'music' ? 'No ads' : played.left(i.id) || mins(i.seconds)}</span></p><div class="from">${infoButton}${laterButton(i)}${i.kind === 'music' ? songButton(i) : ''}</div>${PREVIEW
     ? `<a class="more" target="_blank" rel="noopener" href="${esc(i.audio)}">Listen</a>`
     : `<div class="player"><button type="button" data-do="play" aria-label="Play">${icon(PLAY)}</button><input type="range" min="0" max="1000" value="${Math.round(1000 * played.part(i.id))}" aria-label="Position"><output>${played.at(i.id) ? clock(played.at(i.id)) : mins(i.seconds)}</output></div>`}`,
-  video: (i, b) => `<div class="frame${i.tall ? ' tall' : ''}${taste.autoplay && !PREVIEW ? ' auto' : ''}">${poster(i, b)}</div><h2 class="small">${esc(i.title)}</h2><div class="from"><p class="by">${esc(i.source)}</p>${infoButton}${laterButton(i)}${i.kind === 'music' ? songButton(i) : ''}</div>`,
+  video: (i, b) => `<div class="frame${i.tall ? ' tall' : ''}${taste.autoplay && !PREVIEW ? ' auto' : ''}">${poster(i, b)}</div><h2 class="small">${esc(i.title)}</h2><div class="from"><p class="by">${singer(i)}</p>${infoButton}${laterButton(i)}${i.kind === 'music' ? songButton(i) : ''}</div>`,
 };
 // In the Devotionals section every card also leads to the list of authors.
 const choices = button => only === 'devotional' ? `<div class="from">${button}<button type="button" class="info" data-do="books">Choose authors</button></div>` : button;
@@ -1054,6 +1056,7 @@ feed.addEventListener('click', e => {
     case 'info': infoPage(i); break;
     case 'themes': themesPage(i.theme); break;
     case 'genres': genresPage(); break;
+    case 'artist': artistPage(i.source); break;
     case 'books': booksPage(); break;
     case 'foryou': show(''); break;
     case 'book': openBible(b.dataset.book, 1); break;
@@ -1123,6 +1126,17 @@ const pickList = (key, rows, here) => `<div class="topics">${rows.map(([k, n]) =
 // In a section, a category keeps to that section. In For you it holds everything there is about it.
 const inside = () => ['verse', 'prayer', 'author', 'video', 'podcast'].includes(only);
 function themesPage(here) { open(`<h1>Categories${inside() ? ` in ${KINDS[only].name}` : ''}</h1>${pickList('theme', [['', 'Everything'], ...THEMES.filter(t => !inside() || items.some(i => i.kind === only && i.theme === t)).map(t => [t, capital(t)])], here)}`); }
+// "Shane & Shane" is also "Shane and Shane", and a song by two artists together belongs to both.
+const sameName = s => s.toLowerCase().replace(/ & /g, ' and ').trim();
+const together = s => [sameName(s), ...sameName(s).split(/ and |, /)];
+const guests = i => (/(?: \(?feat\. | \(with |, )(.+)$/.exec(i.title)?.[1] || '').split(/[()[\]]/)[0];  // Church Clap, KB feat. Lecrae
+const by = name => items.filter(i => i.kind === 'music' && !i.live && !i.links && !(taste.votes[i.id]?.v < 0)
+  && ([i.source, ...guests(i).split(' feat. ')].some(n => together(n).includes(sameName(name))) || together(name).includes(sameName(i.source))));
+function artistPage(name) {
+  const songs = by(name).sort((a, b) => a.title.localeCompare(b.title)), list = taste.adfree ? songs.filter(i => i.audio) : songs, n = songs.length - list.length;
+  open(`<h1>${esc(name)}</h1><p>${list.length === 1 ? 'One song' : `${list.length} songs`} in Manna.${n ? ` ${n} more ${n === 1 ? 'is' : 'are'} left out while “ad-free” is on.` : ''}</p>
+    <ul>${list.map(i => `<li><button type="button" data-open="${esc(i.id)}">${esc(i.title)}<small>${esc([sameName(i.source) === sameName(name) ? '' : i.source, i.genre?.map(g => GENRES[g]).filter(Boolean).join(', '), i.audio ? 'No ads' : ''].filter(Boolean).join(' · '))}</small></button></li>`).join('')}</ul>`);
+}
 // Any number of kinds of music. They count when the page closes, however it is closed.
 function genresPage() {
   const button = (k, n, on) => `<button type="button" data-genre="${k}" aria-pressed="${on}">${n}</button>`;

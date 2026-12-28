@@ -125,6 +125,8 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 .body h2.small { font-size:20px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .by { font-weight:700; }
 .by span { display:block; }
+.artist { position:relative; padding:0; font:inherit; color:inherit; text-align:inherit; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:4px; }
+.artist::after { content:""; position:absolute; inset:-9px -10px; }  /* room for a finger */
 .from { display:flex; align-items:center; gap:14px; margin-top:-8px; }
 .info { flex:none; min-height:44px; padding:0; display:inline-flex; align-items:center; gap:6px; font-weight:700; text-decoration:underline; text-underline-offset:4px; }
 .card:is(.music, .song) .from { flex-wrap:wrap; gap:0 16px; }
