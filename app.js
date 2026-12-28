@@ -248,7 +248,7 @@ function more(n = 8) {
     for (const i of items.filter(i => i.genre?.includes('radio') && taste.votes[i.id]?.v !== -1).slice(cards.length)) { taste.took(i); add(i); }
     return;
   }
-  if (listOnly()) {  // the newest first, and from the start again after the last
+  if (listOnly()) {  // in the person's order, and from the start again after the last
     const list = playlist();
     for (let k = 0; k < n && list.length && (list.length > 3 || cards.length < list.length); k++) { const i = list[cards.length % list.length]; taste.took(i); add(i); }
     return;
@@ -1166,18 +1166,29 @@ function results() {
 const back = () => lastSearch ? '<button type="button" id="back" class="more">Back to search</button>' : '';
 let typing;
 $('page').addEventListener('input', e => { if (e.target.id === 'tongue') tongues(); if (e.target.id === 'q') { lastSearch = e.target.value; shown = {}; clearTimeout(typing); typing = setTimeout(() => $('q') && results(), 180); } });
-$('page').addEventListener('submit', e => { e.preventDefault(); clearTimeout(typing); results(); $('q').blur(); });
+$('page').addEventListener('submit', e => { if (!$('q')) return; e.preventDefault(); clearTimeout(typing); results(); $('q').blur(); });
 $('find').onclick = searchPage;
 
 // ---------- sheets ----------
 function open(html) { rest(true); sheet.className = ''; $('page').innerHTML = html; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
 const paras = t => t.split(/\n+/).map(p => `<p>${esc(p)}</p>`).join('');
+// A verse that was saved in another Bible version on another device comes without its words, see link.js.
+async function fetchWords(i) {
+  const [, chapter] = /^(.+ \d+):/.exec(i.ref) || [], place = chapter && `${chapter.slice(0, chapter.lastIndexOf(' '))}|${chapter.slice(chapter.lastIndexOf(' ') + 1)}`;
+  open(`<p>Opening ${esc(i.ref)}…</p>`);
+  const page = $('page').firstElementChild, version = [ESV, NIV, reader.version].find(v => v.title === i.source) || (await yv.versions().catch(() => [])).find(v => v.title === i.source);
+  const got = version && await inVersion(i.ref, version).catch(() => null);
+  if (got) { i.text = got.text; keepReader(); }
+  if (!page.isConnected) return;
+  if (got) readAll(i); else open(`<h2>${esc(i.ref)}</h2><p class="by">${esc(i.source)}</p>${place ? `<button type="button" class="more" data-chapter="${esc(place)}">Read the chapter</button>` : ''}`);
+}
 function readAll(i) {
   if (i.day) open(`<h2>${esc(i.ref)}</h2>${i.verses.map((t, k) => `<p class="line"><sup>${k + 1}</sup>${esc(t)}</p>`).join('')}<p class="by">${esc(i.source)}</p>`);
   else if (i.url) open(`<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}</p><p><a class="more" target="_blank" rel="noopener" href="${esc(i.url)}">Read today’s devotional</a></p>`);
   else if (i.kind === 'devotional') open(`${i.title ? `<h2>${esc(i.title)}</h2>${i.quote ? `<blockquote>${esc(i.quote)}</blockquote>` : ''}<p class="by">${esc(i.ref)}</p>` : i.poem ? '' : `<h2>${esc(i.quote || i.ref)}</h2>${i.quote ? `<p class="by">${esc(i.ref)}${bookOf(i) === 'quiet' ? '' : ', King James Version'}</p>` : ''}`}${i.poem ? `<p class="poem">${esc(i.text)}</p>` : paras(i.text || '')}<p class="by">${esc(devoFoot(i))}</p>`);
   else if (i.kind === 'hymn') open(`<h2>${esc(i.title)}</h2>${i.stanzas.map(s => `<p class="verse">${esc(s)}</p>`).join('')}<p class="by">${esc(i.source)}</p>`);
   else if (i.audio || isVideo(i)) infoPage(i);
+  else if (!i.text) return fetchWords(i);
   else open(`${i.title ? `<h2>${esc(i.title)}</h2>` : ''}<p class="poem">${esc(i.text)}</p><p class="by">${esc([isBible(i) ? '' : i.source, i.ref].filter(Boolean).join(', '))}</p>`);
   taste.enjoyed(i);
 }
@@ -1235,7 +1246,7 @@ function aboutPage() {
     <h3>Where the words come from</h3>
     <p>Every verse names the Bible version it is taken from. Prayers come from the Bible or from historic Christian prayer books. The older books, such as Spurgeon’s, are in the public domain, and newer authors appear only in short quotes. Every prayer, quote and devotional names its author or source. Videos and podcasts play from the ministries that made them.</p>
     <h3>Your privacy</h3>
-    <p>Your likes, your history and your streak stay on this device. If you switch on the daily reminder, our server keeps the notification address of this device, your time and your time zone, and nothing else. Switching it off deletes them.</p>
+    <p>Your likes, your history and your streak stay on this device. If you link your devices, our server keeps a copy that is locked with your code, so we cannot read it. You can delete it at any time, and it goes by itself after about a year without use. If you switch on the daily reminder, our server keeps the notification address of this device, your time and your time zone, and nothing else. Switching it off deletes them.</p>
     <h3>Contact Us</h3><p class="link">${CONTACT}</p><p class="tries"><a class="more" href="mailto:${CONTACT}">Send an email</a><button type="button" class="more" data-copy="${CONTACT}">Copy address</button></p>
     <p><small>© 2026 ScrollManna. All rights reserved. Bible versions, quotes, music, videos and podcasts belong to their own publishers and authors, or are in the public domain.</small></p>
     <p><small>${esc(ESV.copyright)} <a target="_blank" rel="noopener" href="https://www.esv.org/">www.esv.org</a></small></p>`);
@@ -1297,8 +1308,8 @@ $('page').addEventListener('click', e => {
   if (b.disabled) row.querySelector('[data-move]:not(:disabled)')?.focus();
   keepSections();
 });
-const nameOf = i => clip(i.title || i.quote || i.text || i.part || i.verses[0], 90);
-const savedTabs = on => `<div class="two">${['Saved', 'Later', 'History'].map(t => `<button type="button" data-list="${t}" ${t === on ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</div>`;
+const nameOf = i => clip(i.title || i.quote || i.text || i.part || i.verses?.[0] || i.ref, 90);
+const savedTabs = on => `<div class="two">${['Saved', 'Later', 'Playlist', 'History'].map(t => `<button type="button" data-list="${t}" ${t === on ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</div>`;
 const hiddenCards = () => taste.down.map(id => all.get(id)).filter(Boolean);
 // What got a thumbs down, newest first, and the YouTube channels that went with it.
 function hiddenPage() {
@@ -1316,6 +1327,28 @@ function laterPage() {
   const list = taste.later.map(id => all.get(id)).filter(Boolean);
   open(`${savedTabs('Later')}${list.length ? `<ul class="later-list">${list.map(i => `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc([i.source, i.audio && (played.left(i.id) || mins(i.seconds))].filter(Boolean).join(', '))}</small></button><button type="button" data-done="${esc(i.id)}" aria-label="Remove ${esc(nameOf(i))}">${icon('<path d="M6 6l12 12M18 6 6 18"/>')}</button></li>`).join('')}</ul>` : '<p>Tap Later on a video, Short or podcast and it will wait for you here.</p>'}`);
 }
+// My playlist, in the order it plays.
+function playlistPage() {
+  const list = taste.playlist.map(id => all.get(id)).filter(Boolean), arrow = (i, to) => `<button type="button" data-song="${to}" aria-label="Move ${esc(nameOf(i))} ${to}">${icon(to === 'up' ? '<path d="m6 15 6-6 6 6"/>' : '<path d="m6 9 6 6 6-6"/>')}</button>`;
+  open(`${savedTabs('Playlist')}${list.length ? `<button type="button" class="more" id="play-list">Play my playlist</button><ul id="songs" class="sections">${list.map((i, n) => `<li data-id="${esc(i.id)}">
+      ${arrow(i, 'up')}${arrow(i, 'down')}<span>${esc(nameOf(i))}<small>${esc(i.source)}</small></span><button type="button" data-song="off" aria-label="Take ${esc(nameOf(i))} off the playlist">${icon('<path d="M6 6l12 12M18 6 6 18"/>')}</button></li>`).join('')}</ul>` : '<p>Tap Playlist on a song in Music and it will be kept here. You can then put the songs in your own order.</p>'}`);
+  songEnds();
+}
+function songEnds() { const rows = [...document.querySelectorAll('#songs li')]; for (const b of document.querySelectorAll('#songs [data-song]')) b.disabled = b.dataset.song === 'up' && b.closest('li') === rows[0] || b.dataset.song === 'down' && b.closest('li') === rows.at(-1); }
+$('page').addEventListener('click', e => {
+  if (e.target.closest('#play-list')) { tunes = new Set(['mine']); now = -1; sheet.close(); return show('music'); }
+  const b = e.target.closest('[data-song]'), row = b?.closest('li'), what = b?.dataset.song;
+  if (!b) return;
+  if (what === 'off') { const top = sheet.scrollTop; taste.save(all.get(row.dataset.id), taste.playlist); playlistPage(); sheet.scrollTop = top; if (listOnly()) rethink(); return; }
+  const other = what === 'up' ? row.previousElementSibling : row.nextElementSibling;
+  if (!other) return;
+  const from = [row, other].map(r => r.getBoundingClientRect().top);
+  what === 'up' ? other.before(row) : other.after(row);
+  if (!still.matches) [row, other].forEach((r, n) => r.animate({ transform: [`translateY(${from[n] - r.getBoundingClientRect().top}px)`, 'none'] }, { duration: 180, easing: 'ease-out' }));
+  taste.reorder([...document.querySelectorAll('#songs li')].map(l => l.dataset.id)); songEnds();
+  if (b.disabled) row.querySelector('[data-song]:not(:disabled)')?.focus(); else b.focus();
+  if (listOnly()) rethink();
+});
 // The podcasts, videos, music and Shorts that were played, newest first, with the unfinished episodes on top.
 function historyPage() {
   keepPlace();
@@ -1349,8 +1382,102 @@ function profilePage() {
     <h2>My likes</h2>${any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}` : '<p>Nothing yet. Give a few cards a thumbs up or down and your likes will show here.</p>'}
     ${any ? '<button type="button" id="reset" class="more">Start over</button>' : ''}
     <h2>Hidden</h2><p>A thumbs down hides a card. You can look at what is hidden and bring it back.</p><button type="button" id="hidden-too" class="more">See what is hidden${hiddenCards().length ? ` (${hiddenCards().length})` : ''}</button>
+    ${PREVIEW ? '' : `<h2>Your other devices</h2><p>${link.code ? 'This device is linked. Your likes, saved items and settings are the same on all your devices.' : 'Bring your likes, saved items, playlist, history, streak and settings to another phone or computer.'}</p><button type="button" id="link-too" class="more">${link.code ? 'See my code' : 'Move or link my profile'}</button>`}
     <h2>Settings</h2><p>Theme, videos with or without sound, sections and devotionals.</p><button type="button" id="settings-too" class="more">Open Settings</button>`);
 }
+// ---------- one profile on several devices ----------
+// See link.js. The code is made here, saved or emailed by the person, and entered on the other device.
+const link = new Linked(store, { arrived });
+const invitation = code => `My Manna code: ${code}
+
+It opens my Manna profile on another phone or computer.
+1. Open ${HOME}#link=${code}
+2. Or open Manna, tap Profile, then "Move or link my profile", and enter the code. In the app on an iPhone's home screen, do it this way.
+
+Keep this code private. Anyone who has it can see and change the profile, and a lost code cannot be restored.`;
+function linkPage(code = '', note = '') {
+  const said = `<p id="link-note" role="status">${esc(note)}</p>`;
+  if (!link.code) return open(`<h1>Move or link my profile</h1><p>Your likes, saved items, playlist, history, highlights, streak and settings can come along to another phone or computer. After that, both stay the same. You need no account and no password, only a private code.</p>
+    ${code ? '' : '<h2>Start on this device</h2><p>Make a code for the profile on this device. Then you can save it or email it to yourself.</p><button type="button" id="link-make" class="more">Create my code</button>'}
+    <h2>${code ? 'Bring your profile here' : 'I already have a code'}</h2><p>${code ? 'Only go on if this is your own code. ' : ''}What is on this device now is kept and added to your profile.</p>
+    <form id="link-form"><input type="text" id="link-code" aria-label="Your code" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(code)}"><button class="more">Use this code</button></form>${said}`);
+  const when = link.now.when;
+  open(`<h1>My code</h1><p class="code">${link.code.split('-').map(p => `<span>${p}</span>`).join('-')}</p>
+    <p class="tries"><a class="more" href="mailto:?subject=${encodeURIComponent('My Manna code')}&amp;body=${encodeURIComponent(invitation(link.code))}">Email it</a><button type="button" class="more" id="link-save">Save it</button><button type="button" class="more" data-copy="${link.code}">Copy</button></p>
+    <p>On your other device, open Manna and go to Profile, then “Move or link my profile”, and enter this code.</p>
+    <p>Keep it private. Anyone who has it can see and change your profile, and we cannot restore a lost code.</p>
+    <p id="link-note" role="status">${esc(note || (when ? `Up to date, ${new Date(when).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}.` : 'Not sent yet.'))}</p><button type="button" class="more" id="link-now">Update now</button>
+    <h2>Stop</h2><p>Unlinking leaves everything on this device. Deleting removes the copy on our server, and your other devices are then no longer linked. Each keeps what it has.</p>
+    <p class="tries"><button type="button" class="more" id="link-off">Unlink this device</button><button type="button" class="more" id="link-drop">Delete the copy</button></p>`);
+}
+const trouble = e => e.status === 404 ? 'There is no profile with this code. Check each letter, or make a new code on your other device.' : e.status === 429 ? 'That was a bit fast. Try again in a minute.' : e.status || navigator.onLine === false || e.name === 'TypeError' ? 'Manna could not reach the server. Check your connection and try again.' : 'This did not work here. Update your browser and try again.';
+async function linkDo(b, busy, act) {
+  if (b.disabled) return;
+  const was = b.textContent;
+  b.disabled = true; b.textContent = busy;
+  try { await act(); }
+  catch (e) { if (e.gone) return linkPage('', 'The copy was deleted on another device. Everything is still here.'); if ($('link-note')) $('link-note').textContent = trouble(e); }
+  if (b.isConnected) { b.disabled = false; b.textContent = was; }
+}
+$('page').addEventListener('submit', e => {
+  if (e.target.id !== 'link-form') return;
+  e.preventDefault();
+  const code = Link.clean($('link-code').value);
+  if (!code) { $('link-note').textContent = 'A code has 20 letters and digits. Check that all of it is there.'; return; }
+  linkDo(e.target.querySelector('button'), 'Bringing it here…', async () => {
+    try { await link.join(code); } catch (e) { if (!link.now?.n) link.leave(); throw e; }
+    linkPage('', 'Your profile is here now.'); rethink();
+  });
+});
+$('page').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b?.id === 'link-too') linkPage();
+  if (b?.id === 'link-make') linkDo(b, 'Making your code…', async () => { await link.create(); protect(); linkPage('', 'Your profile is ready. Save or email the code now.'); });
+  if (b?.id === 'link-now') linkDo(b, 'Updating…', async () => { await link.sync(); linkPage('', 'Everything is up to date.'); });
+  if (b?.id === 'link-save') saveCode();
+  if (b?.id === 'link-off') { link.leave(); linkPage('', 'This device is no longer linked.'); }
+  if (b?.id === 'link-drop') {
+    if (!b.dataset.sure) { b.dataset.sure = 'yes'; b.textContent = 'Tap again to delete'; return; }
+    linkDo(b, 'Deleting…', async () => { await link.drop(); linkPage('', 'The copy was deleted. Everything is still on this device.'); });
+  }
+});
+// A phone offers its own ways to save it, such as Files or Notes. Elsewhere it becomes a small text file.
+async function saveCode() {
+  const file = new File([invitation(link.code)], 'My Manna code.txt', { type: 'text/plain' });
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
+}
+// Something came from another device and stands in the browser's storage already. Now the open app takes it over.
+function arrived() {
+  const { recent, channels, lastKind } = taste;
+  Object.assign(taste, new Taste(store), { recent, channels, lastKind, fitting: new Map() });
+  played.list = new Played(store).list;
+  const bible = JSON.parse(store.getItem('manna-bible') || '{}');
+  if (!$('bible').hidden) for (const k of ['book', 'chapter', 'top', 'version', 'picked']) delete bible[k];  // someone is reading
+  Object.assign(reader, bible); keepReader();
+  for (const i of [...reader.saved, ...played.list.map(e => e.item), ...Object.values(taste.kept)]) if (!all.has(i.id)) all.set(i.id, i);
+  const dark = store.getItem('manna-mode') === 'dark', name = store.getItem('manna-look');
+  if (dark !== (document.documentElement.dataset.mode === 'dark')) setMode(dark);
+  if (Object.hasOwn(LOOKS, name) && name !== look) setLook(name);
+  chips();
+}
+function keepLinked() {
+  if (!PREVIEW && link.code) link.sync().catch(e => { if (e.gone) toast('Your devices are no longer linked. Everything is still here.', null, 6000); });
+}
+document.addEventListener('visibilitychange', keepLinked);
+addEventListener('online', keepLinked);
+setInterval(() => { if (!document.hidden && link.news) keepLinked(); }, 60e3);
+// The link in the email brings the code along.
+let invited = '';
+function invite() {
+  if (!location.hash.startsWith('#link=')) return;
+  invited = Link.clean(location.hash.slice(6)); history.replaceState(null, '', './');
+  const show = () => { if ($('opening')) return setTimeout(show, 300); if (invited) invited === link.code ? linkPage('', 'This device is linked with this code already.') : link.code ? linkPage('', 'This device is linked with another code. Unlink it first to use the one you opened.') : linkPage(invited); invited = ''; };
+  show();
+}
+if (!PREVIEW) { invite(); addEventListener('hashchange', invite); setTimeout(keepLinked, 4000); }
 // How Manna looks and plays, apart from the Profile.
 // ---------- the daily reminder ----------
 // One notification a day with a verse, sent by the small server in reminder/. It knows the address the browser gives out for
@@ -1432,7 +1559,7 @@ $('page').addEventListener('click', e => {
     if (!c.full) fill(c);
     playAudio(i);
   }
-  if (b.dataset.list) ({ Saved: savedPage, Later: laterPage, History: historyPage })[b.dataset.list]();
+  if (b.dataset.list) ({ Saved: savedPage, Later: laterPage, Playlist: playlistPage, History: historyPage })[b.dataset.list]();
   if (b.dataset.done) {
     const i = all.get(b.dataset.done), top = sheet.scrollTop;
     taste.save(i, taste.later); laterPage(); sheet.scrollTop = top;
@@ -2277,10 +2404,10 @@ $('page').addEventListener('click', e => {
     get('library', 'author'), get('passages', 'author'), get('shorts', 'short'), get('videos'), get('free_music', 'music'), get('radio', 'music'), get('podcasts', 'podcast')])) load(rows);
   if (!items.length) { opened(); $('loading').textContent = 'The feed could not load. Check your connection and open the app again.'; return; }
   for (const i of items.filter(i => i.use)) items.splice(items.indexOf(i), 1);  // a pointer to a video, not a card
-  for (const i of [...played.list.map(e => e.item), ...Object.values(taste.kept)]) if (!all.has(i.id) || i.abbr && taste.saved.includes(i.id)) all.set(i.id, i);  // a verse saved in another version keeps its words; what has left the feed still opens from Saved and History
+  for (const i of [...played.list.map(e => e.item), ...Object.values(taste.kept)]) if (!all.has(i.id) || i.abbr && i.text && taste.saved.includes(i.id)) all.set(i.id, i);  // a verse saved in another version keeps its words; what has left the feed still opens from Saved and History
   const first = await shared();
   const place = !first && location.hash !== '#bible' && lastPlace();
-  $('loading').remove(); if (place) goBack(place); else { chips(); restart(first); } opened(!first && fresh && !taste.asked); setTimeout(ahead, 1500); setTimeout(guide, 2500);
+  $('loading').remove(); if (place) goBack(place); else { chips(); restart(first); } opened(!first && !invited && fresh && !taste.asked); setTimeout(ahead, 1500); setTimeout(guide, 2500);
   if (location.hash === '#bible') { history.replaceState(null, '', './'); openBible(); }  // back from signing in
   if (inApp) protect();
   for (const rows of await Promise.all(slow)) load(rows); await loadBooks(); chips();

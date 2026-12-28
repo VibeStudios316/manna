@@ -45,7 +45,7 @@ class Taste {
     this.seen = saved.seen || {};       // id -> number of times shown
     this.saved = saved.saved || [];
     this.later = saved.later || [];     // videos and podcasts to watch or hear another time
-    this.playlist = saved.playlist || [];  // songs, the newest first
+    this.playlist = saved.playlist || [];  // songs, a new one first
     this.kept = {};                     // id -> the item itself, for these lists and what is hidden, because Shorts, videos and podcasts leave the feed after a while
     try { for (const [id, i] of Object.entries(JSON.parse(store?.getItem('manna-kept') || '{}'))) if (proper(i) && i.id === id && this.wants(id)) this.kept[id] = i; } catch {}
     this.skip = saved.skip || [];       // videos that would not play or are the wrong length
@@ -157,6 +157,8 @@ class Taste {
     this.keep();
     return i < 0;
   }
+  // The playlist in a new order. Songs that are not in Manna any more, so not in ids, stay at the end.
+  reorder(ids) { this.playlist = [...ids, ...this.playlist.filter(id => !ids.includes(id))]; this.keep(); }
   prune(more = []) {  // copies of what is on no list any more
     for (const id of Object.keys(this.kept)) if (!this.wants(id)) delete this.kept[id];
     this.hold(more);

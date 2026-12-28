@@ -1,6 +1,7 @@
 // Sends one notification a day to whoever asked for it in Manna's Settings. Runs on Cloudflare Workers, see reminder.yml.
 // A notification carries no words: it only wakes Manna on the phone, and sw.js there picks the verse of the day.
 // Kept for each device: the address its browser gave out for notifications, the time, the time zone. No name, no account.
+// It also keeps the profile of whoever links their devices, see link.js. That arrives locked, and the key never comes here.
 import { DurableObject } from 'cloudflare:workers';
 
 const SITE = 'https://scrollmanna.com';
@@ -91,6 +92,26 @@ export class Book extends DurableObject {
   }
 }
 
+// One locked profile. The number goes up with every change, so that a device can tell whether another one was faster.
+const YEAR = 400 * 864e5, BIG = 1.5e6;
+export class Profile extends DurableObject {
+  async read(have) {
+    const p = await this.ctx.storage.get('p');
+    if (!p) return null;
+    if (await this.ctx.storage.getAlarm() < Date.now() + YEAR - 30 * 864e5) await this.ctx.storage.setAlarm(Date.now() + YEAR);
+    return p.n === have ? { n: p.n } : p;
+  }
+  async write(after, data) {
+    const p = await this.ctx.storage.get('p');
+    if ((p?.n || 0) !== after) return p ? { late: true, ...p } : null;
+    await this.ctx.storage.put('p', { n: after + 1, data });
+    await this.ctx.storage.setAlarm(Date.now() + YEAR);
+    return { n: after + 1 };
+  }
+  async drop() { await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); }
+  async alarm() { await this.drop(); }  // nobody has asked for it in over a year
+}
+
 const proper = zone => { try { new Intl.DateTimeFormat('en-US', { timeZone: zone }); return zone.length < 60; } catch { return false; } };
 export default {
   async fetch(request, env) {
@@ -99,6 +120,19 @@ export default {
     const say = (status, body) => Response.json(body, { status, headers });
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     if (request.headers.get('Origin') !== SITE) return say(403, { error: 'Only for Manna' });
+    if (request.method === 'POST' && pathname.startsWith('/profile/')) {
+      if (!(await env.LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') || '' })).success) return say(429, { error: 'Too often' });
+      const raw = +request.headers.get('Content-Length') > BIG ? '' : await request.text();
+      let o = null;
+      try { o = raw.length <= BIG && JSON.parse(raw); } catch {}
+      if (!/^[\w-]{43}$/.test(o?.id)) return say(400, { error: 'Not a profile' });
+      const profile = env.PROFILE.get(env.PROFILE.idFromName(o.id));
+      if (pathname === '/profile/drop') { await profile.drop(); return say(200, { ok: true }); }
+      if (pathname === '/profile/read') { const p = await profile.read(o.have); return p ? say(200, p) : say(404, { error: 'No such profile' }); }
+      if (pathname !== '/profile/write' || !Number.isInteger(o.after) || o.after < 0 || typeof o.data !== 'string' || !/^[\w-]{20,}$/.test(o.data)) return say(400, { error: 'Not a profile' });
+      const p = await profile.write(o.after, o.data);
+      return p ? say(p.late ? 409 : 200, p) : say(404, { error: 'No such profile' });
+    }
     const book = env.BOOK.get(env.BOOK.idFromName('all'));
     if (request.method === 'GET' && pathname === '/key') return say(200, { key: await book.key() });
     if (request.method === 'GET' && pathname === '/state') return say(200, await book.state());
