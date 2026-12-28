@@ -149,3 +149,17 @@ test('someone new starts with six sections, and everyone else keeps theirs', () 
   assert.deepEqual(new Taste(s).hidden, t.hidden);
   assert.deepEqual(new Taste(store('{"seen":{"a":1}}')).hidden, []);
 });
+
+test('what got a thumbs down is listed as hidden, stays there after a restart, and can come back', () => {
+  const kept = {}, store = { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } };
+  const verse = { id: 'v-x', kind: 'verse', theme: 'hope', text: 'a', ref: 'John 1:1', source: 'BSB' }, short = { id: 's-x', kind: 'short', theme: 'faith', title: 'b', source: 'Someone', video: 'abcdefghijk' };
+  const t = new Taste(store);
+  t.vote(verse, -1); t.vote(short, -1);
+  assert.deepEqual(t.down, ['s-x', 'v-x']);
+  const again = new Taste(store);
+  assert.deepEqual([again.down, again.kept['s-x'].title, again.pick([verse], 'verse')], [['s-x', 'v-x'], 'b', null]);
+  again.restore(short); again.restore(verse);
+  assert.deepEqual([again.down, again.blocked, Object.keys(again.kept)], [[], [], []]);
+  again.save(verse); again.vote(verse, -1); again.vote(verse, -1);
+  assert.ok(again.kept['v-x']);  // still saved
+});

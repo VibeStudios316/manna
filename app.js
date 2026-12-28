@@ -205,7 +205,7 @@ function more(n = 8) {
     return;
   }
   if (only === 'music' && tunes.size === 1 && tunes.has('radio')) {
-    for (const i of items.filter(i => i.genre?.includes('radio')).slice(cards.length)) { taste.took(i); add(i); }
+    for (const i of items.filter(i => i.genre?.includes('radio') && taste.votes[i.id]?.v !== -1).slice(cards.length)) { taste.took(i); add(i); }
     return;
   }
   const pool = theme ? items.filter(i => i.theme === theme) : items;
@@ -750,7 +750,7 @@ async function fromYouTube(id) {
 // Finds what was saved and is no longer in the feed, and keeps a copy of everything saved.
 async function recover() {
   await findLost();
-  const news = [...taste.saved, ...taste.later].filter(id => !taste.kept[id] && all.has(id));
+  const news = [...taste.saved, ...taste.later, ...taste.down].filter(id => !taste.kept[id] && all.has(id));
   if (news.length) taste.hold(news.map(id => all.get(id)));
 }
 async function findLost() {
@@ -854,12 +854,10 @@ feed.addEventListener('click', e => {
       c.el.querySelector('[data-do=up]').ariaPressed = v === 1;
       c.el.querySelector('[data-do=down]').ariaPressed = v === -1;
       if (cards[now] === c) rethink();
-      if (i.kind === 'short' && v === -1) toast(`${i.source} is now hidden.`, () => {
-        taste.unblock(i.source); c.el.querySelector('[data-do=down]')?.setAttribute('aria-pressed', false);
-        rethink(); toast(`${i.source} is back.`);
-      });
-      else toast(v === 1 ? `You’ll see more ${label(i)}` : v === -1 ? `You’ll see less ${label(i)}` : 'Vote removed');
-      if (v === -1) setTimeout(() => { if (cards[now] === c) step(1); }, 500);
+      if (v === -1) {
+        const back = takeOut(c);
+        toast(i.kind === 'short' ? `Hidden, with everything from ${i.source}.` : `Hidden. You’ll see less ${label(i)}.`, () => { taste.restore(i); back(); toast('It’s back.'); });
+      } else toast(v === 1 ? `You’ll see more ${label(i)}` : b.dataset.do === 'down' ? 'Not hidden any more' : 'Vote removed');
       break;
     }
     case 'save': b.ariaPressed = taste.save(i); protect(); toast(taste.saved.includes(i.id) ? 'Saved' : 'Removed from saved'); break;
@@ -878,6 +876,36 @@ feed.addEventListener('click', e => {
     case 'video': startVideo(c, false); break;
   }
 });
+
+// Takes a card out of the feed, so that the next one comes up in its place. Gives back a function that puts it in again.
+function takeOut(c) {
+  const run = cards;
+  if (onAir === c.item) stopAudio();
+  stopVideo(c); clearTimeout(c.timer);
+  c.el.inert = true;
+  const out = () => {
+    if (c.back || run !== cards) return;
+    near.unobserve(c.el); here.unobserve(c.el);
+    cards.splice(cards.indexOf(c), 1); c.el.remove(); empty(c);
+    c.gone = true;
+    if (!cards.length) show(''); else if (now >= cards.length) now = cards.length - 1;
+  };
+  let fade;
+  if (still.matches) out(); else (fade = c.el.animate({ opacity: [1, 0], scale: [1, .94] }, { duration: 220, easing: 'ease-in', fill: 'forwards' })).finished.then(out, out);
+  return () => {
+    c.back = true; c.el.inert = false;
+    fade?.cancel();
+    if (run !== cards) return;  // another section is open by now
+    if (c.gone) {
+      const at = Math.max(0, now), next = cards[at]?.el || null;
+      cards.splice(at, 0, c); feed.insertBefore(c.el, next);
+      near.observe(c.el); here.observe(c.el);
+    }
+    now = cards.indexOf(c);
+    fill(c); rethink();
+    c.el.scrollIntoView({ behavior: 'instant' });
+  };
+}
 
 // Puts one chosen item in the feed as the next card and goes to it, so it plays there.
 function goTo(item) {
@@ -1112,6 +1140,14 @@ $('page').addEventListener('click', e => {
 });
 const nameOf = i => clip(i.title || i.quote || i.text || i.part || i.verses[0], 90);
 const savedTabs = on => `<div class="two">${['Saved', 'Later', 'History'].map(t => `<button type="button" data-list="${t}" ${t === on ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</div>`;
+const hiddenCards = () => taste.down.map(id => all.get(id)).filter(Boolean);
+// What got a thumbs down, newest first, and the YouTube channels that went with it.
+function hiddenPage() {
+  const list = hiddenCards(), row = (what, key, name) => `<button type="button" data-${what}="${esc(key)}" aria-label="Show ${esc(name)} again">Show again</button>`;
+  open(`<h1>Hidden</h1>${list.length ? `<ul class="later-list">${list.map(i => `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc(i.ref || i.source)}</small></button>${row('restore', i.id, nameOf(i))}</li>`).join('')}</ul>` : '<p>Nothing is hidden. Give a card a thumbs down and it will be listed here.</p>'}
+    ${taste.blocked.length ? `<h2>Hidden channels</h2><p>A thumbs down on a Short hides its YouTube channel.</p><ul class="blocked">${taste.blocked.map(s => `<li><span>${esc(s)}</span>${row('unblock', s, s)}</li>`).join('')}</ul>` : ''}
+    <button type="button" id="profile-back" class="more">Back to Profile</button>`);
+}
 function savedPage() {
   const list = taste.saved.map(id => all.get(id)).filter(Boolean);
   open(`${savedTabs('Saved')}${list.length ? `<ul>${list.map(i => `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc(i.ref || i.source)}</small></button></li>`).join('')}</ul>` : '<p>Tap the heart on anything in the feed and it will be kept here.</p>'}`);
@@ -1152,8 +1188,8 @@ function profilePage() {
   }).join('');
   open(`<h1>Profile</h1><section class="streak"><p><b>${current}</b> ${current === 1 ? 'day' : 'days'} in a row</p><ul>${week}</ul><p>Longest streak: ${days(longest)}<br>Days with Manna: ${total}</p></section>
     <h2>My likes</h2>${any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}` : '<p>Nothing yet. Give a few cards a thumbs up or down and your likes will show here.</p>'}
-    ${taste.blocked.length ? `<h3>Hidden channels</h3><p>A thumbs down on a Short hides its YouTube channel.</p><ul class="blocked">${taste.blocked.map(s => `<li><span>${esc(s)}</span><button type="button" data-unblock="${esc(s)}" aria-label="Show ${esc(s)} again">Show again</button></li>`).join('')}</ul>` : ''}
     ${any ? '<button type="button" id="reset" class="more">Start over</button>' : ''}
+    <h2>Hidden</h2><p>A thumbs down hides a card. You can look at what is hidden and bring it back.</p><button type="button" id="hidden-too" class="more">See what is hidden${hiddenCards().length ? ` (${hiddenCards().length})` : ''}</button>
     <h2>Settings</h2><p>Theme, videos with or without sound, sections and devotionals.</p><button type="button" id="settings-too" class="more">Open Settings</button>`);
 }
 // How Manna looks and plays, apart from the Profile.
@@ -1181,7 +1217,10 @@ $('page').addEventListener('click', e => {
   if (b.id === 'all-books') chooseBook();
   if (group) { shown[group] = (shown[group] || 6) + 40; results(); }
   if (word) { lastSearch = $('q').value = word; shown = {}; results(); }
-  if (b.dataset.unblock) { const top = sheet.scrollTop; taste.unblock(b.dataset.unblock); profilePage(); sheet.scrollTop = top; rethink(); toast(`${b.dataset.unblock} is back.`); }
+  if (b.dataset.unblock) { const top = sheet.scrollTop; taste.unblock(b.dataset.unblock); hiddenPage(); sheet.scrollTop = top; rethink(); toast(`${b.dataset.unblock} is back.`); }
+  if (b.dataset.restore) { const top = sheet.scrollTop; taste.restore(all.get(b.dataset.restore)); hiddenPage(); sheet.scrollTop = top; rethink(); toast('It’s back.'); }
+  if (b.id === 'hidden-too') hiddenPage();
+  if (b.id === 'profile-back') profilePage();
   if (b.dataset.part) {  // plays at once, unless it is playing already
     const i = all.get(b.dataset.part);
     if (onAir === i) { sheet.close(); if (audio.paused) pauseAudio(); return; }
@@ -1201,7 +1240,6 @@ $('page').addEventListener('click', e => {
   if (b.dataset.version) setVersion(+b.dataset.version, b.dataset.of);
   if (b.id === 'languages') languagePage();
   if (b.dataset.language) versionPage(b.dataset.language);
-  if (b.id === 'sign-in') signIn();
   if (b.id === 'sign-out') { yv.signOut(); sheet.close(); drawChapter(); toast('Signed out. Your highlights stay on this device.'); }
   if (e.target.id === 'settings-too') settingsPage();
   if (e.target.id === 'arrange-too') sectionsPage();
@@ -1488,7 +1526,7 @@ addEventListener('online', () => { if (!$('bible').hidden && search.verses.lengt
 const signIn = () => yv.signIn(location.href.startsWith(HOME) && yv.back || new URL('signin.html', location.href.split('#')[0]).href).catch(() => toast('Sign-in could not start. Try again.'));
 function accountPage() {
   open(`<h1>YouVersion</h1><p>${yv.user.name ? `Signed in as ${esc(yv.user.name)}.` : 'You are signed in.'} Highlights you make here also show in the Bible App, and the other way around, in the same Bible version.</p>
-    <button type="button" class="more" id="sign-in">Sign in again</button> <button type="button" class="more" id="sign-out">Sign out</button>`);
+    <button type="button" class="more" id="sign-out">Sign out</button>`);
 }
 let versions = {}, languages = null, names = null;  // versions by language, how many there are, and what the languages are called
 const base = v => (v.tag || 'en').split('-')[0];

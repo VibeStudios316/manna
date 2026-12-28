@@ -45,7 +45,7 @@ class Taste {
     this.seen = saved.seen || {};       // id -> number of times shown
     this.saved = saved.saved || [];
     this.later = saved.later || [];     // videos and podcasts to watch or hear another time
-    this.kept = {};                     // id -> the item itself, for both lists, because Shorts, videos and podcasts leave the feed after a while
+    this.kept = {};                     // id -> the item itself, for these lists and what is hidden, because Shorts, videos and podcasts leave the feed after a while
     try { for (const [id, i] of Object.entries(JSON.parse(store?.getItem('manna-kept') || '{}'))) if (proper(i) && i.id === id && this.wants(id)) this.kept[id] = i; } catch {}
     this.skip = saved.skip || [];       // videos that would not play or are the wrong length
     this.fits = saved.fits || {};       // Shorts known to be the right length
@@ -85,7 +85,7 @@ class Taste {
     const now = this.votes[item.id]?.v || 0;
     if (item.kind === 'short' && now < 0) this.blocked = [...new Set([...this.blocked, item.source])];
     else if (Taste.onYouTube(item)) this.blocked = this.blocked.filter(s => s !== item.source);
-    this.weigh(); this.keep();
+    this.weigh(); this.prune(now < 0 ? [item] : []); this.keep();
     return now;
   }
   choose(topics) { this.topics = topics; this.asked = true; this.fitting = new Map(); this.keep(); }
@@ -107,7 +107,12 @@ class Taste {
   unblock(source) {  // its Shorts with a thumbs down lose that vote too
     this.blocked = this.blocked.filter(s => s !== source);
     for (const [id, { v, keys }] of Object.entries(this.votes)) if (v < 0 && keys.includes('kind:short') && keys.includes('source:' + source)) delete this.votes[id];
-    this.weigh(); this.keep();
+    this.weigh(); this.prune(); this.keep();
+  }
+  get down() { return Object.keys(this.votes).filter(id => this.votes[id].v < 0).reverse(); }  // hidden by a thumbs down, newest first
+  restore(item) {  // takes a thumbs down back
+    if (this.blocked.includes(item.source) && item.kind === 'short') this.unblock(item.source);
+    if (this.votes[item.id]?.v < 0) this.vote(item, -1);
   }
   enjoyed(item) {
     for (const k of Taste.keys(item)) this.watched[k] = Math.min(2, (this.watched[k] || 0) + .2);
@@ -142,20 +147,23 @@ class Taste {
   }
   show(item) { this.seen[item.id] = (this.seen[item.id] || 0) + 1; this.keep(); }
   drop(item) { if (!this.skip.includes(item.id)) this.skip.push(item.id); this.keep(); }
-  wants(id) { return this.saved.includes(id) || this.later.includes(id); }
+  wants(id) { return this.saved.includes(id) || this.later.includes(id) || this.votes[id]?.v < 0; }
   save(item, list = this.saved) {  // or this.later
     const i = list.indexOf(item.id);
     i < 0 ? list.unshift(item.id) : list.splice(i, 1);
-    if (!this.wants(item.id)) delete this.kept[item.id];
-    this.hold(i < 0 ? [item] : []);
+    this.prune(i < 0 ? [item] : []);
     this.keep();
     return i < 0;
+  }
+  prune(more = []) {  // copies of what is on no list any more
+    for (const id of Object.keys(this.kept)) if (!this.wants(id)) delete this.kept[id];
+    this.hold(more);
   }
   hold(items) {
     for (const i of items) this.kept[i.id] = i;
     try { this.store?.setItem('manna-kept', JSON.stringify(this.kept)); } catch {}
   }
-  reset() { this.votes = {}; this.watched = {}; this.blocked = []; this.choose([]); this.weigh(); this.keep(); }
+  reset() { this.votes = {}; this.watched = {}; this.blocked = []; this.choose([]); this.weigh(); this.prune(); this.keep(); }
 
   // Disliked items never come back. Everything else can, but items seen least come first, so the feed cannot run out.
   pick(items, only) {
