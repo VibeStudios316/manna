@@ -1278,7 +1278,7 @@ function profilePage() {
 // ---------- the daily reminder ----------
 // One notification a day with a verse, sent by the small server in reminder/. It knows the address the browser gives out for
 // notifications, the time and the time zone. Without an address here, the reminder stays out of Settings.
-const REMINDER = '';
+const REMINDER = 'https://manna-reminder.scrollmanna.workers.dev';
 let remind = { on: false, time: '08:00', sent: '' };
 try { const r = JSON.parse(store?.getItem('manna-remind') || '{}'); if (/^\d\d:\d\d$/.test(r.time)) remind = { on: r.on === true, time: r.time, sent: String(r.sent || '') }; } catch {}
 const keepRemind = () => { try { store?.setItem('manna-remind', JSON.stringify(remind)); } catch {} };
