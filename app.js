@@ -67,8 +67,11 @@ const readings = () => {
 const opening = (i, n) => { const out = []; let size = 0; for (const [k, t] of i.verses.entries()) { size += t.length; if (k && size > n) break; out.push(`<sup>${k + 1}</sup>${esc(t)}`); } return out.join(' '); };
 
 // Which version a verse was brought in from, with its footnotes and a link to the publisher, as the licences ask.
-const PUBLISHERS = [[/Biblica/, 'Biblica', 'https://www.biblica.com/'], [/Lockman/i, 'The Lockman Foundation', 'https://www.lockman.org/'], [/Crossway/, 'Crossway', 'https://www.esv.org/']];
-const fromVersion = i => { const p = PUBLISHERS[i.publisher]; return i.abbr || isBible(i) ? `<small class="version">${(i.notes || []).map(n => `Footnote: ${esc(n)}<br>`).join('')}${esc(i.abbr || BSB.abbr)}${p ? `, © <a target="_blank" rel="noopener" href="${p[2]}">${p[1]}</a>` : ''}</small>` : ''; };
+const PUBLISHERS = [[/Biblica/, 'Biblica', 'https://www.biblica.com/'], [/Lockman/i, 'The Lockman Foundation', 'https://www.lockman.org/'], [/Crossway/, 'Crossway', 'https://www.esv.org/'],
+  [/Tyndale House Foundation/, 'Tyndale House Foundation', 'https://www.tyndale.com/'], [/Thomas Nelson/, 'Thomas Nelson', 'https://www.thomasnelson.com/'], [/Holman Bible Publishers/, 'Holman Bible Publishers', 'https://csbible.com/']];  // saved verses hold a number in this list, so add at the end
+const publisherOf = v => PUBLISHERS.findIndex(([name]) => name.test(v.copyright || ''));
+const VIA = '<a target="_blank" rel="noopener" href="https://api.bible">API.Bible</a>';
+const fromVersion = i => { const p = PUBLISHERS[i.publisher]; return i.abbr || isBible(i) ? `<small class="version">${(i.notes || []).map(n => `Footnote: ${esc(n)}<br>`).join('')}${esc(i.abbr || BSB.abbr)}${p ? `, © <a target="_blank" rel="noopener" href="${p[2]}">${p[1]}</a>` : ''}${i.api ? `, from ${VIA}` : ''}</small>` : ''; };
 const refButton = ref => `<button type="button" class="ref" data-do="chapter" aria-label="Read ${esc(ref)} in its chapter">${esc(ref)}</button>`;
 
 const HEART = '<path d="M12 20 4.800 12.900a4.700 4.700 0 0 1 6.600-6.700l.6.600.6-.6a4.700 4.700 0 0 1 6.600 6.700z"/>', LISTED = '<circle cx="12" cy="12" r="9"/><path d="m8 12.500 3 3 5.500-6"/>', TO_LIST = '<path d="M4 7h10M4 12h10M4 17h6M17.500 13v7M14 16.500h7"/>';
@@ -127,7 +130,7 @@ function tag(i) {
 // stands there in the Berean Standard Bible, and changes to the picked version only while it is not in view.
 const wanted = () => reader.wanted || reader.version;
 function bring(card) {
-  const v = wanted(), base = card.base || card.item;
+  const v = wanted().api ? NIV : wanted(), base = card.base || card.item;
   if (base.kind !== 'verse' || !isBible(base) || base.abbr || card.asked === v.id) return;
   card.asked = v.id; card.base = base; card.item = base;
   if (v.id === BSB.id) return;
@@ -1288,9 +1291,9 @@ const paras = t => t.split(/\n+/).map(p => `<p>${esc(p)}</p>`).join('');
 async function fetchWords(i) {
   const [, chapter] = /^(.+ \d+):/.exec(i.ref) || [], place = chapter && `${chapter.slice(0, chapter.lastIndexOf(' '))}|${chapter.slice(chapter.lastIndexOf(' ') + 1)}`;
   open(`<p>Opening ${esc(i.ref)}…</p>`);
-  const page = $('page').firstElementChild, version = [ESV, NIV, reader.version].find(v => v.title === i.source) || (await yv.versions().catch(() => [])).find(v => v.title === i.source);
+  const page = $('page').firstElementChild, version = [ESV, NIV, ...SHARED, reader.version].find(v => v.title === i.source) || (await yv.versions().catch(() => [])).find(v => v.title === i.source);
   const got = version && await inVersion(i.ref, version).catch(() => null);
-  if (got) { i.text = got.text; keepReader(); }
+  if (got) { i.text = got.text; if (i.api) i.at = Date.now(); keepReader(); }
   if (!page.isConnected) return;
   if (got) readAll(i); else open(`<h2>${esc(i.ref)}</h2><p class="by">${esc(i.source)}</p>${place ? `<button type="button" class="more" data-chapter="${esc(place)}">Read the chapter</button>` : ''}`);
 }
@@ -1358,7 +1361,7 @@ function aboutPage() {
     <h3>Where the words come from</h3>
     <p>Every verse names the Bible version it is taken from. Prayers come from the Bible or from historic Christian prayer books. The older books, such as Spurgeon’s, are in the public domain, and newer authors appear only in short quotes. Every prayer, quote and devotional names its author or source. Videos and podcasts play from the ministries that made them.</p>
     <h3>Your privacy</h3>
-    <p>Your likes, your history and your streak stay on this device. If you link your devices, our server keeps a copy that is locked with your code, so we cannot read it. You can delete it at any time, and it goes by itself after about a year without use. If you switch on the daily reminder, our server keeps the notification address of this device, your time and your time zone, and nothing else. Switching it off deletes them.</p>
+    <p>Your likes, your history and your streak stay on this device. If you link your devices, our server keeps a copy that is locked with your code, so we cannot read it. You can delete it at any time, and it goes by itself after about a year without use. If you switch on the daily reminder, our server keeps the notification address of this device, your time and your time zone, and nothing else. Switching it off deletes them. When you read the NLT, NKJV or CSB, API.Bible counts the chapter for the publisher, with a random number and nothing about you.</p>
     <h3>Contact Us</h3><p class="link">${CONTACT}</p><p class="tries"><a class="more" href="mailto:${CONTACT}">Send an email</a><button type="button" class="more" data-copy="${CONTACT}">Copy address</button></p>
     <p><small>© 2026 ScrollManna. All rights reserved. Bible versions, quotes, music, videos and podcasts belong to their own publishers and authors, or are in the public domain.</small></p>
     <p><small>${esc(ESV.copyright)} <a target="_blank" rel="noopener" href="https://www.esv.org/">www.esv.org</a></small></p>`);
@@ -1569,7 +1572,7 @@ function arrived() {
   const bible = JSON.parse(store.getItem('manna-bible') || '{}');
   if (!$('bible').hidden) for (const k of ['book', 'chapter', 'top', 'version', 'picked']) delete bible[k];  // someone is reading
   Object.assign(reader, bible); keepReader();
-  for (const i of [...reader.saved, ...played.list.map(e => e.item), ...Object.values(taste.kept)]) if (!all.has(i.id)) all.set(i.id, i);
+  for (const i of [...reader.saved, ...played.list.map(e => e.item), ...Object.values(taste.kept).map(lapse)]) if (!all.has(i.id)) all.set(i.id, i);
   const dark = store.getItem('manna-mode') === 'dark', name = store.getItem('manna-look');
   if (dark !== (document.documentElement.dataset.mode === 'dark')) setMode(dark);
   if (Object.hasOwn(LOOKS, name) && name !== look) setLook(name);
@@ -1790,6 +1793,65 @@ const KJV = { id: 1, abbr: 'KJV', title: 'King James Version', copyright: 'Publi
 // The ESV comes from Crossway through a small server of our own, which keeps the key secret (esv/worker.js). 59 is its number in the Bible App.
 const ESV = { id: 59, tag: 'en', abbr: 'ESV', title: 'English Standard Version', esv: true, copyright: 'Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved. The ESV text may not be quoted in any publication made available to the public by a Creative Commons license. The ESV may not be translated in whole or in part into any other language. Users may not copy or download more than 500 verses of the ESV Bible or more than one half of any book of the ESV Bible.' };
 const ESV_SERVER = 'https://manna-esv.scrollmanna.workers.dev/';
+// These come from API.Bible through another small server of our own (apibible/worker.js). It allows 5,000 requests a month for everybody
+// together, so they are for the Bible tab only and the feed takes the NIV. The numbers are those of the Bible App.
+const SHARED = [
+  { id: 116, tag: 'en', abbr: 'NLT', title: 'New Living Translation', api: true, copyright: 'Holy Bible, New Living Translation, copyright © 1996, 2004, 2015 by Tyndale House Foundation. All rights reserved. Used by permission of Tyndale House Publishers, Carol Stream, Illinois 60188. All rights reserved.' },
+  { id: 114, tag: 'en', abbr: 'NKJV', title: 'New King James Version', api: true, copyright: 'New King James Version®, Copyright© 1982, Thomas Nelson. All rights reserved.' },
+  { id: 1713, tag: 'en', abbr: 'CSB', title: 'Christian Standard Bible', api: true, copyright: '© 2017 Holman Bible Publishers' }];
+const API_SERVER = 'https://manna-apibible.scrollmanna.workers.dev/', FEW = 480, SOON = 13 * 864e5;  // fewer than 500 verses may be kept, and for at most 14 days
+let recent = [];  // the chapters read last, so that leafing back costs no request
+async function fromApiBible(version, passage) {
+  const at = `${version.abbr}/${passage}`;
+  let got = recent.find(c => c.at === at);
+  if (!got) {
+    const r = await fetch(API_SERVER + at);
+    if (!r.ok) throw Object.assign(new Error(`The API.Bible server answered ${r.status}`), { status: r.status });
+    const { html, copyright, token } = await r.json();
+    got = { at, list: apiVerses(new DOMParser().parseFromString(html, 'text/html').body) };
+    if (copyright) version.copyright = new DOMParser().parseFromString(copyright, 'text/html').body.textContent.trim();
+    wasRead(token);
+  }
+  recent = [got, ...recent.filter(c => c !== got)];
+  let n = 0;
+  recent = recent.filter((c, k) => (n += c.list.length) < FEW || !k);
+  return got.list;
+}
+// API.Bible asks to be told of every chapter that is read, so that the publishers can count them. The two numbers are random and say nothing about the reader.
+let visit = '';
+function wasRead(token) {
+  if (!token) return;
+  visit ||= [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+  let device = visit;
+  try { device = store.getItem('manna-count') || visit; store.setItem('manna-count', device); } catch {}
+  fetch(`https://fums.api.bible/f3?${new URLSearchParams({ t: token, dId: device, sId: visit })}`, { mode: 'no-cors', referrerPolicy: 'no-referrer' }).catch(() => {});
+}
+// Takes only the words of each verse out of API.Bible's page, unchanged: [{ verse, text }].
+function apiVerses(body) {
+  const out = [], tidy = t => t.replace(/\s+/g, ' ').trim();
+  let row = null, title = '';
+  const walk = n => {
+    if (n.nodeType === 3) { if (row) row.text += n.parentElement.closest('.nd, .sc') ? n.data.toUpperCase() : n.data; return; }
+    if (n.nodeType !== 1 || n.matches('sup, script, style, .f, .x, .note')) return;
+    if (n.matches('.v')) {
+      const verse = parseInt(n.dataset.number, 10);
+      row = out.find(r => r.verse === verse);
+      if (!row) { out.push(row = { verse, text: '', ...(title && { title }) }); title = ''; }
+      return;
+    }
+    if (n.matches('p')) {
+      if (n.matches('.d')) { title = tidy(n.textContent); return; }  // the title of a psalm belongs to its first verse
+      if (/^(m?[st]\d?|mt\d?|mte\d?|imt\d?|m?r|sr|sp|qa|cl|cp|cd|h|ib|ip|b)$/.test(n.className)) return;  // headings, which are not part of the text
+      if (row) row.text += ' ';
+    }
+    n.childNodes.forEach(walk);
+  };
+  walk(body);
+  for (const r of out) r.text = tidy(`${r.title || ''} ${r.text}`);
+  return out.filter(r => r.text);
+}
+// The words of a saved verse may stay for 14 days. After that they are fetched again when someone opens it.
+const lapse = i => { if (i.api && !(Date.now() - i.at < SOON)) delete i.text; return i; };
 // Crossway allows at most half a book on a page. These chapters are longer than that and come in parts: [verses, at most at once].
 const HALVES = { 'OBA.1': [21, 10], 'HAG.2': [23, 19], 'PHM.1': [25, 12], '2JN.1': [13, 6], '3JN.1': [15, 7], 'JUD.1': [25, 12] };
 function parts(version, passage) {
@@ -1859,7 +1921,7 @@ const COLORS = { ffec5b: 'Yellow', b4ffc1: 'Green', bbf4ff: 'Blue', ffdca7: 'Ora
 const reader = { book: 'John', chapter: 1, size: 19, saved: [], version: BSB };
 try { Object.assign(reader, JSON.parse(store?.getItem('manna-bible') || '{}')); } catch {}
 if (!Array.isArray(reader.quiet)) reader.quiet = [];  // commentary writers switched off
-reader.saved = Array.isArray(reader.saved) ? reader.saved.filter(proper) : [];
+reader.saved = Array.isArray(reader.saved) ? reader.saved.filter(proper).map(lapse) : [];
 if (!Number.isInteger(reader.version?.id) || reader.version.file && reader.version.file !== KJV.file) reader.version = BSB;
 // Whoever read or highlighted in a version before the NIV became the first one stays with it.
 reader.picked ??= reader.version.id !== BSB.id || Object.keys(reader.colors || {}).some(k => k.startsWith(BSB.id + '/')) || !!reader.marks;
@@ -1921,7 +1983,7 @@ async function drawChapter(from = 0, to = 0, instead = '') {  // instead: why th
   $('bar').querySelector('[data-turn="1"]').disabled = !next;
   const head = `${from && lastSearch ? '<p><button type="button" class="more" id="results-back">Back to search</button></p>' : ''}<h1 dir="auto">${esc(inBook(book))} ${n}</h1>
     <p class="how"><button type="button" id="listen" hidden></button><button type="button" id="version" aria-label="Bible version: ${esc(version.title)}. Change">Version: ${esc(version.abbr)}</button>${yv.key ? `<button type="button" id="account">${yv.user ? 'YouVersion account' : 'Sign in with YouVersion'}</button>` : ''}</p>`;
-  const end = `<div class="end">${next ? `<button type="button" class="more" data-turn="1">${esc(niceBook(next[0]))} ${next[1]}</button>` : ''}<a class="more" target="_blank" rel="noopener" href="${esc(bibleApp(book, n))}">Open in the Bible App</a><a class="more" target="_blank" rel="noopener" href="${esc(blueLetter(book, n))}">Study in Blue Letter Bible</a></div><small>${esc(version.title)}. ${PUBLISHERS.reduce((t, [name, , url]) => t.replace(name, w => `<a target="_blank" rel="noopener" href="${url}">${w}</a>`), esc(version.copyright))}</small>`;
+  const end = `<div class="end">${next ? `<button type="button" class="more" data-turn="1">${esc(niceBook(next[0]))} ${next[1]}</button>` : ''}<a class="more" target="_blank" rel="noopener" href="${esc(bibleApp(book, n))}">Open in the Bible App</a><a class="more" target="_blank" rel="noopener" href="${esc(blueLetter(book, n))}">Study in Blue Letter Bible</a></div><small>${esc(version.title)}. ${PUBLISHERS.reduce((t, [name, , url]) => t.replace(name, w => `<a target="_blank" rel="noopener" href="${url}">${w}</a>`), esc(version.copyright))}${version.api ? ` The text comes from ${VIA}.` : ''}</small>`;
   const pieces = parts(version, code(book, n));
   if (from) part = Math.max(0, pieces.findIndex(([a, b]) => from >= a && from <= b)); else if (partOf !== hereNow()) part = 0;
   partOf = hereNow();
@@ -1932,8 +1994,8 @@ async function drawChapter(from = 0, to = 0, instead = '') {  // instead: why th
     $('chapter').innerHTML = `${head}<p>Opening ${esc(version.abbr)}…</p>`; $('bible').scrollTop = 0;
     let why = '', broken = false;
     if (version.books && !version.books.includes(codeOf(book))) why = `${version.title} does not include ${niceBook(book)}.`;
-    else try { const got = version.file ? await fromFile(version.file, book, n) : version.esv ? await fromCrossway(code(book, n) + (pieces.length ? '.' + pieces[part].join('-') : '')) : await yv.chapter(version.id, code(book, n)); if (turn !== drawing) return; rows = got; }
-    catch (e) { broken = ![403, 404].includes(e.status); why = e.status === 403 ? `${version.title} is not open to this app.` : e.status === 404 ? `${version.title} does not include this chapter.` : `The ${version.abbr} could not load just now${e.status ? ` (${version.esv ? 'Crossway' : 'YouVersion'}, ${e.status})` : ''}, so this is the ${BSB.title}.`; }
+    else try { const got = version.file ? await fromFile(version.file, book, n) : version.api ? await fromApiBible(version, code(book, n)) : version.esv ? await fromCrossway(code(book, n) + (pieces.length ? '.' + pieces[part].join('-') : '')) : await yv.chapter(version.id, code(book, n)); if (turn !== drawing) return; rows = got; }
+    catch (e) { broken = ![403, 404].includes(e.status); why = version.api && e.status === 429 ? `Manna has reached its limit for the ${version.abbr} for now, so this is the ${BSB.title}.` : e.status === 403 ? `${version.title} is not open to this app.` : e.status === 404 ? `${version.title} does not include this chapter.` : `The ${version.abbr} could not load just now${e.status ? ` (${version.esv ? 'Crossway' : version.api ? 'API.Bible' : 'YouVersion'}, ${e.status})` : ''}, so this is the ${BSB.title}.`; }
     if (turn !== drawing) return;
     if (!rows.length && broken) { reader.wanted = version; reader.version = BSB; reader.top = top; return drawChapter(from, to, why); }
     if (!rows.length) { stopTape(); $('chapter').innerHTML = `${head}<p>${esc(why || 'This chapter is empty in this version.')}</p><p><button type="button" class="more" data-version="${BSB.id}">Read it in the ${BSB.title}</button></p>${end}`; return; }
@@ -1961,7 +2023,7 @@ const hereNow = () => `${reader.version.id}/${code(reader.book, reader.chapter)}
 // An iPhone only plays sound that starts right at the tap. This moment of silence holds the place while the recording is looked up.
 const SILENCE = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
 async function canListen(version, book) {
-  const part = version.id === BSB.id ? yv.key && 'full' : version.file || version.esv ? '' : await yv.recorded(version.id).catch(() => '');
+  const part = version.id === BSB.id ? yv.key && 'full' : version.file || version.esv || version.api ? '' : await yv.recorded(version.id).catch(() => '');
   return part === 'new_testament' ? search.books.indexOf(book) > 38 : part === 'old_testament' ? search.books.indexOf(book) < 39 : !!part;
 }
 async function offerTape() {
@@ -2047,7 +2109,7 @@ let told = false, syncing;
 const synced = {};  // chapter -> when, so that leafing through the Bible does not use up YouVersion's requests
 function syncMarks() {
   clearTimeout(syncing);
-  if (!yv.key || !yv.user || reader.version.esv) return;
+  if (!yv.key || !yv.user || reader.version.esv || reader.version.api) return;
   const k = `${reader.version.id}/${code(reader.book, reader.chapter)}`;
   if (Date.now() - synced[k] < 10 * 60e3 && !Object.keys(reader.queue).length) { if ($('account')) $('account').textContent = 'Highlights synced'; return; }
   syncing = setTimeout(syncNow, 1500, k);
@@ -2083,14 +2145,14 @@ async function versionPage(k = base(reader.version)) {
   if (yv.key && !versions[k]) versions[k] = await yv.versions(k).catch(() => null);
   const box = $('versions');
   if (box?.dataset.of !== k) return;  // something else was opened meanwhile
-  const got = versions[k], own = k === 'en' ? [...FIRST.map(id => id === ESV.id ? ESV : got?.find(v => v.id === id)).filter(Boolean), BSB, KJV] : [], others = (got || []).filter(v => !own.some(o => o.id === v.id)).sort((a, b) => a.title.localeCompare(b.title));
+  const got = versions[k], own = k === 'en' ? [...FIRST.map(id => id === ESV.id ? ESV : SHARED.find(v => v.id === id) || got?.find(v => v.id === id)).filter(Boolean), BSB, KJV] : [], others = (got || []).filter(v => !own.some(o => o.id === v.id)).sort((a, b) => a.title.localeCompare(b.title));
   const list = (rows, id = '') => `<ul${id}>${rows.map(v => `<li><button type="button" data-version="${v.id}" data-of="${esc(k)}" ${v.id === reader.version.id ? 'aria-current="true"' : ''}><small>${esc(v.abbr)}</small><b lang="${esc(v.tag || 'en')}" dir="auto">${esc(v.title)}</b></button></li>`).join('')}</ul>`;
   const links = ELSEWHERE.filter(([id]) => ![...own, ...others].some(v => v.id === id)).map(([id, abbr, title]) => `<li><a target="_blank" rel="noopener" href="https://www.bible.com/bible/${id}/${code(reader.book, reader.chapter)}.${abbr}"><small>${abbr}</small><b>${title}</b></a></li>`).join('');
   box.outerHTML = `${yv.key ? `<p><button type="button" class="more" id="languages">Language: ${esc(language(k))}</button></p>` : ''}${list(own.length ? own : others, ' id="versions"')}
     ${own.length ? `${others.length ? `<h3>More versions here</h3>${list(others)}` : ''}${links ? `<h3>Read in the Bible App</h3><ul>${links}</ul>` : ''}` : ''}
-    ${got ? '<p>Verses in the feed use your version too. Search and reading offline use the BSB.</p>' : '<p>Other versions could not load. They need a connection to YouVersion.</p>'}`;
+    ${got ? '<p>Verses in the feed use your version too, except that the NIV stands in for the NLT, NKJV and CSB. Search and reading offline use the BSB.</p>' : '<p>Other versions could not load. They need a connection to YouVersion.</p>'}`;
 }
-const FIRST = [111, 59, 2692, 100, 1588];  // NIV, ESV, NASB, NASB 1995 and Amplified stand at the top of the English versions
+const FIRST = [111, 59, 116, 114, 1713, 2692, 100, 1588];  // NIV, ESV, NLT, NKJV, CSB, NASB, NASB 1995 and Amplified stand at the top of the English versions
 const MAIN = 'en es de fr pt it nl pl uk ru ro hu cs sv no nb da fi el hr sr bg zh ko ja vi th hi ur bn ta te ar fa he tr id tl fil sw am'.split(' ');  // listed first; the rest, by name, once someone asks for them
 async function languagePage() {
   open('<h1>Languages</h1><p id="tongues">Loading…</p>');
@@ -2109,10 +2171,10 @@ function tongues(all = false) {
     + (q || all ? '' : `<li><button type="button" id="all-tongues"><b>All ${known.length.toLocaleString('en')} languages</b></button></li>`);
 }
 async function setVersion(id, k) {
-  const v = id === BSB.id ? BSB : id === KJV.id ? KJV : id === ESV.id ? ESV : versions[k]?.find(v => v.id === id);
+  const v = id === BSB.id ? BSB : id === KJV.id ? KJV : id === ESV.id ? ESV : SHARED.find(v => v.id === id) || versions[k]?.find(v => v.id === id);
   if (!v) return;
   if (sheet.open) sheet.close();
-  if (v !== BSB && !v.file && !v.esv && !v.shelf) v.shelf = await yv.books(v.id).catch(() => null);
+  if (v !== BSB && !v.file && !v.esv && !v.api && !v.shelf) v.shelf = await yv.books(v.id).catch(() => null);
   reader.version = v; reader.picked = true; reader.top = 0; delete reader.wanted;
   for (const c of cards) if (c.full && c.item.kind === 'verse') fill(c);
   reader.chapter = Math.min(reader.chapter, chaptersIn(reader.book));  // some versions divide a book differently
@@ -2151,18 +2213,18 @@ function passagePicked() {
 // languages, so outside English a chapter must have as many verses as here, and the psalms, which often count differently, stay out.
 const asked = {};
 async function inVersion(ref, v) {
-  if (!v.file && !v.esv) await yvReady;  // only YouVersion's versions need its key
+  if (!v.file && !v.esv && !v.api) await yvReady;  // only YouVersion's versions need its key
   const [, book, n, from, to = from] = /^(.+) (\d+):(\d+)(?:-(\d+))?$/.exec(ref) || [];
-  if (!book || !v.file && !v.esv && !yv.key) return null;
+  if (!book || !v.file && !v.esv && !v.api && !yv.key) return null;
   const english = v.file || base(v) === 'en', here = code(book, n);
   if (v.books && !v.books.includes(codeOf(book)) || !english && book === 'Psalm') return null;
   if (!english && !search.verses.length) { await loadSearch(); if (!search.verses.length) return null; }
   const passage = english ? `${here}.${from}${+to > +from ? `-${to}` : ''}` : here;
-  const all = v.file ? await fromFile(v.file, book, n) : v.esv ? await fromCrossway(passage) : await (asked[`${v.id}/${passage}`] ||= yv.chapter(v.id, passage).catch(e => { delete asked[`${v.id}/${passage}`]; throw e; }));
+  const all = v.file ? await fromFile(v.file, book, n) : v.esv ? await fromCrossway(passage) : v.api ? await fromApiBible(v, here) : await (asked[`${v.id}/${passage}`] ||= yv.chapter(v.id, passage).catch(e => { delete asked[`${v.id}/${passage}`]; throw e; }));
   if (!english && all.length !== search.chapter(book, +n).length) return null;
   const list = all.filter(r => r.verse >= +from && r.verse <= +to);
   if (list.length !== to - from + 1) return null;  // left out, or printed together with its neighbour
-  const publisher = PUBLISHERS.findIndex(([name]) => name.test(v.copyright || ''));
+  const publisher = publisherOf(v);
   return { text: list.map(r => r.title ? r.text.slice(r.title.length).trim() : r.text).join(' '), abbr: v.abbr, notes: list.flatMap(r => r.notes || []), ...(publisher >= 0 && { publisher }) };
 }
 function pick(n) {
@@ -2180,7 +2242,7 @@ $('picked').addEventListener('click', e => {
   const b = e.target.closest('[data-verses]'), what = b?.dataset.verses;
   if (!what) return;
   if (what === 'comments') return commentsPage();
-  const { ref, text, list } = passagePicked(), i = { id: savedId(ref), kind: 'verse', theme: 'faith', text, ref, source: reader.version.title, ...(reader.version.esv && { abbr: ESV.abbr, publisher: PUBLISHERS.length - 1 }) };
+  const { ref, text, list } = passagePicked(), i = { id: savedId(ref), kind: 'verse', theme: 'faith', text, ref, source: reader.version.title, ...(reader.version.esv && { abbr: ESV.abbr, publisher: publisherOf(ESV) }), ...(reader.version.api && { abbr: reader.version.abbr, publisher: publisherOf(reader.version), api: true, at: Date.now() }) };
   if (what === 'share') return share({ ...i, ref: ref.replace(reader.book, inBook(reader.book)) });
   if (what === 'save') {
     if (tooMany(i)) return;
@@ -2516,7 +2578,7 @@ $('page').addEventListener('click', e => {
     get('library', 'author'), get('passages', 'author'), get('shorts', 'short'), get('videos'), get('free_music', 'music'), get('radio', 'music'), get('podcasts', 'podcast')])) load(rows);
   if (!items.length) { opened(); $('loading').textContent = 'The feed could not load. Check your connection and open the app again.'; return; }
   for (const i of items.filter(i => i.use)) items.splice(items.indexOf(i), 1);  // a pointer to a video, not a card
-  for (const i of [...played.list.map(e => e.item), ...Object.values(taste.kept)]) if (!all.has(i.id) || i.abbr && i.text && taste.saved.includes(i.id)) all.set(i.id, i);  // a verse saved in another version keeps its words; what has left the feed still opens from Saved and History
+  for (const i of [...played.list.map(e => e.item), ...Object.values(taste.kept).map(lapse)]) if (!all.has(i.id) || i.abbr && i.text && taste.saved.includes(i.id)) all.set(i.id, i);  // a verse saved in another version keeps its words; what has left the feed still opens from Saved and History
   const first = await shared();
   const place = !first && location.hash !== '#bible' && lastPlace();
   $('loading').remove(); if (place) goBack(place); else { chips(); restart(first); } opened(!first && !invited && fresh && !taste.asked); setTimeout(ahead, 1500); setTimeout(guide, 2500);
