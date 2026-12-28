@@ -27,6 +27,10 @@ Nothing in the feed is generated. Every verse, prayer, reading and quote comes f
 
 `youversion.js` handles sign-in, highlight syncing and Bible versions other than the built-in one. The King James Version is `data/kjv.txt`, built by `scripts/build_kjv.py`. The app key is the GitHub Actions secret `YOUVERSION_APP_KEY`; `deploy.yml` writes it to `youversion.json` on the site, and without it these features stay off. The key is the app's public ID, not a password. The callback URL in the YouVersion app settings must be the site's address followed by `signin.html`. `scripts/bible_versions.py` lists the Bibles each time the site goes online, so new versions show up within a day once YouVersion allows the key to open them.
 
+## Daily reminder
+
+`reminder/` is a small server on Cloudflare Workers that sends one notification a day to those who switched it on in Settings. It keeps the notification address, the time and the time zone of a device, nothing else. `.github/workflows/reminder.yml` puts it online with the secret `CLOUDFLARE_API_TOKEN`. Its address goes into `REMINDER` in `app.js` and into the list of allowed addresses in `index.html`.
+
 ## Copyright
 
 © 2026 ScrollManna. All rights reserved. Bible versions, quotes, music, videos and podcasts belong to their own publishers and authors, or are in the public domain.

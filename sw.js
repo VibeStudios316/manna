@@ -1,5 +1,5 @@
 // Keeps the app and its text readable offline. The network comes first, so updates show up on the next visit.
-const CACHE = 'manna-80';
+const CACHE = 'manna-81';
 const FILES = ['./', 'style.css', 'move.js', 'scenes.js', 'taste.js', 'search.js', 'youversion.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png',
   'data/bible.txt', ...['gospel', 'verses', 'bible_prayers', 'author_prayers', 'hymns', 'library', 'passages', 'old_soul', 'shorts', 'videos', 'free_music', 'radio', 'podcasts', 'older_podcasts', 'devotionals', 'proverbs', 'languages', 'versions'].map(f => `data/${f}.json`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' })))).then(() => self.skipWaiting())));
@@ -34,4 +34,24 @@ self.addEventListener('fetch', e => {
     if (r.status >= 500) throw r;
     return r;
   }).catch(() => caches.match(e.request, { ignoreSearch: !font }).then(r => r || Response.error())));
+});
+
+// The daily reminder. The notification itself carries no words, so the verse of the day is picked here: the same one for everybody.
+self.addEventListener('push', e => e.waitUntil((async () => {
+  let title = 'Your verse for today', options = { body: 'Open Manna to read it.', data: '' };
+  try {
+    const r = await fetch('data/verses.json').catch(() => null) || await caches.match('data/verses.json'), short = (await r.json()).filter(v => v.text.length < 180);
+    const d = new Date(), day = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5), v = short[day * 389 % short.length];
+    options = { body: v.text, data: v.id }; title = v.ref;
+  } catch {}
+  await self.registration.showNotification(title, { ...options, icon: 'icons/icon-192.png', tag: 'daily' });
+})()));
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const id = e.notification.data, to = new URL(id ? `./#read=${id}` : './', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(async ws => {
+    const w = ws.find(w => w.url.startsWith(self.registration.scope));
+    if (!w) return self.clients.openWindow(to);
+    await w.focus(); await w.navigate(to).catch(() => self.clients.openWindow(to));
+  }));
 });

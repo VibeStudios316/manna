@@ -1275,6 +1275,48 @@ function profilePage() {
     <h2>Settings</h2><p>Theme, videos with or without sound, sections and devotionals.</p><button type="button" id="settings-too" class="more">Open Settings</button>`);
 }
 // How Manna looks and plays, apart from the Profile.
+// ---------- the daily reminder ----------
+// One notification a day with a verse, sent by the small server in reminder/. It knows the address the browser gives out for
+// notifications, the time and the time zone. Without an address here, the reminder stays out of Settings.
+const REMINDER = '';
+let remind = { on: false, time: '08:00', sent: '' };
+try { const r = JSON.parse(store?.getItem('manna-remind') || '{}'); if (/^\d\d:\d\d$/.test(r.time)) remind = { on: r.on === true, time: r.time, sent: String(r.sent || '') }; } catch {}
+const keepRemind = () => { try { store?.setItem('manna-remind', JSON.stringify(remind)); } catch {} };
+const canRemind = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const post = async (path, body) => { const r = await fetch(REMINDER + path, body && { method: 'POST', body: JSON.stringify(body) }); if (!r.ok) throw new Error(r.status); return r.json(); };
+async function subscribe() {
+  const worker = await navigator.serviceWorker.ready, old = await worker.pushManager.getSubscription();
+  if (old) return old;
+  const { key } = await post('/key'), raw = atob(key.replace(/-/g, '+').replace(/_/g, '/'));
+  return worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0)) });
+}
+// Tells the server the time. Also at every start, in case the phone has moved to another time zone or has a new address.
+async function setReminder() {
+  const { endpoint } = await subscribe(), o = { endpoint, time: remind.time, zone: Intl.DateTimeFormat().resolvedOptions().timeZone }, text = JSON.stringify(o);
+  if (text === remind.sent) return;
+  await post('/remind', o);
+  remind.sent = text; keepRemind();
+}
+async function stopReminder() {
+  const old = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+  remind.sent = ''; keepRemind();
+  if (old) { await post('/stop', { endpoint: old.endpoint }).catch(() => {}); await old.unsubscribe(); }  // without an address, nothing can arrive
+}
+const remindNote = t => { const el = $('remind-note'); if (el) el.textContent = t; };
+async function switchReminder(box) {
+  remind.on = false; keepRemind();
+  if (!box.checked) { remindNote('Off.'); return stopReminder().catch(() => {}); }
+  const may = await Notification.requestPermission();  // the phone asks
+  if (may !== 'granted') { box.checked = false; return remindNote('Notifications for Manna are switched off on this device. Allow them in its settings, then try again.'); }
+  remindNote('Setting it up…');
+  try { remind.on = true; await setReminder(); keepRemind(); remindNote(`You will get a verse every day at ${timeOf(remind.time)}.`); }
+  catch { remind.on = box.checked = false; keepRemind(); remindNote('That did not work. Check your connection and try again.'); }
+}
+const timeOf = t => new Date(`2026-01-01T${t}`).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const remindBox = () => !REMINDER || PREVIEW ? '' : `<h2>Daily reminder</h2>${canRemind() ? `<label class="switch"><input type="checkbox" id="remind" ${remind.on ? 'checked' : ''}> Send me a verse every day</label>
+    <label class="switch">Time <input type="time" id="remind-time" value="${remind.time}" required></label><p id="remind-note" role="status">${remind.on ? `You will get a verse every day at ${esc(timeOf(remind.time))}.` : ''}</p>`
+  : `<p>${inApp ? 'This device cannot get notifications from Manna.' : 'On an iPhone, save Manna to your home screen first and open it from there. Then you can switch it on here.'}</p>`}`;
+if (REMINDER && remind.on && canRemind() && !PREVIEW) setTimeout(() => { if (Notification.permission === 'granted') setReminder().catch(() => {}); }, 6000);
 function settingsPage() {
   open(`<h1>Settings</h1><h2 id="theme">Theme</h2><div class="looks" role="radiogroup" aria-labelledby="theme">${Object.entries(LOOKS).map(([k, l]) => {
       const b = { place: Array.isArray(l.places) ? l.places[0] : 'dawn', hue: 0, seed: 11 }, c = sceneFor(b, k);
@@ -1283,6 +1325,7 @@ function settingsPage() {
     <h2>Videos</h2><label class="switch"><input type="checkbox" id="autoplay" ${taste.autoplay ? 'checked' : ''}> Play videos automatically</label>
     <label class="switch"><input type="checkbox" id="loud" ${taste.loud ? 'checked' : ''}> Start videos with sound</label>
     <label class="switch"><input type="checkbox" id="subtitles" ${taste.subtitles ? 'checked' : ''}> Subtitles from YouTube</label>
+    ${remindBox()}
     <h2>Your feed</h2><button type="button" id="arrange-too" class="more">Edit sections</button> <button type="button" id="books-too" class="more">Daily devotionals</button> <button type="button" id="topics-too" class="more">Topics</button>`);
 }
 $('page').addEventListener('click', e => {
@@ -1329,7 +1372,9 @@ $('page').addEventListener('click', e => {
   if (e.target.id === 'books-too') booksPage();
   if (e.target.id === 'reset') { taste.reset(); profilePage(); rethink(); toast('The feed has forgotten your likes'); }
 });
-$('page').addEventListener('change', e => { if (e.target.name === 'look') setLook(e.target.value); if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } if (e.target.id === 'subtitles') { taste.subtitles = e.target.checked; taste.keep(); for (const p of [live, spare]) if (p?.ready) taste.subtitles ? p.yt.loadModule?.('captions') : plain(p); } if (e.target.id === 'loud') { taste.loud = e.target.checked; taste.keep(); setSound(taste.loud); } });
+$('page').addEventListener('change', e => { if (e.target.name === 'look') setLook(e.target.value); if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } if (e.target.id === 'subtitles') { taste.subtitles = e.target.checked; taste.keep(); for (const p of [live, spare]) if (p?.ready) taste.subtitles ? p.yt.loadModule?.('captions') : plain(p); } if (e.target.id === 'loud') { taste.loud = e.target.checked; taste.keep(); setSound(taste.loud); }
+  if (e.target.id === 'remind') switchReminder(e.target);
+  if (e.target.id === 'remind-time' && e.target.value) { remind.time = e.target.value.slice(0, 5); keepRemind(); if (remind.on) setReminder().then(() => remindNote(`You will get a verse every day at ${timeOf(remind.time)}.`), () => remindNote('The new time could not be saved. Check your connection and try again.')); } });
 $('close').onclick = () => sheet.close();
 sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });
 // Every page closes with a swipe down from its top. Further down, the same swipe scrolls.
