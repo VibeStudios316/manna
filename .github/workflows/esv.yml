@@ -1,0 +1,23 @@
+name: Put the ESV server online
+on:
+  push:
+    branches: [main]
+    paths: ['esv/**', '.github/workflows/esv.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', ESV_API_KEY: '${{ secrets.ESV_API_KEY }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Look at the key  # asks for no passage, so that no text comes back, and shows only the answer's number
+        run: |
+          [ -n "$ESV_API_KEY" ] || { echo "::error title=ESV::There is no ESV_API_KEY yet."; exit 1; }
+          key=$(echo "$ESV_API_KEY" | tr '\n' ' ' | awk '{print $NF}'); echo "::add-mask::$key"
+          for k in "$key" wrong; do echo "Crossway answers $(curl -s -m 20 -o /dev/null -w '%{http_code}' -H "Authorization: Token $k" 'https://api.esv.org/v3/passage/html/?q=')"; done
+      - working-directory: esv
+        run: |
+          npx --yes wrangler@4.177.0 deploy
+          echo "$ESV_API_KEY" | tr '\n' ' ' | npx --yes wrangler@4.177.0 secret put ESV_API_KEY

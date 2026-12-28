@@ -1,0 +1,8 @@
+name = "manna-esv"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "3161"
+simple = { limit = 40, period = 60 }
