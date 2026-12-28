@@ -11,7 +11,7 @@ const KINDS = {
   hymn:       { name: 'Hymns', one: 'Hymn', base: 1, inFeedOnly: true },
   gospel:     { name: 'The Gospel', one: 'The Gospel', base: 1, inFeedOnly: true },
 };
-const THEMES = ['hope', 'peace', 'faith', 'love', 'strength', 'courage', 'grace', 'forgiveness', 'gospel', 'wisdom', 'comfort', 'praise', 'gratitude'];
+const THEMES = ['hope', 'peace', 'faith', 'love', 'strength', 'courage', 'grace', 'forgiveness', 'gospel', 'wisdom', 'comfort', 'praise', 'gratitude', 'humor'];
 const SPEEDS = [1, 1.25, 1.5, 1.75, 2];
 const FIRST = 60;  // Shorts
 // What a person can ask for more of. An item belongs to a topic by its theme, its kind, or the words in its title or text.

@@ -109,7 +109,7 @@ const poster = (i, b) => PREVIEW
 const isVideo = i => i.kind === 'video' || i.kind === 'music' && !i.audio && !i.links || i.kind === 'short';
 
 // Every item belongs to one of these. The label on a card opens the list (themesPage), and theme is the one that was picked.
-const THEMES = ['comfort', 'courage', 'faith', 'forgiveness', 'gospel', 'grace', 'gratitude', 'hope', 'love', 'peace', 'praise', 'strength', 'wisdom'];
+const THEMES = ['comfort', 'courage', 'faith', 'forgiveness', 'gospel', 'grace', 'gratitude', 'hope', 'humor', 'love', 'peace', 'praise', 'strength', 'wisdom'];
 const capital = s => s[0].toUpperCase() + s.slice(1);
 let theme = '';
 function tag(i) {
@@ -223,7 +223,8 @@ function more(n = 8) {
   const shorts = pool.filter(i => i.kind === 'short'), others = only === 'short' ? [] : pool.filter(i => i.kind !== 'short' && (i.kind !== 'music' || sings(i)) && (i.kind !== 'devotional' || isToday(i) && chosen(i) && !taste.recent.includes(i.id)));
   for (let k = 0; k < n; k++) {
     // YouTube decides about ads and does not tell. So the app never opens on a video, but on something to read.
-    const list = !only && !cards.length ? others.filter(i => ['verse', 'author', 'prayer'].includes(i.kind)) : !only || only === 'short' ? [...others, ...taste.shortlist(shorts, known)] : others, kind = !only && !theme && fresh && MIX[cards.length];
+    const read = !only && !cards.length && others.filter(i => ['verse', 'author', 'prayer'].includes(i.kind));
+    const list = read?.length ? read : !only || only === 'short' ? [...others, ...taste.shortlist(shorts, known)] : others, kind = !only && !theme && fresh && MIX[cards.length];
     // Several kinds of music take turns, so that a small one, such as Radio, is not lost among the large ones.
     const tune = only === 'music' && tunes.size > 1 && [...tunes][cards.length % tunes.size];
     const asked = tune ? list.filter(i => (tune === 'mine' ? taste.playlist.includes(i.id) : i.genre?.includes(tune)) && !cards.slice(-tunes.size * 3).some(c => c.item === i)) : kind ? list.filter(i => i.kind === kind && taste.topic(i)) : [], i = asked.length && taste.pick(asked, only || kind) || taste.pick(list, only || kind);

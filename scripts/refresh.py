@@ -221,6 +221,19 @@ def clean(v):
     about = re.search(r'"shortDescription":"((?:[^"\\]|\\.)*)"', page)
     return '"isFamilySafe":false' not in page and fits('', json.loads(f'"{about[1]}"') if about else '')
 
+def humor(before):
+    """The funny Shorts in humor.txt. One that YouTube no longer shows in other apps leaves; when it does not answer, all stay."""
+    lines = [[x.strip() for x in l.split('|', 3)] for l in (HERE / 'humor.txt').read_text(encoding='utf-8').splitlines() if l.strip() and l[0] != '#']
+    def gone(v):
+        try: get(f'https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/shorts/{v}'); return False
+        except urllib.error.HTTPError as e: return e.code in (400, 401, 403, 404)
+        except OSError: return False
+    with cf.ThreadPoolExecutor(4) as pool: lost = list(pool.map(gone, [l[0] for l in lines]))
+    if sum(lost) > len(lost) / 2: lost = [False] * len(lost)  # YouTube refuses everything today
+    had = {r['video']: r for r in before}
+    return [{'id': 's-' + v, 'theme': 'humor', 'video': v, 'title': title, 'source': who, 'tall': True, 'views': int(views)} | {k: had[v][k] for k in ('likes', 'long') if k in had.get(v, {})}
+            for (v, who, views, title), out in zip(lines, lost) if not out and fits_short(title)]
+
 def shorts():
     before, rows = old('shorts.json'), []
     for handle, (name, theme) in SHORTS.items():
@@ -242,6 +255,7 @@ def shorts():
         first = [r for r in mine if r['video'] in [*top][:POPULAR]]
         rows += first + [r for r in mine if r not in first][:PER_CHANNEL - len(first)]
         print(f'{name}: {len(found)} suitable Shorts on the page, {len(add)} new')
+    rows += humor(before)
     # YouTube tells the likes only one by one, so they are looked up for the most watched, and again on Sundays.
     best = sorted(rows, key=lambda r: -r['views'])[:200]
     with cf.ThreadPoolExecutor(6) as pool: list(pool.map(liked, [r for r in best if 'likes' not in r or datetime.date.today().weekday() == 6]))
