@@ -74,7 +74,7 @@ export class Book extends DurableObject {
       let answer = 0, why = '';
       try {
         // Six hours is how long a phone that is switched off can still get it.
-        const r = await fetch(d.endpoint, { method: 'POST', headers: { TTL: '21600', Urgency: 'normal', Topic: 'daily', 'Content-Length': '0', Authorization: await (passes[to] ||= pass(to)) } });
+        const r = await fetch(d.endpoint, { method: 'POST', headers: { TTL: '21600', Urgency: 'normal', 'Content-Length': '0', Authorization: await (passes[to] ||= pass(to)) } });
         answer = r.status;
         why = r.ok ? '' : (await r.text()).slice(0, 200);
         if (r.status === 404 || r.status === 410) this.sql.exec('DELETE FROM devices WHERE endpoint = ?', d.endpoint);  // switched off on the phone
