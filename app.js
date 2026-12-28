@@ -356,7 +356,7 @@ addEventListener('message', e => {
   if (m.playerState === 1 && !c.runs) {
     c.runs = true;
     if (heardIn(c) && !c.tapped) { c.asked = performance.now(); tell(c, 'unMute'); }
-  } else if (m.playerState === 0 && listOnly()) nextSong();
+  } else if (m.playerState === 0 && c.item.kind === 'music') { const next = nextSong(c.item); if (next) playAudio(next, null, spent); }
   else if (m.playerState === 2 && c.asked && performance.now() - c.asked < 1500) {
     c.asked = 0; shy = true;
     tell(c, 'mute'); tell(c, 'playVideo'); soundIcons();
@@ -612,13 +612,13 @@ sheet.addEventListener('close', () => $('bible').hidden && rest(false));
 
 // Podcasts, recordings and radio play on while the person scrolls, reads the Bible or changes the section. The bar above the
 // bottom row (#air) shows what is on, and so does its card when that is in the feed.
-let audio = null, onAir = null, airs = '', nap = null;  // the player, its item, what a station is doing, and the sleep timer
+let audio = null, onAir = null, airs = '', nap = null, spent = null;  // the player, its item, what a station is doing, the sleep timer, and the player used last
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function stopAudio() {
   if (!audio) return;
   keepPlace();
   const a = audio, i = onAir;
-  audio = onAir = null; sleep(0);
+  audio = onAir = null; spent = a; sleep(0);
   a.onpause = a.onerror = null; a.pause(); a.removeAttribute('src'); a.load();
   for (const c of cards) if (c.item === i && c.full) drawAudio(c);
   drawAir();
@@ -632,12 +632,13 @@ function toggleAudio(c) {
 }
 // A radio station has no place to go back to. After a pause it goes on with what is on the air by then.
 function pauseAudio() { if (!audio.paused) audio.pause(); else if (onAir.live) playAudio(onAir); else audio.play().catch(() => {}); }
-function playAudio(i, part = null) {
-  const timer = onAir === i && nap;  // a station that goes on keeps its sleep timer
+function playAudio(i, part = null, player = null) {  // player: the one of the song before. A locked phone lets only that one go on.
+  const timer = (onAir === i || player) && nap;  // the sleep timer stays when a station or the music goes on
   if (timer) nap = null;
   stopAudio();
   nap = timer || null;
-  const a = new Audio(i.audio);
+  const a = player || new Audio();
+  a.src = i.audio; a.onloadedmetadata = null;
   audio = a; onAir = i; airs = '';
   played.add(i);
   let told = false, start = i.live ? 0 : null, kept = 0;
@@ -651,7 +652,11 @@ function playAudio(i, part = null) {
     if (i.live) { a.onerror = null; a.removeAttribute('src'); a.load(); } else keepPlace();
     showAudio();
   };
-  a.onended = () => { const go = listOnly() && cards[now]?.item === i; played.finish(i.id); stopAudio(); if (go) nextSong(); };
+  a.onended = () => {
+    played.finish(i.id);
+    const next = i.kind === 'music' && nextSong(i);
+    if (next) playAudio(next, null, a); else stopAudio();
+  };
   a.ontimeupdate = () => {
     if (!a.placed && start !== null && !i.live) {  // some phones forget the first jump
       a.placed = true;
@@ -812,12 +817,22 @@ addEventListener('hashchange', async () => {
   if (sheet.open) sheet.close();
   closeBible(); only = theme = ''; chips(); restart(item);
 });
-// My playlist goes on by itself when a song is over.
-function nextSong() {
-  const c = cards[now + 1];
-  if (!c || sheet.open || !$('bible').hidden) return;
-  step(1);
-  if (c.item.audio) { if (!c.full) fill(c); playAudio(c.item); }
+// The next song comes by itself when one is over. In the Music section that is the next card. Someone who is reading
+// something else meanwhile, or has locked the phone, gets another recording. Gives back what the app's own player should play.
+function nextSong(i) {
+  const c = cards[now + 1], here = only === 'music' && cards[now]?.item === i && $('bible').hidden && !sheet.open && !document.hidden;
+  if (here && c) {
+    if (i.audio && !c.item.audio) setSound(true);  // from a recording to a video: the music goes on being heard
+    step(1);
+    if (c.item.audio) { if (!c.full) fill(c); return c.item; }
+    if (!taste.autoplay) setTimeout(() => { if (cards[now] === c) startVideo(c, true); }, 900);
+    return null;
+  }
+  if (!i.audio) return null;
+  const mine = playlist().filter(s => s.audio), at = mine.indexOf(i);
+  if (tunes.has('mine') && at >= 0 && mine.length > 1) return mine[(at + 1) % mine.length];
+  const free = items.filter(s => s.kind === 'music' && s.audio && !s.live && s !== i), kind = free.filter(s => tunes.size ? inTune(s) : !s.genre.includes('kids'));
+  return taste.pick(kind.length ? kind : free, 'music');
 }
 function step(d) { cards[Math.max(0, now + d)]?.el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
 
@@ -1303,6 +1318,36 @@ for (const type of ['touchend', 'touchcancel']) sheet.addEventListener(type, e =
   sheet.style.translate = '';
   const glide = sheet.animate({ translate: [`0 ${t.far}px`, away ? '0 100%' : '0 0'] }, { duration: still.matches ? 0 : 180, easing: 'ease-out' });
   if (away) glide.onfinish = () => sheet.close();
+});
+// Saved, Later and History also change with a swipe to the side. The list follows the finger, the row of buttons stays.
+let across = null;
+const list = () => $('page').querySelectorAll('.two ~ *');
+$('page').addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  across = e.touches.length > 1 || !list().length || t.clientX < 20 || t.clientX > innerWidth - 20 ? null : { x: t.clientX, y: t.clientY, dx: 0, on: false };
+}, { passive: true });
+$('page').addEventListener('touchmove', e => {
+  if (!across) return;
+  const dx = e.touches[0].clientX - across.x, dy = e.touches[0].clientY - across.y;
+  if (!across.on) {
+    if (Math.hypot(dx, dy) < 10) return;
+    if (Math.abs(dx) < 1.3 * Math.abs(dy) || !e.cancelable) { across = null; return; }
+    across.on = true;
+  }
+  e.preventDefault();
+  across.dx = dx;
+  for (const el of list()) el.style.translate = `${dx}px 0`;
+}, { passive: false });
+for (const type of ['touchend', 'touchcancel']) $('page').addEventListener(type, () => {
+  const t = across;
+  across = null;
+  if (!t?.on) return;
+  const d = t.dx < 0 ? 1 : -1, here = $('page').querySelector('.two [aria-current]'), to = type === 'touchend' && Math.abs(t.dx) > 60 && (d > 0 ? here.nextElementSibling : here.previousElementSibling);
+  to?.click?.();
+  for (const el of list()) {
+    el.style.translate = '';
+    if (!still.matches) el.animate({ translate: [to ? `${d * 100}% 0` : `${t.dx}px 0`, '0 0'] }, { duration: 200, easing: 'ease-out' });
+  }
 });
 function show(kind, about = '') {
   if (kind === 'gospel') return gospelPage();  // a page, not a feed
