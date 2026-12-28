@@ -2041,13 +2041,32 @@ function guide() {
 }
 $('page').addEventListener('click', async e => {
   if (e.target.id === 'later') sheet.close();
+  if (e.target.id === 'remind-yes') {
+    const b = e.target;
+    b.disabled = true; await switchReminder({ checked: true }); b.disabled = false;
+    if (remind.on) { sheet.close(); toast(`You will get a verse every day at ${timeOf(remind.time)}.`); }
+  }
   if (e.target.id !== 'install' || !install) return;
   const window = install; install = null;
   sheet.close();
   window.prompt();
   if ((await window.userChoice).outcome === 'accepted') note('manna-saved', 'yes');
 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(guide, 2500); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { setTimeout(guide, 2500); setTimeout(offerReminder, 2500); } });
+// The saved app offers the daily reminder by itself, with everything filled in. A phone only allows notifications after a tap
+// and its own question, so it cannot be on without one. Whoever says no is asked once more a week later.
+function offerReminder() {
+  if (!REMINDER || PREVIEW || !inApp || !canRemind() || remind.on || Notification.permission !== 'default' || document.hidden) return;
+  const [times = 0, last = 0] = (note('manna-offered') || '').split(' ').map(Number);
+  if (times > 1 || times && Date.now() - last < 7 * 864e5) return;
+  if ($('opening') || sheet.open || !$('menu').hidden || !$('bible').hidden || now < 1 && Date.now() - linked < 45e3) return setTimeout(offerReminder, 5000);
+  note('manna-offered', `${times + 1} ${Date.now()}`);
+  open(`<img src="icons/icon-192.png" alt=""><h1>A verse every day</h1><p>Manna can send you one notification a day with a Bible verse. Your phone will ask you to allow it.</p>
+    <label class="switch">Time <input type="time" id="remind-time" value="${remind.time}" required></label><p id="remind-note" role="status"></p>
+    <button type="button" class="more" id="remind-yes">Turn on</button><button type="button" class="later" id="later">Not now</button>`);
+  sheet.className = 'guide';
+}
+setTimeout(offerReminder, 2500);
 
 // ---------- opening ----------
 // The sunrise plays for about three seconds. A tap ends it, and it never outlasts them unless the feed is still loading.
