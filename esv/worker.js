@@ -6,12 +6,12 @@ const CODES = 'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH E
 const HALF = { 'OBA.1': 10, 'HAG.2': 19, 'PHM.1': 12, '2JN.1': 6, '3JN.1': 7, 'JUD.1': 12 };
 const LOOK = { 'include-passage-references': false, 'include-footnotes': false, 'include-headings': false, 'include-subheadings': true, 'include-short-copyright': false, 'include-audio-link': false, 'include-chapter-numbers': false };
 
-// JHN.3, JHN.3.16 or JHN.3.16-18 as Crossway's numbers, such as 43003016-43003018. Null for anything else.
-export function numbers(passage) {
-  const [, book, c, from, to = from] = /^(\w{3})\.(\d{1,3})(?:\.(\d{1,3})(?:-(\d{1,3}))?)?$/.exec(passage) || [], b = CODES.indexOf(book) + 1;
-  if (!b || +c < 1 || from && (+from < 1 || +to < +from) || HALF[`${book}.${+c}`] && !(to - from < HALF[`${book}.${+c}`])) return null;
-  const id = v => String(b).padStart(2, '0') + c.padStart(3, '0') + String(v).padStart(3, '0');
-  return `${id(from || 1)}-${id(to || 999)}`;
+const NAMES = 'Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|1 Samuel|2 Samuel|1 Kings|2 Kings|1 Chronicles|2 Chronicles|Ezra|Nehemiah|Esther|Job|Psalm|Proverbs|Ecclesiastes|Song of Solomon|Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel|Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi|Matthew|Mark|Luke|John|Acts|Romans|1 Corinthians|2 Corinthians|Galatians|Ephesians|Philippians|Colossians|1 Thessalonians|2 Thessalonians|1 Timothy|2 Timothy|Titus|Philemon|Hebrews|James|1 Peter|2 Peter|1 John|2 John|3 John|Jude|Revelation'.split('|');
+// JHN.3, JHN.3.16 or JHN.3.16-18 in words that Crossway knows, such as John 3:16-18. Null for anything else.
+export function reference(passage) {
+  const [, book, c, from, to = from] = /^(\w{3})\.(\d{1,3})(?:\.(\d{1,3})(?:-(\d{1,3}))?)?$/.exec(passage) || [], name = NAMES[CODES.indexOf(book)], half = HALF[`${book}.${+c}`];
+  if (!name || +c < 1 || from && (+from < 1 || +to < +from) || half && !(to - from < half)) return null;
+  return `${name} ${+c}${from ? `:${+from}${+to > +from ? `-${+to}` : ''}` : ''}`;
 }
 // The key may have been saved together with the words that stand before it on Crossway's page.
 export const bare = key => (key || '').trim().split(/\s+/).pop();
@@ -21,7 +21,7 @@ export default {
     const say = (status, body = '') => new Response(body, { status, headers: { 'Access-Control-Allow-Origin': SITE, Vary: 'Origin', 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8' } });
     if (request.headers.get('Origin') !== SITE) return say(403);
     if (request.method !== 'GET') return say(405);
-    const q = numbers(new URL(request.url).pathname.slice(1));
+    const q = reference(new URL(request.url).pathname.slice(1));
     if (!q) return say(404);
     if (!bare(env.ESV_API_KEY)) return say(503);
     if (!(await env.LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') || '' })).success) return say(429);

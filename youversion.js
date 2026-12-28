@@ -63,7 +63,7 @@ class YouVersion {
   // ---------- requests ----------
   // YouVersion counts the requests of everyone who uses the app together, and asking again too soon makes the wait longer.
   // So after a refusal, leave it alone for a while. The browser is not told the reason: it only sees that the request failed.
-  rest() { this.write('yv-rest', Date.now() + 6 * 60e3); }
+  rest() { this.tired = Math.min(6, (this.tired || .5) * 2); this.write('yv-rest', Date.now() + this.tired * 60e3); }  // 1, 2, 4, then 6 minutes
   resting() { return Math.max(0, (this.read('yv-rest') || 0) - Date.now()); }
   async call(path, { method = 'GET', body, mine } = {}) {
     if (this.resting()) throw Object.assign(new Error('Waiting for YouVersion'), { status: 429 });
@@ -75,6 +75,7 @@ class YouVersion {
       if (r.status === 429) this.rest();
       if (r.status === 401 && mine && !again) { access = await this.access(access); continue; }
       if (!r.ok) throw Object.assign(new Error(`YouVersion answered ${r.status}`), { status: r.status });
+      this.tired = 0;
       const text = await r.text();
       return text ? JSON.parse(text) : null;
     }

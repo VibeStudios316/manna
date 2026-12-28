@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The only places this page may load anything from. https://scrollmanna.com is for an app saved at the old address, see sw.js. test/safety.test.js checks the fingerprints. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://scrollmanna.com https://www.youtube.com https://www.youtube-nocookie.com 'sha256-ggdJvRBT2vCAlhyhX9HSUAXNjDmjONNpNU9q6yC5uLU=' 'sha256-RKvyi4IzQtygPKlBbqhpAT73Rn8ENk0GDVO2SQr7dbI='; style-src 'self' https://scrollmanna.com 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://scrollmanna.com data: https://i.ytimg.com; media-src https: data: blob:; connect-src 'self' https://scrollmanna.com https://manna-reminder.scrollmanna.workers.dev https://manna-esv.scrollmanna.workers.dev https://api.youversion.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://www.youtube.com; manifest-src 'self' https://scrollmanna.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://scrollmanna.com https://www.youtube.com https://www.youtube-nocookie.com 'sha256-ggdJvRBT2vCAlhyhX9HSUAXNjDmjONNpNU9q6yC5uLU=' 'sha256-pNXiBFb7We8cVe28eamAzBtYmvbPDNpZi+y4xCAf9aE='; style-src 'self' https://scrollmanna.com 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://scrollmanna.com data: https://i.ytimg.com; media-src https: data: blob:; connect-src 'self' https://scrollmanna.com https://manna-reminder.scrollmanna.workers.dev https://manna-esv.scrollmanna.workers.dev https://api.youversion.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://www.youtube.com; manifest-src 'self' https://scrollmanna.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Manna</title>
 <meta name="claude:search" content="An endless, swipeable feed of Bible verses, prayers, devotionals, hymns, quotes, videos and podcasts, with a separate Shorts section of 15 to 60 second videos from Christian ministries. A Bible tab holds every book and chapter to read. Search covers the whole Bible by word, topic or reference, and the sermons, videos, prayers and authors in the feed. A person gives each card a thumbs up or down and the feed shows more of what they like. Full-screen colour cards with drawn landscapes, like a Christian version of a reels or social media feed.">
 <meta name="description" content="An endless feed of Bible verses, prayers, devotionals and Christian teaching.">
@@ -21,6 +21,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://i.ytimg.com">
 <link rel="preconnect" href="https://www.youtube-nocookie.com">
+<link rel="preconnect" href="https://www.youtube.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap">
 <script>try { if (localStorage.getItem('manna-mode') === 'dark') document.documentElement.dataset.mode = 'dark'; } catch {}</script>
 <link rel="stylesheet" href="style.css">
@@ -51,7 +52,7 @@
     <svg class="loaf" viewBox="0 0 160 92" aria-hidden="true"><ellipse class="shadow" cx="80" cy="84" rx="74" ry="7"/><path class="crust" d="M8 58C8 26 40 8 80 8s72 18 72 50v14c0 8-6 13-14 13H22C14 85 8 80 8 72Z"/><path class="light" d="M18 50C22 28 48 16 80 16s58 12 62 34C124 36 102 31 80 31S36 36 18 50Z"/><path class="score" d="m44 30 12 26M74 25l12 28M104 28l12 25"/></svg>
   </div>
 </div>
-<script>if (location.hash === '#bible') document.getElementById('opening').remove();</script>
+<script>try { if (location.hash === '#bible' || sessionStorage.getItem('manna-place')) document.getElementById('opening').remove(); } catch {}</script>
 <header id="top">
   <button type="button" id="name" aria-label="Manna, menu" aria-expanded="false" aria-controls="menu"><strong>Manna</strong><svg viewBox="0 0 24 24"><path d="m6 9.500 6 6 6-6"/></svg></button>
   <button type="button" id="find" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5"/></svg></button>

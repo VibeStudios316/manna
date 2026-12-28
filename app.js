@@ -120,22 +120,26 @@ function tag(i) {
   const music = !!i.genre?.length, name = music ? GENRES[inTune(i) || i.genre[0]] : !theme && taste.why(i) || capital(i.theme);
   return `<button type="button" data-do="${music ? 'genres' : 'themes'}" aria-haspopup="dialog" aria-label="${esc(name)}. ${music ? 'All kinds of music' : 'All categories'}">${esc(name)}${icon('<path d="m6 9.500 6 6 6-6"/>')}</button>`;
 }
-// In the Verses section, a verse comes in the version picked in the Bible tab. If that version does not have it, or YouVersion does not
-// answer in time, the verse stands there in the Berean Standard Bible. In For you all verses do, because YouVersion limits the requests.
+// A verse in the feed comes in the version picked in the Bible tab. If that version does not have it, or does not come in time, the verse
+// stands there in the Berean Standard Bible, and changes to the picked version only while it is not in view.
+const wanted = () => reader.wanted || reader.version;
 function bring(card) {
-  const v = reader.version, base = card.base || card.item;
-  if (only !== 'verse' || base.kind !== 'verse' || !isBible(base) || base.abbr || card.asked === v.id) return;
+  const v = wanted(), base = card.base || card.item;
+  if (base.kind !== 'verse' || !isBible(base) || base.abbr || card.asked === v.id) return;
   card.asked = v.id; card.base = base; card.item = base;
   if (v.id === BSB.id) return;
-  const late = new Promise(r => setTimeout(r, 5000));
-  card.waits = true;
-  Promise.race([inVersion(base.ref, v), late]).catch(() => null).then(got => {
+  const show = got => {
     if (!cards.includes(card) || card.asked !== v.id) return;
     card.waits = false;
     card.item = { ...base, ...(got || { abbr: BSB.abbr }) };
     if (card.full) fill(card);
-  });
+  };
+  let late = false;
+  card.waits = true;
+  const timer = setTimeout(() => { late = true; show(); }, 2500);
+  inVersion(base.ref, v).catch(() => null).then(got => { clearTimeout(timer); if (!late || got && cards[now] !== card) show(got); });
 }
+const bringNext = () => { for (const c of cards.slice(now + 1, now + 5)) bring(c); };
 function fill(card) {
   bring(card);
   const i = card.item, v = taste.votes[i.id]?.v || 0;
@@ -151,7 +155,7 @@ function fill(card) {
     </div>`;
   card.el.classList.toggle('upright', !!i.tall);
   if (i.tall && document.body.dataset.buttons !== 'under') card.el.querySelector('.frame').after(card.el.querySelector('.acts'));  // a row under the video
-  card.el.querySelector('img')?.addEventListener('error', e => e.target.remove());
+  card.el.querySelector('img')?.addEventListener('error', e => { if (!flat(e.target)) e.target.remove(); });
   card.full = true;
   if (i.kind === 'short') pauseIcon(card);
   if (!isVideo(i)) fit(card.el);
@@ -281,8 +285,9 @@ function restart(first) {
 }
 
 // A thumbnail shows once all of it is there, and those of the next few videos are fetched ahead. YouTube's stand-in for a missing one is 120 wide.
-const thumb = i => `https://i.ytimg.com/vi/${encodeURIComponent(i.video)}/hqdefault.jpg`;
-feed.addEventListener('load', e => { if (e.target.matches('.frame img') && e.target.naturalWidth > 120) e.target.classList.add('in'); }, true);
+const thumb = i => `https://i.ytimg.com/vi/${encodeURIComponent(i.video)}/${i.kind === 'short' && !i.flat ? 'oardefault' : 'hqdefault'}.jpg`;  // a Short has an upright one, which looks like its first picture
+const flat = img => { const i = img.closest('.card')?.card.item; if (i?.kind !== 'short' || i.flat) return false; i.flat = true; img.src = thumb(i); return true; };
+feed.addEventListener('load', e => { if (e.target.matches('.frame img')) e.target.naturalWidth > 120 ? e.target.classList.add('in') : flat(e.target); }, true);
 const fetchThumbs = () => { for (const c of cards.slice(now + 1, now + 7)) if (isVideo(c.item) && !PREVIEW && !c.thumb) (c.thumb = new Image()).src = thumb(c.item); };
 
 // Only cards close to the screen hold content, so a long session stays light.
@@ -349,7 +354,7 @@ const here = new IntersectionObserver(es => {
     if (!c.shown) { c.shown = true; if (c.item !== END) taste.show(c.item); taste.visit(); }
     if (isVideo(c.item) && taste.autoplay && !PREVIEW) c.item.kind === 'short' ? startVideo(c, true) : c.timer = setTimeout(() => startVideo(c, true), 500);
     if (now >= cards.length - 5) more();
-    fetchThumbs();
+    fetchThumbs(); bringNext(); readyAudio(c.item);
     if (!isVideo(c.item) && !$('ask')) ahead();
   }
 }, { root: feed, threshold: .51 });  // YouTube asks that a video starts only once more than half of it can be seen
@@ -451,6 +456,7 @@ async function measure() {
   if (measuring || PREVIEW) return;
   measuring = true;
   try {
+    for (let n = 0; n < 16 && taste.autoplay && !(live?.ready && spare?.ready); n++) await wait(500);  // the players that people see go first
     if (!gauge) {
       await youtube();
       const box = document.createElement('div');
@@ -462,6 +468,7 @@ async function measure() {
     }
     for (;;) {
       if (document.hidden) { await wait(2000); continue; }
+      if (shortCard && live?.ready && !paused && !live.box.classList.contains('on')) { await wait(400); continue; }  // the Short that is about to play goes first
       const open = i => i.kind === 'short' && !i.long && !taste.hides(i) && !taste.fits[i.id] && !taste.skip.includes(i.id) && !tried.has(i.id);
       const card = cards.slice(now + 1).find(c => open(c.item));
       const stock = items.filter(i => i.kind === 'short' && known(i) && !taste.seen[i.id] && !taste.hides(i)).length;
@@ -555,11 +562,11 @@ function playShort() {
 function ahead() {
   if (solo || PREVIEW || !taste.autoplay) return;
   const c = cards.slice(now + 1, now + 4).find(c => c.item.kind === 'short');
-  if (!c) return;
+  if (!c && navigator.connection?.saveData) return;  // otherwise both players get ready early, so that the first Short finds them there
   if (!live) live = loadPlayer(() => shortCard ? playShort() : ahead(), noPlayer);  // so the first Short does not wait for a player
   if (!live.ready) return;
   if (!spare) return void (spare = loadPlayer(ahead, () => { spare = null; }));
-  if (!spare.ready) return;
+  if (!spare.ready || !c) return;
   if (spare.holds === c.item.video) return;
   spare.box.classList.remove('on');
   spare.holds = spare.bad = c.item.video;
@@ -598,6 +605,8 @@ function shortRunning() {
 }
 function shortEnded() {
   if (!shortCard.enjoyed) { shortCard.enjoyed = true; taste.enjoyed(shortCard.item); }
+  // In the Shorts section the next one comes by itself. Elsewhere it plays again.
+  if (only === 'short' && cards[now] === shortCard && cards[now + 1] && $('bible').hidden && !sheet.open && !document.hidden) { live.box.classList.remove('on'); return step(1); }
   live.yt.seekTo(0); live.yt.playVideo();
 }
 function swapShort() {
@@ -620,7 +629,7 @@ function stopShort() {
 }
 function setSound(on) {
   sound = on;
-  if (on && audio && !audio.paused) audio.pause();
+  if (on) { if (audio && !audio.paused) audio.pause(); if (tape && !tape.a.paused) tape.a.pause(); }
   const c = cards[now];
   if (c && isVideo(c.item) && c.item.kind !== 'short') { c.told = performance.now(); c.asked = 0; tell(c, heardIn(c) ? 'unMute' : 'mute'); }
   for (const p of [live, spare]) if (p?.ready) on ? p.yt.unMute() : p.yt.mute();
@@ -679,19 +688,29 @@ function toggleAudio(c) {
 }
 // A radio station has no place to go back to. After a pause it goes on with what is on the air by then.
 function pauseAudio() { if (!audio.paused) audio.pause(); else if (onAir.live) playAudio(onAir); else audio.play().catch(() => {}); }
+let soon = null;  // the recording on the card in view, already loading, so that it starts at once
+function readyAudio(i) {
+  if (soon?.of === i || onAir === i) return;
+  if (soon) { soon.removeAttribute('src'); soon = null; }
+  if (i.kind !== 'music' || !i.audio || i.live || navigator.connection?.saveData) return;
+  soon = new Audio(); soon.preload = 'auto'; soon.src = i.audio; soon.of = i;
+}
 function playAudio(i, part = null, player = null) {  // player: the one of the song before. A locked phone lets only that one go on.
   const timer = (onAir === i || player) && nap;  // the sleep timer stays when a station or the music goes on
   if (timer) nap = null;
-  stopAudio();
+  stopAudio(); stopTape();
   nap = timer || null;
-  const a = player || new Audio();
-  a.src = i.audio; a.onloadedmetadata = null;
+  const a = player || (soon?.of === i ? soon : new Audio());
+  soon = null;
+  if (!a.of || player) a.src = i.audio;
+  delete a.of; a.onloadedmetadata = null;
   audio = a; onAir = i; airs = '';
   played.add(i);
   let told = false, start = i.live ? 0 : null, kept = 0;
   a.placed = false;
   if (i.kind === 'podcast') a.defaultPlaybackRate = a.playbackRate = taste.speed;
   if (!i.live) a.onloadedmetadata = () => { start = Math.min((part === null ? played.at(i.id) : a.duration * part) || 0, a.duration - 1); if (start > 0) a.currentTime = start; };
+  if (!i.live && a.readyState > 0) a.onloadedmetadata();
   a.onplay = () => { airs = 'Connecting…'; if (sound) setSound(false); showAudio(); };  // one thing at a time: videos go on without sound
   a.onplaying = () => { airs = 'On the air'; showAudio(); };
   a.onwaiting = () => { airs = 'Connecting…'; showAudio(); };
@@ -739,12 +758,23 @@ function showAudio() {
   if (bar && document.activeElement !== bar && audio.duration) bar.value = 1000 * audio.currentTime / audio.duration;
   if ($('air-now')) $('air-now').textContent = timeNow() + (!onAir.live && audio.duration ? ` of ${clock(audio.duration)}` : '');
 }
+// The Bible read aloud goes on too when the Bible is closed, and stands in the same bar.
+const reading = () => !!tape && $('bible').hidden;
+function showTape() {
+  if (!reading()) return;
+  const { a, url } = tape, on = !a.paused, b = $('air-play');
+  if (b.ariaLabel !== (on ? 'Pause' : 'Play')) { b.innerHTML = icon(on ? PAUSE : PLAY); b.ariaLabel = on ? 'Pause' : 'Play'; }
+  $('air-time').textContent = [reader.version.abbr, url ? clock(a.currentTime) : 'Loading'].join(', ');
+  $('air').style.setProperty('--part', url && a.duration ? a.currentTime / a.duration : 0);
+}
 function drawAir() {
-  const was = !$('air').hidden;
-  $('air').hidden = !audio;
-  if (audio) $('air-title').textContent = onAir.title;
-  if (was === !!audio) return;
-  document.body.toggleAttribute('data-air', !!audio);  // everything above the bottom bar moves up for it
+  const was = !$('air').hidden, on = !!audio || reading();
+  $('air').hidden = !on;
+  $('air-more').ariaLabel = reading() ? 'Open the Bible here' : 'Speed and sleep timer';
+  if (on) $('air-title').textContent = reading() ? `${inBook(reader.book)} ${reader.chapter}` : onAir.title;
+  if (reading()) showTape();
+  if (was === on) return;
+  document.body.toggleAttribute('data-air', on);  // everything above the bottom bar moves up for it
   refit();
 }
 // The sleep timer.
@@ -773,6 +803,7 @@ $('page').addEventListener('input', e => { if (e.target.id === 'air-bar') seekAu
 feed.addEventListener('input', e => { const c = e.target.closest('.card')?.card; if (c && c.item === onAir) seekAudio(e.target.value / 1000); });
 $('air').addEventListener('click', e => {
   const b = e.target.closest('button');
+  if (reading()) { if (b?.id === 'air-play') playTape(); else if (b?.id === 'air-off') stopTape(); else if (b) openBible(); return; }
   if (b?.id === 'air-play') pauseAudio(); else if (b?.id === 'air-off') stopAudio(); else if (b) airPage();
 });
 function keepPlace() { if (audio?.placed && !audio.ended && !onAir.live) played.place(onAir.id, audio.currentTime, audio.duration); }
@@ -864,6 +895,29 @@ addEventListener('hashchange', async () => {
   if (sheet.open) sheet.close();
   closeBible(); only = theme = ''; chips(); restart(item);
 });
+// After a reload, Manna opens where it was: the section, the card, the Bible. A new visit begins as always.
+const PLACE = 'manna-place';
+function notePlace() {
+  try {
+    const c = cards[now];
+    if (c) sessionStorage.setItem(PLACE, JSON.stringify({ at: Date.now(), only, theme, id: (c.base || c.item).id, bible: !$('bible').hidden }));
+  } catch {}
+}
+addEventListener('pagehide', notePlace);
+document.addEventListener('visibilitychange', () => { if (document.hidden) notePlace(); });
+function lastPlace() {
+  try {
+    const p = JSON.parse(sessionStorage.getItem(PLACE));
+    return p && Date.now() - p.at < 6 * 3600e3 && (!p.only || Object.hasOwn(KINDS, p.only)) && (!p.theme || THEMES.includes(p.theme)) ? p : null;
+  } catch { return null; }
+}
+function goBack(p) {
+  only = p.only; theme = p.theme; chips();
+  const ends = only === 'devotional', item = all.get(p.id);
+  restart(!ends && item && !taste.hides?.(item) && taste.votes[item.id]?.v !== -1 ? item : undefined);
+  if (ends) cards.find(c => c.item.id === p.id)?.el.scrollIntoView({ behavior: 'instant' });
+  if (p.bible) openBible();
+}
 // The next song comes by itself when one is over. In the Music section that is the next card. Someone who is reading
 // something else meanwhile, or has locked the phone, gets another recording. Gives back what the app's own player should play.
 function nextSong(i) {
@@ -948,7 +1002,7 @@ feed.addEventListener('click', e => {
       } else toast(v === 1 ? `You’ll see more ${label(i)}` : b.dataset.do === 'down' ? 'Not hidden any more' : 'Vote removed');
       break;
     }
-    case 'save': if (tooMany(i)) break; b.ariaPressed = taste.save(i); if (i.abbr) all.set(i.id, b.ariaPressed === 'true' ? i : card.base || i); protect(); toast(taste.saved.includes(i.id) ? 'Saved' : 'Removed from saved'); break;
+    case 'save': if (tooMany(i)) break; b.ariaPressed = taste.save(i); if (b.ariaPressed === 'true') heart(b); if (i.abbr) all.set(i.id, b.ariaPressed === 'true' ? i : card.base || i); protect(); toast(taste.saved.includes(i.id) ? 'Saved' : 'Removed from saved'); break;
     case 'later': { const on = taste.save(i, taste.later); protect(); b.outerHTML = laterButton(i); toast(on ? 'Saved for later' : 'Removed from Later'); break; }
     case 'playlist': { const on = taste.save(i, taste.playlist); protect(); b.outerHTML = songButton(i); toast(on ? 'Added to My playlist' : 'Taken off My playlist'); break; }
     case 'share': share(i); break;
@@ -968,6 +1022,15 @@ feed.addEventListener('click', e => {
 });
 
 // Takes a card out of the feed, so that the next one comes up in its place. Gives back a function that puts it in again.
+// A heart rises where something was saved.
+function heart(from) {
+  if (still.matches) return;
+  const b = from.getBoundingClientRect(), el = document.createElement('div');
+  el.className = 'heart'; el.ariaHidden = 'true'; el.style.cssText = `left:${b.left + b.width / 2}px;top:${b.top + b.height / 2}px`;
+  el.innerHTML = '<i></i><i></i><i></i>'.replaceAll('<i></i>', `<svg viewBox="0 0 24 24"><path d="M12 20 4.800 12.900a4.700 4.700 0 0 1 6.600-6.700l.6.600.6-.6a4.700 4.700 0 0 1 6.600 6.700z"/></svg>`);
+  document.body.append(el);
+  setTimeout(() => el.remove(), 1100);
+}
 function takeOut(c) {
   const run = cards;
   if (onAir === c.item) stopAudio();
@@ -1013,7 +1076,9 @@ function goTo(item) {
 
 // The categories, or the kinds of music, with the one that was tapped marked.
 const pickList = (key, rows, here) => `<div class="topics">${rows.map(([k, n]) => `<button type="button" data-${key}="${k}"${k === here ? ' aria-current="true"' : ''}>${n}</button>`).join('')}</div>`;
-function themesPage(here) { open(`<h1>Categories</h1>${pickList('theme', [['', 'Everything'], ...THEMES.map(t => [t, capital(t)])], here)}`); }
+// In a section, a category keeps to that section. In For you it holds everything there is about it.
+const inside = () => ['verse', 'prayer', 'author', 'video', 'podcast'].includes(only);
+function themesPage(here) { open(`<h1>Categories${inside() ? ` in ${KINDS[only].name}` : ''}</h1>${pickList('theme', [['', 'Everything'], ...THEMES.filter(t => !inside() || items.some(i => i.kind === only && i.theme === t)).map(t => [t, capital(t)])], here)}`); }
 // Any number of kinds of music. They count when the page closes, however it is closed.
 function genresPage() {
   const button = (k, n, on) => `<button type="button" data-genre="${k}" aria-pressed="${on}">${n}</button>`;
@@ -1039,7 +1104,7 @@ $('page').addEventListener('click', e => {
   if (t === undefined) return;
   sheet.close();
   now = -1;  // deal a new set of cards, also for the category that is open already
-  show('', t);
+  show(inside() ? only : '', t);
 });
 
 // ---------- search ----------
@@ -1475,7 +1540,8 @@ addEventListener('keydown', e => {
 // The codes that YouVersion's Bible App uses for the 66 books, in order. 3034 is its number for the Berean Standard Bible.
 const CODES = 'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV'.split(' ');
 const bibleApp = (book, n, verses = '') => `https://www.bible.com/bible/${reader.version.id}/${code(book, n)}${verses && '.' + verses}.${reader.version.abbr}`;
-const code = (book, n) => `${CODES[search.books.indexOf(book)]}.${n}`;  // JHN.3
+const NAMES = 'Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|1 Samuel|2 Samuel|1 Kings|2 Kings|1 Chronicles|2 Chronicles|Ezra|Nehemiah|Esther|Job|Psalm|Proverbs|Ecclesiastes|Song of Solomon|Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel|Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi|Matthew|Mark|Luke|John|Acts|Romans|1 Corinthians|2 Corinthians|Galatians|Ephesians|Philippians|Colossians|1 Thessalonians|2 Thessalonians|1 Timothy|2 Timothy|Titus|Philemon|Hebrews|James|1 Peter|2 Peter|1 John|2 John|3 John|Jude|Revelation'.split('|');
+const codeOf = book => CODES[NAMES.indexOf(book)], code = (book, n) => `${codeOf(book)}.${n}`;  // JHN.3
 const BSB = { id: 3034, abbr: 'BSB', title: 'Berean Standard Bible', copyright: 'Public domain' };
 // The Bible tab opens in the NIV until someone picks another version. It comes from YouVersion; without a connection the BSB stands in.
 const NIV = { id: 111, tag: 'en', abbr: 'NIV', title: 'New International Version', copyright: 'The Holy Bible, New International Version® NIV® Copyright © 1973, 1978, 1984, 2011 by Biblica, Inc.® Used by Permission of Biblica, Inc.® All rights reserved worldwide.' };
@@ -1536,7 +1602,7 @@ function tooMany(i) {
 }
 // Blue Letter Bible has its own codes for some books. It does not carry the Berean Standard Bible, so links open the King James Version.
 const BLB = { RUT: 'rth', EZK: 'eze', JOL: 'joe', NAM: 'nah', MRK: 'mar', PHP: 'phl', '1JN': '1jo', '2JN': '2jo', '3JN': '3jo', JUD: 'jde' };
-const blueLetter = (book, n, verse = 1) => { const c = CODES[search.books.indexOf(book)]; return `https://www.blueletterbible.org/kjv/${BLB[c] || c.toLowerCase()}/${n}/${verse}/`; };
+const blueLetter = (book, n, verse = 1) => { const c = codeOf(book); return `https://www.blueletterbible.org/kjv/${BLB[c] || c.toLowerCase()}/${n}/${verse}/`; };
 // Well-known versions that Manna may not show itself unless the publisher allows it. They open at the same place in the Bible App.
 const ELSEWHERE = [[111, 'NIV', 'New International Version'], [116, 'NLT', 'New Living Translation'], [114, 'NKJV', 'New King James Version'], [1713, 'CSB', 'Christian Standard Bible'], [2692, 'NASB2020', 'New American Standard Bible'], [1588, 'AMP', 'Amplified Bible']];
 const files = {};  // versions that come with the app: { 'data/kjv.txt': Map of chapter -> verses }
@@ -1556,6 +1622,8 @@ reader.saved = Array.isArray(reader.saved) ? reader.saved.filter(proper) : [];
 if (!Number.isInteger(reader.version?.id) || reader.version.file && reader.version.file !== KJV.file) reader.version = BSB;
 // Whoever read or highlighted in a version before the NIV became the first one stays with it.
 reader.picked ??= reader.version.id !== BSB.id || Object.keys(reader.colors || {}).some(k => k.startsWith(BSB.id + '/')) || !!reader.marks;
+if (reader.wanted?.id) reader.version = reader.wanted;
+delete reader.wanted;
 if (!reader.picked) reader.version = NIV;
 const keepReader = () => { try { store?.setItem('manna-bible', JSON.stringify(reader)); } catch {} };
 const yv = new YouVersion(store), marks = new Marks(reader, yv, keepReader);
@@ -1563,7 +1631,7 @@ let rows = [];  // the verses on the page
 for (const i of reader.saved) all.set(i.id, i);
 let picked = new Set();
 const yvReady = PREVIEW ? Promise.resolve() : Promise.race([yv.start(), new Promise(r => setTimeout(r, 1500))]);
-const shelf = book => reader.version.shelf?.[CODES[search.books.indexOf(book)]];  // what another version has for a book
+const shelf = book => reader.version.shelf?.[codeOf(book)];  // what another version has for a book
 const chaptersIn = book => shelf(book)?.[1] || search.verses.reduce((n, v) => v.book === book ? Math.max(n, v.chapter) : n, 0);
 const niceBook = book => shelf(book)?.[0] || (book === 'Psalm' ? 'Psalms' : book);
 const inBook = book => shelf(book) ? niceBook(book) : book;  // Psalm 23, but the book of Psalms
@@ -1573,7 +1641,7 @@ async function openBible(book, n, from = 0, to = from) {
   if (sheet.open) sheet.close();
   if (cards[now]) { clearTimeout(cards[now].timer); stopVideo(cards[now]); }
   if (!box.hidden && same) return chooseBook();
-  box.hidden = false; $('window').inert = $('top').inert = true; tabs();
+  box.hidden = false; $('window').inert = $('top').inert = true; tabs(); drawAir();
   if (!search.verses.length) {
     $('where').textContent = 'Bible'; $('chapter').innerHTML = '<p>Opening the Bible…</p>';
     await loadSearch();
@@ -1593,8 +1661,7 @@ async function openBible(book, n, from = 0, to = from) {
 // Goes back to the feed. True if the Bible was open.
 function closeBible() {
   if ($('bible').hidden) return false;
-  stopTape();
-  $('bible').hidden = true; $('window').inert = $('top').inert = false;
+  $('bible').hidden = true; $('window').inert = $('top').inert = false; drawAir();
   pick(); tabs();
   const c = cards[now];
   if (c && isVideo(c.item) && taste.autoplay && !PREVIEW) startVideo(c, true);
@@ -1602,7 +1669,8 @@ function closeBible() {
 }
 let drawing = 0, part = 0, partOf = '';  // part: which part of a chapter that comes in parts
 const footnotes = rows => { const all = rows.flatMap(r => (r.notes || []).map(n => `<li>${r.verse}: ${esc(n)}</li>`)); return all.length ? `<div class="notes" dir="auto"><b>Footnotes</b><ul>${all.join('')}</ul></div>` : ''; };
-async function drawChapter(from = 0, to = 0) {
+async function drawChapter(from = 0, to = 0, instead = '') {  // instead: why the BSB stands in for the version that was picked
+  if (!instead && reader.wanted) { reader.version = reader.wanted; delete reader.wanted; }
   if (!reader.picked && !yv.key) reader.version = BSB;
   if (tape && tape.of !== hereNow()) stopTape();
   const { book, chapter: n, version } = reader, next = nextChapter(1), turn = ++drawing, top = reader.top || 0;
@@ -1621,15 +1689,15 @@ async function drawChapter(from = 0, to = 0) {
   pick(); keepReader();
   if (version.id !== BSB.id) {
     $('chapter').innerHTML = `${head}<p>Opening ${esc(version.abbr)}…</p>`; $('bible').scrollTop = 0;
-    let why = '';
-    if (version.books && !version.books.includes(CODES[search.books.indexOf(book)])) why = `${version.title} does not include ${niceBook(book)}.`;
+    let why = '', broken = false;
+    if (version.books && !version.books.includes(codeOf(book))) why = `${version.title} does not include ${niceBook(book)}.`;
     else try { const got = version.file ? await fromFile(version.file, book, n) : version.esv ? await fromCrossway(code(book, n) + (pieces.length ? '.' + pieces[part].join('-') : '')) : await yv.chapter(version.id, code(book, n)); if (turn !== drawing) return; rows = got; }
-    catch (e) { why = e.status === 403 ? `${version.title} is not open to this app.` : e.status === 404 ? `${version.title} does not include this chapter.` : `${version.title} could not load. ${e.status === 429 ? version.esv ? 'Too many people are reading it right now. Try again in a minute.' : `YouVersion is taking a break from requests. Try again in ${Math.max(1, Math.ceil(yv.resting() / 60e3))} minutes.` : 'Check your connection.'}`; }
+    catch (e) { broken = ![403, 404].includes(e.status); why = e.status === 403 ? `${version.title} is not open to this app.` : e.status === 404 ? `${version.title} does not include this chapter.` : `The ${version.abbr} could not load just now${e.status ? ` (${version.esv ? 'Crossway' : 'YouVersion'}, ${e.status})` : ''}, so this is the ${BSB.title}.`; }
     if (turn !== drawing) return;
-    if (!rows.length && !reader.picked) { reader.version = BSB; return drawChapter(from, to); }
+    if (!rows.length && broken) { reader.wanted = version; reader.version = BSB; reader.top = top; return drawChapter(from, to, why); }
     if (!rows.length) { stopTape(); $('chapter').innerHTML = `${head}<p>${esc(why || 'This chapter is empty in this version.')}</p><p><button type="button" class="more" data-version="${BSB.id}">Read it in the ${BSB.title}</button></p>${end}`; return; }
   }
-  $('chapter').innerHTML = head
+  $('chapter').innerHTML = head + (instead && `<p class="instead">${esc(instead)} <button type="button" class="info" id="once-more">Try again</button></p>`)
     + rows.map(v => `<p class="line${v.verse >= from && v.verse <= to ? ' marked' : ''}" data-verse="${v.verse}" role="button" tabindex="0" aria-pressed="false" lang="${esc(version.tag || 'en')}" dir="auto"><sup>${v.verse}</sup>${esc(v.text)}</p>`).join('') + footnotes(rows) + (more && `<div class="end">${more}</div>`) + end;
   paint(); offerTape();
   const at = from && $('chapter').querySelector(`[data-verse="${from}"]`);
@@ -1661,16 +1729,17 @@ async function offerTape() {
 }
 function tapeIcon() {
   const on = tape && !tape.a.paused;
+  showTape();
   $('tape-play').innerHTML = icon(on ? PAUSE : PLAY); $('tape-play').ariaLabel = on ? 'Pause' : 'Play';
   if ($('listen')) $('listen').innerHTML = `${icon(on ? PAUSE : PLAY)}${on ? 'Pause' : 'Listen'}`;
 }
 function playTape() {
   if (tape) { tape.a.paused ? tape.a.play().catch(() => {}) : tape.a.pause(); return; }
-  if (audio && !audio.paused) audio.pause();
+  stopAudio();
   const a = new Audio(SILENCE);
   tape = { a };
   a.play().catch(() => {});
-  a.onplay = a.onpause = tapeIcon;
+  a.onplay = () => { if (sound) setSound(false); tapeIcon(); }; a.onpause = tapeIcon;
   a.onended = () => tape?.a === a && tape.url && nextTape();
   a.ontimeupdate = () => tape?.a === a && tape.url && follow();
   a.onerror = () => { if (tape?.a === a && tape.url) tape.again ? stopTape('The recording could not play. Check your connection.') : loadTape(a.currentTime, true); };  // its address may be too old
@@ -1701,14 +1770,14 @@ async function nextTape() {
   if (tape !== t) return;
   [reader.book, reader.chapter] = to; reader.top = 0;
   t.of = hereNow();
-  drawChapter(); loadTape();
+  drawChapter(); loadTape(); drawAir();
 }
 function stopTape(why) {
   if (!tape) return;
   const { a } = tape;
   tape = null;
   a.pause(); a.removeAttribute('src');
-  $('tape').hidden = true;
+  $('tape').hidden = true; drawAir();
   for (const p of $('chapter').querySelectorAll('.spoken')) p.classList.remove('spoken');
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
   tapeIcon();
@@ -1716,6 +1785,7 @@ function stopTape(why) {
 }
 // Marks the verse that is being read, and keeps it in view unless the person has just scrolled.
 function follow() {
+  showTape();
   const { a, timings } = tape, bar = $('tape').querySelector('input');
   if (a.duration) { bar.value = 1000 * a.currentTime / a.duration; $('tape').querySelector('output').textContent = clock(a.currentTime); }
   if (tape.again && a.currentTime > 30 && !a.paused) tape.again = false;
@@ -1777,7 +1847,7 @@ async function versionPage(k = base(reader.version)) {
   const links = ELSEWHERE.filter(([id]) => ![...own, ...others].some(v => v.id === id)).map(([id, abbr, title]) => `<li><a target="_blank" rel="noopener" href="https://www.bible.com/bible/${id}/${code(reader.book, reader.chapter)}.${abbr}"><small>${abbr}</small><b>${title}</b></a></li>`).join('');
   box.outerHTML = `${yv.key ? `<p><button type="button" class="more" id="languages">Language: ${esc(language(k))}</button></p>` : ''}${list(own.length ? own : others, ' id="versions"')}
     ${own.length ? `${others.length ? `<h3>More versions here</h3>${list(others)}` : ''}${links ? `<h3>Read in the Bible App</h3><ul>${links}</ul>` : ''}` : ''}
-    ${got ? '<p>The Verses section uses your version too. Search, For you and offline use the BSB.</p>' : '<p>Other versions could not load. They need a connection to YouVersion.</p>'}`;
+    ${got ? '<p>Verses in the feed use your version too. Search and reading offline use the BSB.</p>' : '<p>Other versions could not load. They need a connection to YouVersion.</p>'}`;
 }
 const FIRST = [111, 59, 2692, 100, 1588];  // NIV, ESV, NASB, NASB 1995 and Amplified stand at the top of the English versions
 const MAIN = 'en es de fr pt it nl pl uk ru ro hu cs sv no nb da fi el hr sr bg zh ko ja vi th hi ur bn ta te ar fa he tr id tl fil sw am'.split(' ');  // listed first; the rest, by name, once someone asks for them
@@ -1802,7 +1872,7 @@ async function setVersion(id, k) {
   if (!v) return;
   if (sheet.open) sheet.close();
   if (v !== BSB && !v.file && !v.esv && !v.shelf) v.shelf = await yv.books(v.id).catch(() => null);
-  reader.version = v; reader.picked = true; reader.top = 0;
+  reader.version = v; reader.picked = true; reader.top = 0; delete reader.wanted;
   for (const c of cards) if (c.full && c.item.kind === 'verse') fill(c);
   reader.chapter = Math.min(reader.chapter, chaptersIn(reader.book));  // some versions divide a book differently
   drawChapter();
@@ -1840,12 +1910,12 @@ function passagePicked() {
 // languages, so outside English a chapter must have as many verses as here, and the psalms, which often count differently, stay out.
 const asked = {};
 async function inVersion(ref, v) {
-  await Promise.all([yvReady, search.verses.length || loadSearch()]);
-  if (!search.verses.length) return null;
+  await yvReady;
   const [, book, n, from, to = from] = /^(.+) (\d+):(\d+)(?:-(\d+))?$/.exec(ref) || [];
   if (!book || !v.file && !v.esv && !yv.key) return null;
   const english = v.file || base(v) === 'en', here = code(book, n);
-  if (v.books && !v.books.includes(CODES[search.books.indexOf(book)]) || !english && book === 'Psalm') return null;
+  if (v.books && !v.books.includes(codeOf(book)) || !english && book === 'Psalm') return null;
+  if (!english && !search.verses.length) { await loadSearch(); if (!search.verses.length) return null; }
   const passage = english ? `${here}.${from}${+to > +from ? `-${to}` : ''}` : here;
   const all = v.file ? await fromFile(v.file, book, n) : v.esv ? await fromCrossway(passage) : await (asked[`${v.id}/${passage}`] ||= yv.chapter(v.id, passage).catch(e => { delete asked[`${v.id}/${passage}`]; throw e; }));
   if (!english && all.length !== search.chapter(book, +n).length) return null;
@@ -1877,6 +1947,7 @@ $('picked').addEventListener('click', e => {
     const on = taste.save(i);
     reader.saved = reader.saved.filter(s => s.id !== i.id);
     if (on) reader.saved.push(i);
+    if (on) heart(b);
     toast(on ? 'Saved' : 'Removed from saved');
   } else {
     marks.set(reader.version.id, list.map(v => `${code(reader.book, reader.chapter)}.${v}`), b.dataset.color || null);
@@ -1891,7 +1962,7 @@ const VOICES = {
 };
 const comments = {};  // the files that were read already
 async function commentsOn(voice, book, chapter, list) {
-  const c = CODES[search.books.indexOf(book)], file = VOICES[voice].file(c, chapter);
+  const c = codeOf(book), file = VOICES[voice].file(c, chapter);
   comments[file] ||= fetch(`data/comments/${file}.json`).then(r => r.ok ? r.json() : r.status === 404 ? {} : Promise.reject()).catch(e => { delete comments[file]; throw e; });
   return ((await comments[file])[chapter] || []).filter(([a, b]) => list.some(v => v >= a && v <= b));
 }
@@ -1926,6 +1997,7 @@ $('bible').addEventListener('click', e => {
   if (b.dataset.turn) turnChapter(+b.dataset.turn);
   if (b.dataset.part) { part = +b.dataset.part; reader.top = 0; drawChapter(); }
   if (b.id === 'version') versionPage();
+  if (b.id === 'once-more') { yv.write('yv-rest', null); drawChapter(); }
   if (b.id === 'account') yv.user && b.dataset.allow !== 'yes' ? accountPage() : signIn();
   if (b.dataset.version) setVersion(+b.dataset.version);
   if (b.id === 'where' && search.verses.length) chooseBook();
@@ -2038,8 +2110,8 @@ function tabs() {
 function chips() {
   tabs(); genres();
   const row = [['', 'For you'], ...taste.sections().filter(k => !taste.hidden.includes(k) && items.some(i => i.kind === k)).map(k => [k, KINDS[k].name])];
-  const at = k => k === only && !theme;  // a picked category stands next to For you
-  $('kinds').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${at(k)}">${n}</button>${theme && !k ? `<button type="button" id="picked-theme" aria-haspopup="dialog" aria-pressed="true">${capital(theme)}</button>` : ''}`).join('');
+  const at = k => k === only && !theme;  // a picked category stands next to its section
+  $('kinds').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${at(k)}">${n}</button>${theme && k === only ? `<button type="button" id="picked-theme" aria-haspopup="dialog" aria-pressed="true">${capital(theme)}</button>` : ''}`).join('');
   $('menu').innerHTML = `<button type="button" id="arrange">${icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>')}Edit sections</button>`
     + '<button type="button" id="about">About</button><button type="button" data-kind="gospel">The Gospel</button><button type="button" id="resources">Resources</button><a href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support Us</a><button type="button" id="settings">Settings</button>'
     + `<button type="button" id="mode" role="switch" aria-checked="${document.documentElement.dataset.mode === 'dark'}">Dark mode<i></i></button>`;
@@ -2197,11 +2269,12 @@ $('page').addEventListener('click', e => {
   for (const i of items.filter(i => i.use)) items.splice(items.indexOf(i), 1);  // a pointer to a video, not a card
   for (const i of [...played.list.map(e => e.item), ...Object.values(taste.kept)]) if (!all.has(i.id) || i.abbr && taste.saved.includes(i.id)) all.set(i.id, i);  // a verse saved in another version keeps its words; what has left the feed still opens from Saved and History
   const first = await shared();
-  $('loading').remove(); chips(); restart(first); opened(!first && fresh && !taste.asked); setTimeout(guide, 2500);
+  const place = !first && location.hash !== '#bible' && lastPlace();
+  $('loading').remove(); if (place) goBack(place); else { chips(); restart(first); } opened(!first && fresh && !taste.asked); setTimeout(ahead, 1500); setTimeout(guide, 2500);
   if (location.hash === '#bible') { history.replaceState(null, '', './'); openBible(); }  // back from signing in
   if (inApp) protect();
   for (const rows of await Promise.all(slow)) load(rows); await loadBooks(); chips();
-  if (only === 'devotional') restart();
+  if (only === 'devotional') { const id = place?.only === only && now < 1 ? place.id : cards[now]?.item.id; restart(); cards.find(c => c.item.id === id)?.el.scrollIntoView({ behavior: 'instant' }); }
   recover();
 })();
 if (!PREVIEW && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
