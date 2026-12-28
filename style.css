@@ -467,3 +467,8 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
   .player button { width:52px; height:52px; }
   .info { min-height:34px; }
 }
+/* the version a verse was brought in from, and footnotes */
+.version { display:block; font-size:13px; line-height:1.45; opacity:.85; }
+.version a { color:inherit; }
+.notes { margin-top:24px; font-size:15px; }
+.notes ul { margin:6px 0 0; padding:0; list-style:none; }

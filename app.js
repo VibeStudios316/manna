@@ -66,13 +66,16 @@ const readings = () => {
 // Whole verses, as many as fit in n letters.
 const opening = (i, n) => { const out = []; let size = 0; for (const [k, t] of i.verses.entries()) { size += t.length; if (k && size > n) break; out.push(`<sup>${k + 1}</sup>${esc(t)}`); } return out.join(' '); };
 
+// Which version a verse was brought in from, with its footnotes and a link to the publisher, as the licences ask.
+const PUBLISHERS = [[/Biblica/, 'Biblica', 'https://www.biblica.com/'], [/Lockman/i, 'The Lockman Foundation', 'https://www.lockman.org/']];
+const fromVersion = i => { const p = PUBLISHERS[i.publisher]; return i.abbr || isBible(i) ? `<small class="version">${(i.notes || []).map(n => `Footnote: ${esc(n)}<br>`).join('')}${esc(i.abbr || BSB.abbr)}${p ? `, © <a target="_blank" rel="noopener" href="${p[2]}">${p[1]}</a>` : ''}</small>` : ''; };
 const refButton = ref => `<button type="button" class="ref" data-do="chapter" aria-label="Read ${esc(ref)} in its chapter">${esc(ref)}</button>`;
 
 const laterButton = i => { const on = taste.later.includes(i.id); return `<button type="button" class="info" data-do="later" aria-pressed="${on}" aria-label="Save for later">${icon(on ? '<circle cx="12" cy="12" r="9"/><path d="m8 12.500 3 3 5.500-6"/>' : '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.500l3.500 2"/>')}Later</button>`; };
 const songButton = i => { const on = taste.playlist.includes(i.id); return `<button type="button" class="info" data-do="playlist" aria-pressed="${on}" aria-label="My playlist">${icon(on ? '<circle cx="12" cy="12" r="9"/><path d="m8 12.500 3 3 5.500-6"/>' : '<path d="M4 7h10M4 12h10M4 17h6M17.500 13v7M14 16.500h7"/>')}Playlist</button>`; };
 const infoButton = `<button type="button" class="info" data-do="info">${icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.1"/>')}Info</button>`;
 const BODY = {
-  verse: i => `<blockquote class="big ${size(i.text)}">${esc(i.text)}</blockquote>${refButton(i.ref)}`,
+  verse: i => `<blockquote class="big ${size(i.text)}">${esc(i.text)}</blockquote>${refButton(i.ref)}${fromVersion(i)}`,
   prayer: i => `<p class="big ${size(i.text)} soft">${esc(i.text.length > 600 ? clip(i.text, 430) : i.text)}</p>${i.text.length > 600 ? '<button type="button" class="more" data-do="read">Read it all</button>' : ''}${isBible(i) ? refButton(i.ref) : `<p class="by">${esc(i.source)}<span>${esc(i.ref)}</span></p>`}`,
   devotional: i => (i.day ? `<h2>${esc(i.ref)}</h2><p class="read">${opening(i, innerHeight < 640 ? 200 : 330)}</p>${choices('<button type="button" class="more" data-do="chapter">Read the chapter</button>')}`
     : i.url ? `<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}</p>${choices(`<a class="more" target="_blank" rel="noopener" href="${esc(i.url)}">Read today’s devotional</a>`)}<p class="by"><span>Opens on ${esc(new URL(i.url).hostname.replace('www.', ''))}</span></p>`
@@ -117,10 +120,27 @@ function tag(i) {
   const music = !!i.genre?.length, name = music ? GENRES[inTune(i) || i.genre[0]] : !theme && taste.why(i) || capital(i.theme);
   return `<button type="button" data-do="${music ? 'genres' : 'themes'}" aria-haspopup="dialog" aria-label="${esc(name)}. ${music ? 'All kinds of music' : 'All categories'}">${esc(name)}${icon('<path d="m6 9.500 6 6 6-6"/>')}</button>`;
 }
+// In the Verses section, a verse comes in the version picked in the Bible tab. If that version does not have it, or YouVersion does not
+// answer in time, the verse stands there in the Berean Standard Bible. In For you all verses do, because YouVersion limits the requests.
+function bring(card) {
+  const v = reader.version, base = card.base || card.item;
+  if (only !== 'verse' || base.kind !== 'verse' || !isBible(base) || base.abbr || card.asked === v.id) return;
+  card.asked = v.id; card.base = base; card.item = base;
+  if (v.id === BSB.id) return;
+  const late = new Promise(r => setTimeout(r, 5000));
+  card.waits = true;
+  Promise.race([inVersion(base.ref, v), late]).catch(() => null).then(got => {
+    if (!cards.includes(card) || card.asked !== v.id) return;
+    card.waits = false;
+    card.item = { ...base, ...(got || { abbr: BSB.abbr }) };
+    if (card.full) fill(card);
+  });
+}
 function fill(card) {
+  bring(card);
   const i = card.item, v = taste.votes[i.id]?.v || 0;
   card.el.innerHTML = `${isVideo(i) ? '' : drawScene(card.bg)}
-    <div class="body"><p class="kind">${KINDS[i.kind].one}${tag(i)}</p>${BODY[i.kind](i, card.bg)}</div>
+    <div class="body"><p class="kind">${KINDS[i.kind].one}${tag(i)}</p>${card.waits ? `<p class="by">Opening ${esc(i.ref)}…</p>` : BODY[i.kind](i, card.bg)}</div>
     <div class="acts">
       ${i.kind === 'short' && !PREVIEW ? '<button type="button" data-do="pause"></button>' : ''}${isVideo(i) && !PREVIEW ? `<button type="button" data-do="sound" aria-pressed="${!heardIn(card)}" aria-label="Mute">${icon(heardIn(card) ? LOUD : QUIET)}</button>` : ''}
       <button type="button" data-do="up" aria-pressed="${v === 1}" aria-label="More like this">${icon(THUMB)}</button>
@@ -920,7 +940,7 @@ feed.addEventListener('click', e => {
       } else toast(v === 1 ? `You’ll see more ${label(i)}` : b.dataset.do === 'down' ? 'Not hidden any more' : 'Vote removed');
       break;
     }
-    case 'save': b.ariaPressed = taste.save(i); protect(); toast(taste.saved.includes(i.id) ? 'Saved' : 'Removed from saved'); break;
+    case 'save': b.ariaPressed = taste.save(i); if (i.abbr) all.set(i.id, b.ariaPressed === 'true' ? i : card.base); protect(); toast(taste.saved.includes(i.id) ? 'Saved' : 'Removed from saved'); break;
     case 'later': { const on = taste.save(i, taste.later); protect(); b.outerHTML = laterButton(i); toast(on ? 'Saved for later' : 'Removed from Later'); break; }
     case 'playlist': { const on = taste.save(i, taste.playlist); protect(); b.outerHTML = songButton(i); toast(on ? 'Added to My playlist' : 'Taken off My playlist'); break; }
     case 'share': share(i); break;
@@ -1140,7 +1160,8 @@ function aboutPage() {
     <p>Every verse names the Bible version it is taken from. Prayers come from the Bible or from historic Christian prayer books. The older books, such as Spurgeon’s, are in the public domain, and newer authors appear only in short quotes. Every prayer, quote and devotional names its author or source. Videos and podcasts play from the ministries that made them.</p>
     <h3>Your privacy</h3>
     <p>Your likes, your history and your streak stay on this device.</p>
-    <h3>Contact Us</h3><p class="link">${CONTACT}</p><p class="tries"><a class="more" href="mailto:${CONTACT}">Send an email</a><button type="button" class="more" data-copy="${CONTACT}">Copy address</button></p>`);
+    <h3>Contact Us</h3><p class="link">${CONTACT}</p><p class="tries"><a class="more" href="mailto:${CONTACT}">Send an email</a><button type="button" class="more" data-copy="${CONTACT}">Copy address</button></p>
+    <p><small>© 2026 ScrollManna. All rights reserved. Bible versions, quotes, music, videos and podcasts belong to their own publishers and authors, or are in the public domain.</small></p>`);
 }
 const RESOURCES = [
   ['Blue Letter Bible', 'Greek and Hebrew, commentaries, cross references', 'https://www.blueletterbible.org/'],
@@ -1470,6 +1491,7 @@ function closeBible() {
   return true;
 }
 let drawing = 0;
+const footnotes = rows => { const all = rows.flatMap(r => (r.notes || []).map(n => `<li>${r.verse}: ${esc(n)}</li>`)); return all.length ? `<div class="notes" dir="auto"><b>Footnotes</b><ul>${all.join('')}</ul></div>` : ''; };
 async function drawChapter(from = 0, to = 0) {
   if (!reader.picked && !yv.key) reader.version = BSB;
   if (tape && tape.of !== hereNow()) stopTape();
@@ -1480,7 +1502,7 @@ async function drawChapter(from = 0, to = 0) {
   $('bar').querySelector('[data-turn="1"]').disabled = !next;
   const head = `${from && lastSearch ? '<p><button type="button" class="more" id="results-back">Back to search</button></p>' : ''}<h1 dir="auto">${esc(inBook(book))} ${n}</h1>
     <p class="how"><button type="button" id="listen" hidden></button><button type="button" id="version" aria-label="Bible version: ${esc(version.title)}. Change">Version: ${esc(version.abbr)}</button>${yv.key ? `<button type="button" id="account">${yv.user ? 'YouVersion account' : 'Sign in with YouVersion'}</button>` : ''}</p>`;
-  const end = `<div class="end">${next ? `<button type="button" class="more" data-turn="1">${esc(niceBook(next[0]))} ${next[1]}</button>` : ''}<a class="more" target="_blank" rel="noopener" href="${esc(bibleApp(book, n))}">Open in the Bible App</a><a class="more" target="_blank" rel="noopener" href="${esc(blueLetter(book, n))}">Study in Blue Letter Bible</a></div><small>${esc(version.title)}. ${esc(version.copyright)}</small>`;
+  const end = `<div class="end">${next ? `<button type="button" class="more" data-turn="1">${esc(niceBook(next[0]))} ${next[1]}</button>` : ''}<a class="more" target="_blank" rel="noopener" href="${esc(bibleApp(book, n))}">Open in the Bible App</a><a class="more" target="_blank" rel="noopener" href="${esc(blueLetter(book, n))}">Study in Blue Letter Bible</a></div><small>${esc(version.title)}. ${PUBLISHERS.reduce((t, [name, , url]) => t.replace(name, w => `<a target="_blank" rel="noopener" href="${url}">${w}</a>`), esc(version.copyright))}</small>`;
   rows = version.id === BSB.id ? search.chapter(book, n) : [];
   pick(); keepReader();
   if (version.id !== BSB.id) {
@@ -1494,7 +1516,7 @@ async function drawChapter(from = 0, to = 0) {
     if (!rows.length) { stopTape(); $('chapter').innerHTML = `${head}<p>${esc(why || 'This chapter is empty in this version.')}</p><p><button type="button" class="more" data-version="${BSB.id}">Read it in the ${BSB.title}</button></p>${end}`; return; }
   }
   $('chapter').innerHTML = head
-    + rows.map(v => `<p class="line${v.verse >= from && v.verse <= to ? ' marked' : ''}" data-verse="${v.verse}" role="button" tabindex="0" aria-pressed="false" lang="${esc(version.tag || 'en')}" dir="auto"><sup>${v.verse}</sup>${esc(v.text)}</p>`).join('') + end;
+    + rows.map(v => `<p class="line${v.verse >= from && v.verse <= to ? ' marked' : ''}" data-verse="${v.verse}" role="button" tabindex="0" aria-pressed="false" lang="${esc(version.tag || 'en')}" dir="auto"><sup>${v.verse}</sup>${esc(v.text)}</p>`).join('') + footnotes(rows) + end;
   paint(); offerTape();
   const at = from && $('chapter').querySelector(`[data-verse="${from}"]`);
   if (at) at.scrollIntoView({ block: 'center' }); else $('bible').scrollTop = top;
@@ -1641,7 +1663,7 @@ async function versionPage(k = base(reader.version)) {
   const links = ELSEWHERE.filter(([id]) => !others.some(v => v.id === id)).map(([id, abbr, title]) => `<li><a target="_blank" rel="noopener" href="https://www.bible.com/bible/${id}/${code(reader.book, reader.chapter)}.${abbr}"><small>${abbr}</small><b>${title}</b></a></li>`).join('');
   box.outerHTML = `${yv.key ? `<p><button type="button" class="more" id="languages">Language: ${esc(language(k))}</button></p>` : ''}${list(own.length ? own : others, ' id="versions"')}
     ${own.length ? `${others.length ? `<h3>More versions here</h3>${list(others)}` : ''}${links ? `<h3>Read in the Bible App</h3><ul>${links}</ul>` : ''}` : ''}
-    ${got ? '<p>Search, the feed and reading offline use the Berean Standard Bible.</p>' : '<p>Other versions could not load. They need a connection to YouVersion.</p>'}`;
+    ${got ? '<p>The Verses section uses your version too. Search, For you and offline use the BSB.</p>' : '<p>Other versions could not load. They need a connection to YouVersion.</p>'}`;
 }
 const FIRST = [111, 2692, 100, 1588];  // NIV, NASB, NASB 1995 and Amplified stand at the top of the English versions
 const MAIN = 'en es de fr pt it nl pl uk zh hi ar id fil ja'.split(' ');  // listed first, the rest by name
@@ -1665,6 +1687,7 @@ async function setVersion(id, k) {
   if (sheet.open) sheet.close();
   if (v !== BSB && !v.file && !v.shelf) v.shelf = await yv.books(v.id).catch(() => null);
   reader.version = v; reader.picked = true; reader.top = 0;
+  for (const c of cards) if (c.full && c.item.kind === 'verse') fill(c);
   reader.chapter = Math.min(reader.chapter, chaptersIn(reader.book));  // some versions divide a book differently
   drawChapter();
 }
@@ -1696,6 +1719,24 @@ function passagePicked() {
   const list = [...picked].sort((a, b) => a - b), { book, chapter } = reader, parts = runs(list);
   const words = ([a, b]) => rows.filter(v => v.verse >= a && v.verse <= b).map(v => v.text).join(' ');
   return { list, first: parts[0], ref: `${book} ${chapter}:${parts.map(([a, b]) => a === b ? a : `${a}-${b}`).join(', ')}`, text: parts.map(words).join(' … ') };
+}
+// One verse or a few, as { text, abbr, notes, publisher }, or null where the version has no such verse. Numbers differ between
+// languages, so outside English a chapter must have as many verses as here, and the psalms, which often count differently, stay out.
+const asked = {};
+async function inVersion(ref, v) {
+  await Promise.all([yvReady, search.verses.length || loadSearch()]);
+  if (!search.verses.length) return null;
+  const [, book, n, from, to = from] = /^(.+) (\d+):(\d+)(?:-(\d+))?$/.exec(ref) || [];
+  if (!book || !v.file && !yv.key) return null;
+  const english = v.file || base(v) === 'en', here = code(book, n);
+  if (v.books && !v.books.includes(CODES[search.books.indexOf(book)]) || !english && book === 'Psalm') return null;
+  const passage = english ? `${here}.${from}${+to > +from ? `-${to}` : ''}` : here;
+  const all = v.file ? await fromFile(v.file, book, n) : await (asked[`${v.id}/${passage}`] ||= yv.chapter(v.id, passage).catch(e => { delete asked[`${v.id}/${passage}`]; throw e; }));
+  if (!english && all.length !== search.chapter(book, +n).length) return null;
+  const list = all.filter(r => r.verse >= +from && r.verse <= +to);
+  if (list.length !== to - from + 1) return null;  // left out, or printed together with its neighbour
+  const publisher = PUBLISHERS.findIndex(([name]) => name.test(v.copyright || ''));
+  return { text: list.map(r => r.title ? r.text.slice(r.title.length).trim() : r.text).join(' '), abbr: v.abbr, notes: list.flatMap(r => r.notes || []), ...(publisher >= 0 && { publisher }) };
 }
 function pick(n) {
   if (n === undefined) picked.clear(); else picked.has(n) ? picked.delete(n) : picked.add(n);
@@ -2017,7 +2058,7 @@ $('page').addEventListener('click', e => {
     get('library', 'author'), get('passages', 'author'), get('shorts', 'short'), get('videos'), get('free_music', 'music'), get('radio', 'music'), get('podcasts', 'podcast')])) load(rows);
   if (!items.length) { opened(); $('loading').textContent = 'The feed could not load. Check your connection and open the app again.'; return; }
   for (const i of items.filter(i => i.use)) items.splice(items.indexOf(i), 1);  // a pointer to a video, not a card
-  for (const i of [...played.list.map(e => e.item), ...Object.values(taste.kept)]) if (!all.has(i.id)) all.set(i.id, i);  // what has left the feed still opens from Saved and History
+  for (const i of [...played.list.map(e => e.item), ...Object.values(taste.kept)]) if (!all.has(i.id) || i.abbr && taste.saved.includes(i.id)) all.set(i.id, i);  // a verse saved in another version keeps its words; what has left the feed still opens from Saved and History
   const first = await shared();
   $('loading').remove(); chips(); restart(first); opened(!first && fresh && !taste.asked); setTimeout(guide, 2500);
   if (location.hash === '#bible') { history.replaceState(null, '', './'); openBible(); }  // back from signing in

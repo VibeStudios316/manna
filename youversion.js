@@ -119,7 +119,7 @@ class YouVersion {
   // The books of a version, with their names and how many chapters: { JHN: ['Johannes', 21] }.
   async books(version) { return Object.fromEntries((await this.call(`/v1/bibles/${version}/books`)).data.map(b => [b.id, [b.title, b.chapters?.length || 0]])); }
   async chapter(version, passage) {
-    const r = await this.call(`/v1/bibles/${version}/passages/${passage}?format=html&include_headings=false&include_notes=false`);
+    const r = await this.call(`/v1/bibles/${version}/passages/${passage}?format=html&include_headings=false&include_notes=true`);
     return YouVersion.verses(new DOMParser().parseFromString(r.content, 'text/html').body);
   }
   // ---------- recordings ----------
@@ -156,15 +156,23 @@ class YouVersion {
         else if (n.parentElement.closest('.d')) title += n.data;
         return;
       }
-      if (n.nodeType !== 1 || n.classList.contains('yv-vlbl') || n.classList.contains('yv-n') || n.classList.contains('yv-h')) return;
-      if (n.classList.contains('yv-v')) { const verse = parseInt(n.getAttribute('v'), 10); row = rows.find(r => r.verse === verse); if (!row) rows.push(row = { verse, text: rows.length ? '' : title + ' ' }); }
+      if (n.nodeType !== 1 || n.classList.contains('yv-vlbl') || n.classList.contains('yv-h')) return;
+      if (n.classList.contains('yv-n')) {  // a footnote, which publishers want shown; cross references are left out
+        const note = n.cloneNode(true);
+        note.querySelectorAll('.fr, .yv-n').forEach(x => x.remove());  // its own chapter and verse number
+        const t = note.textContent.replace(/\s+/g, ' ').trim();
+        if (row && t && n.classList.contains('f')) (row.notes ||= []).push(t);
+        return;
+      }
+      if (n.classList.contains('yv-v')) { const verse = parseInt(n.getAttribute('v'), 10); row = rows.find(r => r.verse === verse); if (!row) { rows.push(row = { verse, text: '' }); if (rows.length === 1 && title.trim()) row.title = title; } }
       const block = /^(DIV|P|BR|TR|TD|LI)$/.test(n.tagName);
       if (block && row) row.text += ' ';
       for (const c of n.childNodes) walk(c);
       if (block && row) row.text += ' ';
     };
     walk(body);
-    for (const r of rows) r.text = r.text.replace(/\s+/g, ' ').trim();
+    const tidy = t => t.replace(/\s+/g, ' ').trim();
+    for (const r of rows) { r.text = tidy(r.text); if (r.title) { r.title = tidy(r.title); r.text = tidy(`${r.title} ${r.text}`); } }
     return rows.filter(r => r.text);
   }
 }

@@ -29,7 +29,7 @@ const TOPICS = {
 // Whether something kept in the browser is an item the app can show. What is stored there can be damaged, or come from the text
 // that a person pastes to bring their likes along (see move.js), so its links must be real web addresses.
 const proper = i => !!i && typeof i.id === 'string' && Object.hasOwn(KINDS, i.kind) && ['audio', 'link', 'from', 'url'].every(k => i[k] === undefined || /^https:\/\/[\w.-]+\//.test(i[k]))
-  && ['title', 'text', 'ref', 'source', 'theme', 'video', 'licence', 'date'].every(k => i[k] === undefined || typeof i[k] === 'string') && (i.year === undefined || Number.isInteger(i.year)) && (i.genre === undefined || Array.isArray(i.genre)) && !i.links;
+  && ['title', 'text', 'ref', 'source', 'theme', 'video', 'licence', 'date', 'abbr'].every(k => i[k] === undefined || typeof i[k] === 'string') && (i.year === undefined || Number.isInteger(i.year)) && (i.genre === undefined || Array.isArray(i.genre)) && !i.links;
 
 class Taste {
   constructor(store) {
