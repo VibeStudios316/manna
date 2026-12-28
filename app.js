@@ -91,11 +91,11 @@ const BODY = {
   podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${singer(i)}<span>${i.year ? `Recorded in ${i.year}` : i.kind === 'music' ? 'No ads' : played.left(i.id) || mins(i.seconds)}</span></p><div class="from">${infoButton}${laterButton(i)}${i.kind === 'music' ? songButton(i) : ''}</div>${PREVIEW
     ? `<a class="more" target="_blank" rel="noopener" href="${esc(i.audio)}">Listen</a>`
     : `<div class="player"><button type="button" data-do="play" aria-label="Play">${icon(PLAY)}</button><input type="range" min="0" max="1000" value="${Math.round(1000 * played.part(i.id))}" aria-label="Position"><output>${played.at(i.id) ? clock(played.at(i.id)) : mins(i.seconds)}</output></div>`}`,
-  video: (i, b) => `<div class="frame${i.tall ? ' tall' : ''}${taste.autoplay && !PREVIEW ? ' auto' : ''}">${poster(i, b)}</div><h2 class="small">${esc(i.title)}</h2><div class="from"><p class="by">${singer(i)}</p>${infoButton}${laterButton(i)}${i.kind === 'music' ? songButton(i) : ''}</div>`,
+  video: (i, b) => `<div class="frame${i.tall ? ' tall' : ''}${taste.autoplay && !PREVIEW && !tube.small ? ' auto' : ''}">${poster(i, b)}</div><h2 class="small">${esc(i.title)}</h2><div class="from"><p class="by">${singer(i)}</p>${infoButton}${laterButton(i)}${i.kind === 'music' ? songButton(i) : ''}</div>`,
 };
 // In the Devotionals section every card also leads to the list of authors.
 const choices = button => only === 'devotional' ? `<div class="from">${button}<button type="button" class="info" data-do="books">Choose authors</button></div>` : button;
-const room = i => Math.max(90, (innerHeight < 640 ? 190 : 300) - Math.max(0, (i.title || i.quote || '').length - 50));  // letters of text under the heading
+const room = i => Math.max(tube.small ? 60 : 90, (innerHeight < 640 ? 190 : tube.small ? 160 : 300) - Math.max(0, (i.title || i.quote || '').length - 50));  // letters of text under the heading
 const devoHead = i => i.title ? `<h2>${esc(i.title)}</h2>${refButton(i.ref)}` : i.quote ? `<h2>${esc(i.quote)}</h2><p class="by">${esc(i.ref)}${bookOf(i) === 'quiet' ? '' : ', King James Version'}</p>` : i.poem ? '' : refButton(i.ref);
 const devoFoot = i => [...new Set([i.source, BOOKS[bookOf(i)].name])].join(', ').replace('Daily Light, ', '') + `, ${day(i.date)}${i.period ? `, ${i.period}` : ''}`;
 const LINES = i => i.poem || i.text.includes('\n') ? ' poem' : '';
@@ -188,7 +188,8 @@ function fit(el) {
   };
   el.classList.remove('long'); el.style.setProperty('--fit', 1);
   if (spills()) el.classList.add('long');
-  for (let f = 1; f > .7 && spills(); f -= .05) el.style.setProperty('--fit', f);
+  const least = document.body.dataset.air === 'video' ? .6 : .7;  // the video in the bar takes much of the room
+  for (let f = 1; f > least && spills(); f -= .05) el.style.setProperty('--fit', f);
   // Light words on a light moon cannot be read, so a moon behind the text is dimmed.
   const card = el.card && sceneFor(el.card.bg), moon = el.querySelector('.scene .sun')?.getBoundingClientRect();
   if (!moon || card.ink < '#888888') return;
@@ -253,6 +254,7 @@ function genres() {
 $('adfree').onclick = () => {
   taste.adfree = !taste.adfree; taste.keep();
   toast(taste.adfree ? `Ad-free is on. There is less to choose from: ${items.filter(i => i.kind === 'music' && i.audio && !i.live).length} recordings, mostly by lesser known artists.` : 'All music is back. YouTube may show ads.', null, 6000);
+  if (taste.adfree) closeSong();
   genres(); restart();
 };
 // The first cards of someone new show what there is: something to read at once, then the most popular Shorts in between.
@@ -329,6 +331,8 @@ function restart(first) {
 function clearFeed() {
   putAway(); dealt = deckName();
   stopShort();
+  if (tube.card) leaveSong();
+  tube.back = tube.small;
   for (const c of cards) { near.unobserve(c.el); here.unobserve(c.el); clearTimeout(c.timer); clearTimeout(c.liked); c.el.remove(); }
   for (const p of [live, spare]) p?.box.classList.remove('on');
   lastBgs = viewed ? [viewed] : [];  // a swipe to another section changes the colours too
@@ -403,7 +407,7 @@ const here = new IntersectionObserver(es => {
     if (!c.full) fill(c);
     tint(c);
     if (!c.shown) { c.shown = true; if (c.item !== END) taste.show(c.item); taste.visit(); }
-    if (isVideo(c.item) && taste.autoplay && !PREVIEW) c.item.kind === 'short' ? startVideo(c, true) : c.timer = setTimeout(() => startVideo(c, true), 500);
+    if (isVideo(c.item) && taste.autoplay && !PREVIEW) c.item.kind === 'short' ? startVideo(c, true) : tube.item ? startVideo(c, true) : c.timer = setTimeout(() => startVideo(c, true), 500);
     if (now >= cards.length - 5) more();
     fetchThumbs(); bringNext(); readyAudio(c.item);
     if (!isVideo(c.item) && !$('ask')) ahead();
@@ -413,7 +417,9 @@ const here = new IntersectionObserver(es => {
 // ---------- players ----------
 function startVideo(c, quiet) {
   if ($('ask')) return;  // the question about topics lies over the feed
+  if (tube.small && c.item.kind !== 'music') { if (quiet) return waits(c); closeSong(); }  // only one video at a time: a tap on this one ends the song
   if (c.item.kind === 'short') return startShort(c, !quiet);
+  if (c.item.kind === 'music') return startSong(c, quiet);
   const box = c.el.querySelector('.frame');
   if (!box) return;
   const playing = box.querySelector('iframe');
@@ -423,53 +429,154 @@ function startVideo(c, quiet) {
   }
   const loud = !quiet && sound;
   c.tapped = loud; c.runs = false; c.asked = 0;
-  const f = document.createElement('iframe');
-  f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(c.item.video)}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${loud ? '' : '&mute=1'}`;
-  f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-  f.allowFullscreen = true;
-  f.referrerPolicy = 'strict-origin-when-cross-origin';
-  f.title = c.item.title;
-  f.onload = () => {  // the thumbnail stays until the player is there
-    f.classList.add('ready'); box.classList.remove('wait');
-    f.contentWindow.postMessage('{"event":"listening","id":1,"channel":"widget"}', TUBE);
-  };
-  if (loud) f.className = 'live';
+  const f = tubeFrame(c.item, loud);
+  const ready = f.onload;
+  f.onload = () => { ready(); box.classList.remove('wait'); };  // the thumbnail stays until the player is there
   box.classList.add('auto', 'wait');
   box.append(f);
   c.liked = setTimeout(() => taste.enjoyed(c.item), 20000);
   heard(c);
+}
+function tubeFrame(i, loud) {
+  const f = document.createElement('iframe');
+  f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(i.video)}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${loud ? '' : '&mute=1'}`;
+  f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+  f.allowFullscreen = true;
+  f.referrerPolicy = 'strict-origin-when-cross-origin';
+  f.title = i.title;
+  f.onload = () => {
+    f.classList.add('ready');
+    f.contentWindow.postMessage('{"event":"listening","id":1,"channel":"widget"}', TUBE);
+  };
+  if (loud) f.className = 'live';
+  return f;
+}
+
+// ---------- songs on YouTube ----------
+// All of them share one player, #tube, which lies over the card's picture. When a song with sound leaves the screen, the player
+// moves into the bar with the controls and plays on there. YouTube allows neither a player that cannot be seen nor one smaller
+// than 200 by 200, nor anything in front of it, so on a low screen the song stops instead.
+const tube = { item: null, card: null, frame: null, small: false, back: false, paused: false, runs: false, at: 0, long: 0, heard: 0 };
+const ROOM = 600;
+const song = () => tube.item && (tube.small || tube.card?.runs && heardIn(tube.card)) ? tube.item : null;  // the song on YouTube that can be heard
+const current = () => song() || onAir;
+const say = (func, ...args) => tube.frame?.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), TUBE);
+const frameOf = c => tube.card === c ? tube.frame : c.el.querySelector('.frame iframe');
+function loadSong(i, loud) {
+  Object.assign(tube, { item: i, paused: false, runs: false, at: 0, long: 0 });
+  clearTimeout(tube.heard);
+  tube.heard = setTimeout(() => played.add(i), 5000);
+  if (tube.frame) { tube.frame.title = i.title; say('loadVideoById', i.video); return; }
+  tube.frame = tubeFrame(i, loud);
+  const ready = tube.frame.onload;
+  tube.frame.onload = () => { ready(); tube.card?.el.querySelector('.frame')?.classList.remove('wait'); };
+  $('tube').append(tube.frame);
+  requestAnimationFrame(follows);
+}
+function startSong(c, quiet) {
+  const box = c.el.querySelector('.frame');
+  if (!box) return;
+  if (tube.card === c) {  // a tap on a video that started without sound
+    if (!quiet && !tube.frame.classList.contains('live')) { tube.frame.classList.add('live'); c.tapped = true; setSound(true); say('playVideo'); }
+    return;
+  }
+  const same = tube.item === c.item;
+  const back = tube.back;
+  tube.back = false;
+  if (quiet && tube.small && !same && (back || only !== 'music')) return waits(c);  // the song that is on goes first, until someone swipes to another one in the Music section
+  const loud = same && tube.small || !quiet && sound;
+  if (tube.card) unpin();
+  c.tapped = loud; c.runs = same && tube.runs; c.asked = 0;
+  tube.card = c; tube.small = false;
+  tube.frame?.classList.toggle('live', loud);
+  if (!same) loadSong(c.item, loud);
+  box.classList.add('auto'); box.classList.toggle('wait', !tube.frame.classList.contains('ready'));
+  c.liked = setTimeout(() => taste.enjoyed(c.item), 20000);
+  drawAir(); showAudio();
+}
+const waits = c => c.el.querySelector('.frame')?.classList.remove('auto');  // shows its play sign
+function unpin() { clearTimeout(tube.card.liked); tube.card.el.querySelector('.frame')?.classList.remove('auto', 'wait'); tube.card = null; }
+// The song's card goes out of view.
+function leaveSong() {
+  const on = song() && !tube.paused && innerHeight >= ROOM;
+  if (!on) return closeSong();
+  unpin();
+  tube.small = true;
+  tube.frame.classList.add('live');  // so that an ad can be skipped
+  drawAir(); showAudio();
+}
+function closeSong() {
+  if (!tube.item) return;
+  if (tube.card) unpin();
+  clearTimeout(tube.heard);
+  tube.frame.remove();
+  Object.assign(tube, { item: null, card: null, frame: null, small: false, paused: false, runs: false });
+  drawAir(); if (audio) showAudio();
+}
+// Another song in the bar, one that no card shows.
+function playSong(i) {
+  if (tube.card) unpin();
+  tube.small = true;
+  loadSong(i, true);
+  setSound(true);
+  tube.frame.classList.add('live');
+  remember(i); drawAir(); showAudio();
+}
+// Keeps the player over its card, or over the free place in the bar.
+let lies = '';
+function follows() {
+  const box = $('tube');
+  if (!tube.frame) { box.hidden = true; lies = ''; return; }
+  const at = tube.small ? $('air-video') : tube.card.el.querySelector('.frame'), b = at?.getBoundingClientRect();
+  if (b?.width) {
+    const css = `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px`;
+    if (css !== lies) box.style.cssText = lies = css;
+    box.hidden = false; box.classList.toggle('small', tube.small);
+  }
+  requestAnimationFrame(follows);
+}
+function tubeSays(m) {
+  if (typeof m.currentTime === 'number') tube.at = m.currentTime;
+  if (typeof m.duration === 'number') tube.long = m.duration;
+  if (m.playerState === 1) { tube.paused = false; tube.runs = true; if (tube.small) subtitles(say); }
+  if (m.playerState === 2 || m.playerState === 0) tube.paused = true;
+  if (m.playerState === 0 && tube.small) return hop(1);
+  if (song()) { remember(song()); showAudio(); }
+  if (!!song() !== (document.body.dataset.air === (tube.small ? 'video' : 'songs'))) drawAir();
 }
 // Sound in videos. They always start without it, because phones may refuse to start them otherwise, and get it once they run.
 // A phone that then stops the video allows sound only after a tap on that video, so it goes on without sound.
 const TUBE = 'https://www.youtube-nocookie.com';
 let shy = false;
 const heardIn = c => sound && (c.item.kind === 'short' || !shy || !!c.tapped);
-const tell = (c, func, args = []) => c.el.querySelector('.frame iframe')?.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), TUBE);
+const tell = (c, func, args = []) => frameOf(c)?.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), TUBE);
 // YouTube shows subtitles as each person set them there, and often by itself while a video has no sound. Its player has no
 // setting to keep them off, but it takes its subtitles away when asked. Words that are part of the picture stay.
 const subtitles = send => { if (!taste.subtitles) { send('unloadModule', 'captions'); send('setOption', 'captions', 'track', {}); } };
 const plain = p => subtitles((func, ...args) => { try { p.yt[func](...args); } catch {} });
 addEventListener('message', e => {
   if (e.origin !== TUBE) return;
-  const c = cards[now], f = c?.el.querySelector('.frame iframe');
+  const mine = tube.frame && e.source === tube.frame.contentWindow, c = mine ? tube.card : cards[now], f = mine ? tube.frame : c && frameOf(c);
   if (!f || e.source !== f.contentWindow) return;
   let m; try { m = JSON.parse(e.data); m = m.event === 'onStateChange' ? { playerState: m.info } : m.info; } catch {}
   if (!m || typeof m !== 'object') return;
+  if (mine) { tubeSays(m); if (!c || tube.card !== c) return; }
   if (m.playerState === 1) subtitles((func, ...args) => tell(c, func, args));
   if (m.playerState === 1 && !c.runs) {
     c.runs = true;
     if (heardIn(c) && !c.tapped) { c.asked = performance.now(); tell(c, 'unMute'); }
+    if (mine) { drawAir(); showAudio(); }
   } else if (m.playerState === 0 && c.item.kind === 'music') { const next = nextSong(c.item); if (next) playAudio(next, null, spent); }
   else if (m.playerState === 2 && c.asked && performance.now() - c.asked < 1500) {
     c.asked = 0; shy = true;
-    tell(c, 'mute'); tell(c, 'playVideo'); soundIcons();
+    tell(c, 'mute'); tell(c, 'playVideo'); soundIcons(); drawAir();
   }
   // Someone used YouTube's own sound button.
   if (typeof m.muted === 'boolean' && c.runs && f.classList.contains('live') && performance.now() - (c.told || 0) > 1000 && m.muted === heardIn(c)) { c.tapped = true; setSound(!m.muted); }
 });
 // A video belongs in the history once it has played for a few seconds, not when it was only scrolled past.
 function heard(c) { clearTimeout(c.heard); c.heard = setTimeout(() => played.add(c.item), 5000); }
-function stopVideo(c) { if (shortCard === c) stopShort(); clearTimeout(c.liked); clearTimeout(c.heard); c.el.querySelector('iframe')?.remove(); c.el.querySelector('.frame')?.classList.remove('wait'); }
+function stopVideo(c) { if (tube.card === c) return leaveSong(); if (shortCard === c) stopShort(); clearTimeout(c.liked); clearTimeout(c.heard); c.el.querySelector('iframe')?.remove(); c.el.querySelector('.frame')?.classList.remove('wait'); }
 
 // Shorts share two YouTube players that move from card to card: one plays, the other already holds the next
 // Short, so it starts without a wait. Phones may allow sound only in a player the person has tapped, so a tap
@@ -680,12 +787,14 @@ function stopShort() {
 }
 function setSound(on) {
   sound = on;
+  if (!on && tube.small) closeSong();
   if (on) { if (audio && !audio.paused) audio.pause(); if (tape && !tape.a.paused) tape.a.pause(); }
   const c = cards[now];
   if (c && isVideo(c.item) && c.item.kind !== 'short') { c.told = performance.now(); c.asked = 0; tell(c, heardIn(c) ? 'unMute' : 'mute'); }
   for (const p of [live, spare]) if (p?.ready) on ? p.yt.unMute() : p.yt.mute();
   if (shortCard && live?.ready) prove();
   soundIcons();
+  if (tube.card) { drawAir(); showAudio(); }
 }
 function soundIcons() {
   for (const b of feed.querySelectorAll('[data-do=sound]')) { const on = heardIn(b.closest('.card').card); b.ariaPressed = !on; b.innerHTML = icon(on ? LOUD : QUIET); }
@@ -700,12 +809,14 @@ function pauseShort(c) {
 function pauseIcon(c) {
   const b = c.el.querySelector('[data-do=pause]');
   if (!b) return;
-  const still = shortCard !== c ? !taste.autoplay : paused || live?.ready && live.box.classList.contains('on') && live.yt.getPlayerState() === 2;
+  const still = shortCard !== c ? !taste.autoplay || tube.small : paused || live?.ready && live.box.classList.contains('on') && live.yt.getPlayerState() === 2;
   b.innerHTML = icon(still ? PLAY : PAUSE);
   b.ariaLabel = still ? 'Play' : 'Pause';
   const f = c.el.querySelector('.frame');  // a play sign only on a Short that waits for a tap
   f.classList.toggle('auto', !still); f.classList.toggle('wait', !still && shortCard === c && !live?.box.classList.contains('on'));
 }
+// The video in view starts after all when the song in the bar is over.
+function wake() { const c = cards[now]; if (c && isVideo(c.item) && c.item.kind !== 'music' && taste.autoplay && $('bible').hidden && !sheet.open) startVideo(c, true); }
 const rest = away => { if (shortCard && live?.ready) away ? live.yt.pauseVideo() : taste.autoplay && !paused && live.yt.playVideo(); };
 let lastDay = new Date().getDate();
 document.addEventListener('visibilitychange', () => {  // left open overnight
@@ -756,7 +867,7 @@ function playAudio(i, part = null, player = null) {  // player: the one of the s
   if (!a.of || player) a.src = i.audio;
   delete a.of; a.onloadedmetadata = null;
   audio = a; onAir = i; airs = '';
-  if (inList(i) && trail[spot] !== i) { trail.splice(++spot, Infinity, i); if (spot > 99) { trail.shift(); spot--; } }
+  remember(i);
   played.add(i);
   let told = false, start = i.live ? 0 : null, kept = 0;
   a.placed = false;
@@ -793,19 +904,26 @@ function playAudio(i, part = null, player = null) {  // player: the one of the s
 // The songs that were played, in order, for the buttons to the song before and the next one.
 const trail = [];
 let spot = -1;
+function remember(i) { if (inList(i) && trail[spot] !== i) { trail.splice(++spot, Infinity, i); if (spot > 99) { trail.shift(); spot--; } } }
 function hop(d) {
-  const i = onAir;
+  const i = current(), video = !!song();
   if (!i || !inList(i)) return;
   let k = spot + d;
   while (trail[k] && taste.votes[trail[k].id]?.v === -1) k += d;
   // Back goes to the start of the song first, and from there to the song before.
-  if (d < 0 && (audio.currentTime > 3 || !trail[k])) { audio.placed = true; audio.currentTime = 0; if (audio.paused) audio.play().catch(() => {}); return; }
+  if (d < 0 && video && (tube.at > 3 || !trail[k])) { say('seekTo', 0, true); say('playVideo'); return; }
+  if (d < 0 && !video && (audio.currentTime > 3 || !trail[k])) { audio.placed = true; audio.currentTime = 0; if (audio.paused) audio.play().catch(() => {}); return; }
   let to = trail[k];
   if (to) {
     spot = k;
-    if (only === 'music' && cards[now]?.item === i && cards[now + d]?.item === to && $('bible').hidden && !sheet.open && !document.hidden) step(d);  // its card is the one beside this
-  } else to = nextSong(i);
-  if (to) playAudio(to, 0, audio); else stopAudio();  // none: the next card is a video, which plays by itself
+    if (only === 'music' && cards[now]?.item === i && cards[now + d]?.item === to && $('bible').hidden && !sheet.open && !document.hidden) {  // its card is the one beside this
+      step(d);
+      if (to.video && taste.autoplay) { if (!video) { stopAudio(); setSound(true); } return; }
+    }
+  } else to = nextSong(i, true);
+  if (to?.video) { stopAudio(); if (innerHeight >= ROOM) playSong(to); return; }
+  if (to && video) closeSong();
+  if (to) playAudio(to, 0, audio || spent); else if (!video) stopAudio();  // none: the next card is a video, which plays by itself
 }
 // Moves to a part of the recording, from 0 to 1.
 function seekAudio(part) { if (audio?.duration && !onAir.live) { audio.placed = true; audio.currentTime = audio.duration * part; } }
@@ -818,9 +936,10 @@ function drawAudio(c) {
   out.textContent = mine ? timeNow() : c.item.live ? 'Live radio' : played.at(c.item.id) ? clock(played.at(c.item.id)) : mins(c.item.seconds);
 }
 function showAudio() {
-  if (!audio) return;
+  if (!audio) return song() ? showSong() : undefined;
   airMarks();
   for (const c of cards) if (c.item === onAir && c.full) drawAudio(c);
+  if (song()) return showSong();
   const on = !audio.paused;
   for (const b of document.querySelectorAll('#air-play, [data-air-go=play]')) if (b.ariaLabel !== (on ? 'Pause' : 'Play')) { b.innerHTML = icon(on ? PAUSE : PLAY); b.ariaLabel = on ? 'Pause' : 'Play'; }
   $('air-time').textContent = [timeNow(), nap && `stops in ${mins(Math.max(60, (nap.until - Date.now()) / 1000))}`].filter(Boolean).join(', ');
@@ -828,6 +947,13 @@ function showAudio() {
   const bar = $('air-bar');
   if (bar && document.activeElement !== bar && audio.duration) bar.value = 1000 * audio.currentTime / audio.duration;
   if ($('air-now')) $('air-now').textContent = timeNow() + (!onAir.live && audio.duration ? ` of ${clock(audio.duration)}` : '');
+}
+function showSong() {
+  airMarks();
+  const on = !tube.paused, b = $('air-play');
+  if (b.ariaLabel !== (on ? 'Pause' : 'Play')) { b.innerHTML = icon(on ? PAUSE : PLAY); b.ariaLabel = on ? 'Pause' : 'Play'; }
+  $('air-time').textContent = clock(tube.at);
+  $('air').style.setProperty('--part', tube.long ? tube.at / tube.long : 0);
 }
 // The thumbs, the heart and the playlist for what is on, wherever its card is. An episode or a station cannot go on the playlist.
 const airActs = [['up', 'More like this', THUMB], ['down', 'Less like this', `<g transform="rotate(180 12 12)">${THUMB}</g>`], ['save', 'Save', HEART], ['playlist', 'My playlist', '']]
@@ -837,17 +963,18 @@ const BACK = '<path d="M19 5.500v13L9 12z" fill="currentColor"/><path d="M6 5.50
 $('air-back').innerHTML = icon(BACK); $('air-next').innerHTML = icon(NEXT);
 const inList = i => i.kind === 'music' && !i.live;
 function airMarks() {
-  $('air-acts').hidden = !onAir;
-  if (!onAir) return;
-  const v = taste.votes[onAir.id]?.v, on = { up: v === 1, down: v === -1, save: taste.saved.includes(onAir.id), playlist: taste.playlist.includes(onAir.id) };
+  const i = current();
+  $('air-acts').hidden = !i;
+  if (!i) return;
+  const v = taste.votes[i.id]?.v, on = { up: v === 1, down: v === -1, save: taste.saved.includes(i.id), playlist: taste.playlist.includes(i.id) };
   for (const b of document.querySelectorAll('[data-air-do]')) {
     const k = b.dataset.airDo, is = String(on[k]);
-    if (k === 'playlist') { b.hidden = !inList(onAir); if (b.ariaPressed !== is) b.innerHTML = icon(on[k] ? LISTED : TO_LIST); }
+    if (k === 'playlist') { b.hidden = !inList(i); if (b.ariaPressed !== is) b.innerHTML = icon(on[k] ? LISTED : TO_LIST); }
     b.ariaPressed = is;
   }
 }
 function airDo(b) {
-  const i = onAir, k = b.dataset.airDo, here = cards[now]?.item === i && cards[now].full && $('bible').hidden && !sheet.open && cards[now].el.querySelector(`[data-do=${k}]`);
+  const i = current(), k = b.dataset.airDo, here = cards[now]?.item === i && cards[now].full && $('bible').hidden && !sheet.open && cards[now].el.querySelector(`[data-do=${k}]`);
   if (here && k !== 'save') return here.click();  // its card is in view, with the same buttons
   if (k === 'save' || k === 'playlist') {
     const on = taste.save(i, k === 'save' ? taste.saved : taste.playlist);
@@ -856,7 +983,10 @@ function airDo(b) {
     toast(k === 'save' ? on ? 'Saved' : 'Removed from saved' : on ? 'Added to My playlist' : 'Taken off My playlist');
   } else {
     const v = taste.vote(i, k === 'up' ? 1 : -1);
-    if (v === -1) {
+    if (v === -1 && song()) {
+      hop(1);
+      toast(`Hidden. You’ll see less ${label(i)}.`, () => { taste.restore(i); sameMarks(i); toast('It’s back.'); });
+    } else if (v === -1) {
       const next = inList(i) && nextSong(i);
       if (next) playAudio(next, null, audio); else stopAudio();
       toast(`Hidden. You’ll see less ${label(i)}.`, () => { taste.restore(i); sameMarks(i); toast('It’s back.'); });
@@ -876,25 +1006,27 @@ function sameMarks(i) {
 // The Bible read aloud goes on too when the Bible is closed, and stands in the same bar.
 const reading = () => !!tape && $('bible').hidden;
 function showTape() {
-  if (!reading()) return;
+  if (!reading() || song()) return;
   const { a, url } = tape, on = !a.paused, b = $('air-play');
   if (b.ariaLabel !== (on ? 'Pause' : 'Play')) { b.innerHTML = icon(on ? PAUSE : PLAY); b.ariaLabel = on ? 'Pause' : 'Play'; }
   $('air-time').textContent = [reader.version.abbr, url ? clock(a.currentTime) : 'Loading'].join(', ');
   $('air').style.setProperty('--part', url && a.duration ? a.currentTime / a.duration : 0);
 }
 function drawAir() {
-  const on = !!audio || reading();
+  const video = song(), on = !!audio || reading() || !!video;
   $('air').hidden = !on;
   airMarks();
   // The bigger player goes along to the next song, and closes when nothing is on any more.
   if (sheet.open && $('air-now')) queueMicrotask(() => { if (sheet.open && $('air-now') && $('air-now').dataset.of !== onAir?.id) onAir ? airPage() : sheet.close(); });
-  const songs = !reading() && !!onAir && inList(onAir), shape = on ? songs ? 'songs' : 'one' : '';
-  $('air').classList.toggle('songs', songs); $('air-back').hidden = $('air-next').hidden = !songs;
-  $('air-more').ariaLabel = reading() ? 'Open the Bible here' : 'Speed and sleep timer';
-  if (on) $('air-title').textContent = reading() ? `${inBook(reader.book)} ${reader.chapter}` : onAir.title;
+  const songs = !!video || !reading() && !!onAir && inList(onAir), shape = on ? video && tube.small ? 'video' : songs ? 'songs' : 'one' : '';
+  $('air').classList.toggle('songs', songs); $('air').classList.toggle('video', shape === 'video'); $('air-video').hidden = shape !== 'video'; $('air-back').hidden = $('air-next').hidden = !songs;
+  $('air-more').ariaLabel = video ? 'About this song' : reading() ? 'Open the Bible here' : 'Speed and sleep timer';
+  if (on) $('air-title').textContent = video ? video.title : reading() ? `${inBook(reader.book)} ${reader.chapter}` : onAir.title;
   if (reading()) showTape();
-  if ((document.body.dataset.air || '') === shape) return;
+  const old = document.body.dataset.air || '';
+  if (old === shape) return;
   if (on) document.body.dataset.air = shape; else delete document.body.dataset.air;  // everything above the bottom bar moves up for it
+  if (old === 'video' || shape === 'video') for (const c of cards) if (c.full && c.item.kind === 'devotional') fill(c);  // more or fewer words fit
   refit();
 }
 // The sleep timer.
@@ -930,6 +1062,11 @@ feed.addEventListener('input', e => { const c = e.target.closest('.card')?.card;
 $('air').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (b?.dataset.airDo) return airDo(b);
+  if (song()) {
+    if (b?.id === 'air-back') hop(-1); else if (b?.id === 'air-next') hop(1); else if (b?.id === 'air-play') say(tube.paused ? 'playVideo' : 'pauseVideo');
+    else if (b?.id === 'air-off') { const away = tube.small; closeSong(); if (away) wake(); } else if (b) infoPage(song());
+    return;
+  }
   if (reading()) { if (b?.id === 'air-play') playTape(); else if (b?.id === 'air-off') stopTape(); else if (b) openBible(); return; }
   if (b?.id === 'air-back') hop(-1); else if (b?.id === 'air-next') hop(1); else if (b?.id === 'air-play') pauseAudio(); else if (b?.id === 'air-off') stopAudio(); else if (b) airPage();
 });
@@ -1049,7 +1186,7 @@ function goBack(p) {
 }
 // The next song comes by itself when one is over. In the Music section that is the next card. Someone who is reading
 // something else meanwhile, or has locked the phone, gets another recording. Gives back what the app's own player should play.
-function nextSong(i) {
+function nextSong(i, asked) {  // asked: someone pressed the button
   const c = cards[now + 1], here = only === 'music' && cards[now]?.item === i && $('bible').hidden && !sheet.open && !document.hidden;
   if (here && c) {
     if (i.audio && !c.item.audio) setSound(true);  // from a recording to a video: the music goes on being heard
@@ -1058,10 +1195,10 @@ function nextSong(i) {
     if (!taste.autoplay) setTimeout(() => { if (cards[now] === c) startVideo(c, true); }, 900);
     return null;
   }
-  if (!i.audio) return null;
-  const mine = playlist().filter(s => s.audio), at = mine.indexOf(i);
+  if (!i.audio && !tube.small && !asked) return null;
+  const like = s => i.audio ? s.audio : s.video, mine = playlist().filter(like), at = mine.indexOf(i);
   if (tunes.has('mine') && at >= 0 && mine.length > 1) return mine[(at + 1) % mine.length];
-  const free = items.filter(s => s.kind === 'music' && s.audio && !s.live && s !== i), kind = free.filter(s => tunes.size ? inTune(s) : !s.genre.includes('kids') && !apart(s));
+  const free = items.filter(s => s.kind === 'music' && like(s) && !s.live && !s.links && s !== i && !(taste.votes[s.id]?.v < 0)), kind = free.filter(s => tunes.size ? inTune(s) : !s.genre.includes('kids') && !apart(s));
   return taste.pick(kind.length ? kind : free, 'music');
 }
 function step(d) { cards[Math.max(0, now + d)]?.el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
@@ -1165,6 +1302,7 @@ function heart(from) {
 function takeOut(c) {
   const run = cards;
   if (onAir === c.item) stopAudio();
+  if (tube.item === c.item) closeSong();
   stopVideo(c); clearTimeout(c.timer);
   c.el.inert = true;
   const out = () => {
@@ -1993,6 +2131,7 @@ function closeBible() {
   $('bible').hidden = true; $('window').inert = $('top').inert = false; drawAir();
   pick(); tabs();
   const c = cards[now];
+  tube.back = tube.small;
   if (c && isVideo(c.item) && taste.autoplay && !PREVIEW) startVideo(c, true);
   return true;
 }
