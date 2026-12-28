@@ -2594,21 +2594,30 @@ for (const id of ['kinds', 'menu']) $(id).addEventListener('click', e => {
   menu(false);
   if (b.id === 'picked-theme') themesPage(theme); else if (b.id === 'about') aboutPage(); else if (b.id === 'settings') settingsPage(); else if (b.id === 'arrange') sectionsPage(); else if (b.id === 'resources') resourcesPage(); else show(b.dataset.kind);
 });
-// The menu under the name of the app: the pages. The sections stand in the top row.
+// The menu: the pages. The sections stand in the top row. It opens from the name of the app, on a computer from a button of its own at the far right.
+const wide = matchMedia('(min-width:860px) and (hover:hover)'), opener = () => $(wide.matches ? 'burger' : 'name');
 function menu(open) {
   $('menu').hidden = $('shade').hidden = !open;
   $('top').classList.toggle('open', open);
-  $('name').ariaExpanded = open;
+  opener().ariaExpanded = open;
 }
-$('name').onclick = () => {
+function toggleMenu() {
   menu($('menu').hidden);
   if (!$('menu').hidden) $('menu').querySelector('[aria-current], button').focus({ focusVisible: false });
-};
+}
+$('burger').onclick = toggleMenu;
+$('name').onclick = () => wide.matches ? toTop() : toggleMenu();
+function nameSays() {
+  menu(false);
+  if (wide.matches) $('name').removeAttribute('aria-expanded');
+  $('name').ariaLabel = wide.matches ? 'Manna, to the top' : 'Manna, menu';
+}
+wide.addEventListener('change', nameSays); nameSays();
 $('shade').onclick = () => menu(false);
 $('top').addEventListener('keydown', e => {
   if ($('menu').hidden) return;
   const rows = [...$('menu').children], d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-  if (e.key === 'Escape') { menu(false); $('name').focus(); }
+  if (e.key === 'Escape') { menu(false); opener().focus(); }
   if (d) { e.preventDefault(); rows[(rows.indexOf(document.activeElement) + d + rows.length) % rows.length].focus(); }
   if (d || e.key === 'Escape') e.stopPropagation();
 });

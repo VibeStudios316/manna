@@ -59,6 +59,7 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 #name svg { width:18px; height:18px; transition:rotate .15s; }
 #name[aria-expanded=true] svg { rotate:180deg; }
 #top.open { z-index:5; }
+#burger { display:none; flex:none; width:44px; height:44px; padding:9px; margin:0 30px 0 auto; }
 #shade { position:fixed; inset:0; }
 #menu { position:absolute; top:calc(var(--bar) - 4px); left:max(12px, calc(50vw - 328px)); width:min(250px, calc(100vw - 24px)); max-height:calc(100dvh - var(--bar) - var(--dock) - 12px); overflow-y:auto; overscroll-behavior:contain; padding:8px; border-radius:16px; background:var(--orb); color:var(--near); box-shadow:0 6px 24px #0005; }
 #shade[hidden], #menu[hidden] { display:none; }
@@ -571,4 +572,10 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
   #close, [data-mode=dark] #close { background:none; color:var(--pen); box-shadow:none; margin:-9px -8px 0 0; }
   #close svg { width:30px; height:30px; }
   #close:hover { background:var(--tint); }
+}
+/* On a computer the menu has a button of its own at the far right, above the arrows. */
+@media (min-width:860px) and (hover:hover) {
+  #burger { display:block; }
+  #name svg { display:none; }
+  #menu { left:auto; right:24px; }
 }
