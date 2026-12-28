@@ -133,7 +133,6 @@ DestineToShine | hiphop | hope | saintC | Destine to Shine
 08-rebuke-their-agenda-feat-legacy/04  | hiphop | wisdom | Young D.A | Take Time to Know My God
 08-rebuke-their-agenda-feat-legacy/03  | hiphop | courage | Young D.A | We Are the Messengers
 hymn_collection_001_0909_librivox/allglory | hymns | praise | LibriVox volunteers | All Glory, Laud and Honor
-hymn_collection_001_0909_librivox/amazinggrace | hymns | grace | LibriVox volunteers | Amazing Grace
 hymn_collection_001_0909_librivox/bethoumyvision | hymns | peace | LibriVox volunteers | Be Thou My Vision
 hymn_collection_001_0909_librivox/blessedassurance | hymns | faith | LibriVox volunteers | Blessed Assurance
 hymn_collection_001_0909_librivox/comethoufount_lw | hymns | grace | LibriVox volunteers | Come, Thou Fount of Every Blessing
