@@ -26,3 +26,8 @@ test('the history takes only items with real web addresses', () => {
   for (const change of [{ kind: 'x' }, { kind: 'constructor' }, { audio: 'javascript:alert(1)' }, { link: 'data:text/html,x' }, { year: '<img>' }, { id: 3 }, { title: {} }]) assert.ok(!proper({ ...good, ...change }), JSON.stringify(change));
   assert.equal(new Played(store({ 'manna-played': JSON.stringify([{ item: good, when: 1 }, { item: { ...good, link: 'javascript:1' }, when: 2 }, null]) })).list.length, 1);
 });
+// A second animation of the same name silently replaces the first, which once made the word Manna vanish from the opening.
+test('every animation in the stylesheet has its own name', () => {
+  const names = [...fs.readFileSync(`${__dirname}/../style.css`, 'utf8').matchAll(/@keyframes ([\w-]+)/g)].map(m => m[1]);
+  assert.deepEqual(names, [...new Set(names)]);
+});

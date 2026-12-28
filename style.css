@@ -484,7 +484,7 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 .instead { padding:12px 16px; border-radius:14px; background:var(--tint); font-size:16px; line-height:1.4; }
 .instead .info { min-height:32px; padding:0; background:none; font:inherit; font-weight:600; text-decoration:underline; color:inherit; }
 .heart { position:fixed; z-index:2147483646; width:0; height:0; pointer-events:none; }
-.heart svg { position:absolute; width:56px; height:56px; margin:-28px; fill:#e5484d; stroke:#fff; stroke-width:1.2; animation:rise 1s ease-out both; }
+.heart svg { position:absolute; width:56px; height:56px; margin:-28px; fill:#e5484d; stroke:#fff; stroke-width:1.2; animation:float 1s ease-out both; }
 .heart svg:nth-child(2) { width:26px; height:26px; margin:-13px; --x:-34px; animation-delay:.08s; }
 .heart svg:nth-child(3) { width:20px; height:20px; margin:-10px; --x:32px; animation-delay:.14s; }
-@keyframes rise { 0% { transform:scale(.2); opacity:0; } 25% { transform:translate(calc(var(--x, 0px) * .4), -30px) scale(1.25); opacity:1; } 100% { transform:translate(var(--x, 0px), -120px) scale(.9); opacity:0; } }
+@keyframes float { 0% { transform:scale(.2); opacity:0; } 25% { transform:translate(calc(var(--x, 0px) * .4), -30px) scale(1.25); opacity:1; } 100% { transform:translate(var(--x, 0px), -120px) scale(.9); opacity:0; } }
