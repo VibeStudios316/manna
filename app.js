@@ -1302,14 +1302,7 @@ async function stopReminder() {
   remind.sent = ''; keepRemind();
   if (old) { await post('/stop', { endpoint: old.endpoint }).catch(() => {}); await old.unsubscribe(); }  // without an address, nothing can arrive
 }
-const remindNote = t => { const el = $('remind-note'), b = $('remind-test'); if (el) el.textContent = t; if (b) b.hidden = !remind.on; };
-async function testReminder(b) {
-  b.disabled = true; remindNote('Sending…');
-  let answer = 0;
-  try { remind.sent = ''; await setReminder(); answer = (await post('/test', { endpoint: JSON.parse(remind.sent).endpoint })).answer; } catch {}
-  remindNote(answer >= 200 && answer < 300 ? 'Sent. It should arrive within a minute.' : answer === 429 ? 'One was just sent. Wait a few seconds.' : `It could not be sent (${answer || 'no connection'}).`);
-  b.disabled = false;
-}
+const remindNote = t => { const el = $('remind-note'); if (el) el.textContent = t; };
 async function switchReminder(box) {
   remind.on = false; keepRemind();
   if (!box.checked) { remindNote('Off.'); return stopReminder().catch(() => {}); }
@@ -1321,7 +1314,7 @@ async function switchReminder(box) {
 }
 const timeOf = t => new Date(`2026-01-01T${t}`).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const remindBox = () => !REMINDER || PREVIEW ? '' : `<h2>Daily reminder</h2>${canRemind() ? `<label class="switch"><input type="checkbox" id="remind" ${remind.on ? 'checked' : ''}> Send me a verse every day</label>
-    <label class="switch">Time <input type="time" id="remind-time" value="${remind.time}" required></label><p id="remind-note" role="status">${remind.on ? `You will get a verse every day at ${esc(timeOf(remind.time))}.` : ''}</p><button type="button" class="more" id="remind-test" ${remind.on ? '' : 'hidden'}>Send one now</button>`
+    <label class="switch">Time <input type="time" id="remind-time" value="${remind.time}" required></label><p id="remind-note" role="status">${remind.on ? `You will get a verse every day at ${esc(timeOf(remind.time))}.` : ''}</p>`
   : `<p>${inApp ? 'This device cannot get notifications from Manna.' : 'On an iPhone, save Manna to your home screen first and open it from there. Then you can switch it on here.'}</p>`}`;
 if (REMINDER && remind.on && canRemind() && !PREVIEW) setTimeout(() => { if (Notification.permission === 'granted') setReminder().catch(() => {}); }, 6000);
 function settingsPage() {
@@ -1374,7 +1367,6 @@ $('page').addEventListener('click', e => {
   if (b.id === 'languages') languagePage();
   if (b.dataset.language) versionPage(b.dataset.language);
   if (b.id === 'sign-out') { yv.signOut(); sheet.close(); drawChapter(); toast('Signed out. Your highlights stay on this device.'); }
-  if (e.target.id === 'remind-test') testReminder(e.target);
   if (e.target.id === 'settings-too') settingsPage();
   if (e.target.id === 'arrange-too') sectionsPage();
   if (e.target.id === 'books-too') booksPage();

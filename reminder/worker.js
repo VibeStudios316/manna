@@ -62,14 +62,14 @@ export class Book extends DurableObject {
     await this.plan();
     if (due.length) await this.send(due, now);
   }
-  // Wakes these devices. Gives back what each notification service answered.
+  // Wakes these devices.
   async send(due, now = Date.now()) {
     const { open, secret } = await this.keys(), signer = await crypto.subtle.importKey('jwk', secret, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']), passes = {};
     const pass = async to => {
       const body = `${text({ typ: 'JWT', alg: 'ES256' })}.${text({ aud: to, exp: Math.floor(now / 1000) + 12 * 3600, sub: SITE })}`;
       return `vapid t=${body}.${b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, signer, new TextEncoder().encode(body)))}, k=${open}`;
     };
-    return Promise.all(due.map(async d => {
+    await Promise.all(due.map(async d => {
       const to = new URL(d.endpoint).origin;
       let answer = 0, why = '';
       try {
@@ -82,18 +82,7 @@ export class Book extends DurableObject {
       // The last answers, without the address of the device, so that a fault can be found.
       this.sql.exec('INSERT INTO answers VALUES (?, ?, ?, ?)', now, to, answer, why);
       this.sql.exec('DELETE FROM answers WHERE rowid NOT IN (SELECT rowid FROM answers ORDER BY rowid DESC LIMIT 20)');
-      return answer;
     }));
-  }
-  // One notification right away, for the test button in Settings. Only for a device that is on the list, and not in quick succession.
-  async test(endpoint) {
-    const [d] = this.sql.exec('SELECT * FROM devices WHERE endpoint = ?', endpoint).toArray(), now = Date.now();
-    if (!d) return { answer: 404 };
-    this.tested ||= new Map();
-    if (now - (this.tested.get(endpoint) || 0) < 10e3) return { answer: 429 };
-    if (this.tested.size > 500) this.tested.clear();
-    this.tested.set(endpoint, now);
-    return { answer: (await this.send([d], now))[0] };
   }
   // How many devices there are and how the last ones went. No addresses.
   async state() {
@@ -113,13 +102,12 @@ export default {
     const book = env.BOOK.get(env.BOOK.idFromName('all'));
     if (request.method === 'GET' && pathname === '/key') return say(200, { key: await book.key() });
     if (request.method === 'GET' && pathname === '/state') return say(200, await book.state());
-    if (request.method !== 'POST' || !['/remind', '/stop', '/test'].includes(pathname)) return say(404, { error: 'Not found' });
+    if (request.method !== 'POST' || !['/remind', '/stop'].includes(pathname)) return say(404, { error: 'Not found' });
     const raw = await request.text();
     let o = null;
     try { o = raw.length < 3000 && JSON.parse(raw); } catch {}
     if (typeof o?.endpoint !== 'string' || o.endpoint.length > 1500 || !services.test(o.endpoint)) return say(400, { error: 'Not a notification address' });
     if (pathname === '/stop') { await book.stop(o.endpoint); return say(200, { ok: true }); }
-    if (pathname === '/test') return say(200, await book.test(o.endpoint));
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(o.time) || typeof o.zone !== 'string' || !proper(o.zone)) return say(400, { error: 'Not a time' });
     return await book.remind(o.endpoint, o.time, o.zone) ? say(200, { ok: true }) : say(503, { error: 'Full' });
   },
