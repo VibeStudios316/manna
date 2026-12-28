@@ -232,10 +232,18 @@ output { font-variant-numeric:tabular-nums; font-weight:600; }
 #air[hidden] { display:none; }
 #air::after { content:""; position:absolute; left:0; bottom:0; width:100%; height:3px; background:currentColor; opacity:.55; transform-origin:left; transform:scaleX(var(--part, 0)); }
 #air button { flex:none; width:52px; height:52px; padding:0; display:grid; place-items:center; }
-#air #air-more { flex:1; min-width:0; display:block; text-align:left; }
+#air #air-more { flex:1; min-width:0; display:block; place-items:normal; text-align:left; }
 #air b, #air small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.25; }
 #air b { font-size:15px; } #air small { font-size:13px; font-variant-numeric:tabular-nums; }
 #air svg { width:24px; height:24px; }
+#air-acts { flex:none; display:flex; }
+#air-acts[hidden], #air-acts [hidden] { display:none; }
+#air #air-acts button { width:40px; }
+#air-acts svg { width:21px; height:21px; }
+#air-acts [data-air-do=playlist][aria-pressed=true] svg { fill:none; }
+#air-acts [aria-pressed=true] svg { fill:currentColor; }
+#air button:focus-visible { outline-offset:-5px; border-radius:14px; }
+#air #air-play { width:46px; } #air #air-off { width:42px; }
 #air-bar { width:100%; height:44px; accent-color:var(--pen); }
 #page h1 + #theme { font-size:20px; margin-top:6px; }
 .looks ~ h2 { font-size:20px; margin:26px 0 8px; }

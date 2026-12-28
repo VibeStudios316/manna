@@ -71,8 +71,9 @@ const PUBLISHERS = [[/Biblica/, 'Biblica', 'https://www.biblica.com/'], [/Lockma
 const fromVersion = i => { const p = PUBLISHERS[i.publisher]; return i.abbr || isBible(i) ? `<small class="version">${(i.notes || []).map(n => `Footnote: ${esc(n)}<br>`).join('')}${esc(i.abbr || BSB.abbr)}${p ? `, © <a target="_blank" rel="noopener" href="${p[2]}">${p[1]}</a>` : ''}</small>` : ''; };
 const refButton = ref => `<button type="button" class="ref" data-do="chapter" aria-label="Read ${esc(ref)} in its chapter">${esc(ref)}</button>`;
 
+const HEART = '<path d="M12 20 4.800 12.900a4.700 4.700 0 0 1 6.600-6.700l.6.600.6-.6a4.700 4.700 0 0 1 6.600 6.700z"/>', LISTED = '<circle cx="12" cy="12" r="9"/><path d="m8 12.500 3 3 5.500-6"/>', TO_LIST = '<path d="M4 7h10M4 12h10M4 17h6M17.500 13v7M14 16.500h7"/>';
 const laterButton = i => { const on = taste.later.includes(i.id); return `<button type="button" class="info" data-do="later" aria-pressed="${on}" aria-label="Save for later">${icon(on ? '<circle cx="12" cy="12" r="9"/><path d="m8 12.500 3 3 5.500-6"/>' : '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.500l3.500 2"/>')}Later</button>`; };
-const songButton = i => { const on = taste.playlist.includes(i.id); return `<button type="button" class="info" data-do="playlist" aria-pressed="${on}" aria-label="My playlist">${icon(on ? '<circle cx="12" cy="12" r="9"/><path d="m8 12.500 3 3 5.500-6"/>' : '<path d="M4 7h10M4 12h10M4 17h6M17.500 13v7M14 16.500h7"/>')}Playlist</button>`; };
+const songButton = i => { const on = taste.playlist.includes(i.id); return `<button type="button" class="info" data-do="playlist" aria-pressed="${on}" aria-label="My playlist">${icon(on ? LISTED : TO_LIST)}Playlist</button>`; };
 // The name on a song opens everything there is by the same artist (artistPage).
 const singer = i => i.kind === 'music' && !i.live ? `<button type="button" class="artist" data-do="artist" aria-haspopup="dialog" aria-label="${esc(i.source)}. All their music">${esc(i.source)}</button>` : esc(i.source);
 const infoButton = `<button type="button" class="info" data-do="info">${icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.1"/>')}Info</button>`;
@@ -165,7 +166,7 @@ function fill(card) {
       ${i.kind === 'short' && !PREVIEW ? '<button type="button" data-do="pause"></button>' : ''}${isVideo(i) && !PREVIEW ? `<button type="button" data-do="sound" aria-pressed="${!heardIn(card)}" aria-label="Mute">${icon(heardIn(card) ? LOUD : QUIET)}</button>` : ''}
       <button type="button" data-do="up" aria-pressed="${v === 1}" aria-label="More like this">${icon(THUMB)}</button>
       <button type="button" data-do="down" aria-pressed="${v === -1}" aria-label="Less like this">${icon(`<g transform="rotate(180 12 12)">${THUMB}</g>`)}</button>
-      <button type="button" data-do="save" aria-pressed="${taste.saved.includes(i.id)}" aria-label="Save">${icon('<path d="M12 20 4.800 12.900a4.700 4.700 0 0 1 6.600-6.700l.6.600.6-.6a4.700 4.700 0 0 1 6.600 6.700z"/>')}</button>
+      <button type="button" data-do="save" aria-pressed="${taste.saved.includes(i.id)}" aria-label="Save">${icon(HEART)}</button>
       <button type="button" data-do="share" aria-label="Share">${icon('<path d="M12 15V4M8 7.5 12 3.500l4 4M5 12v8h14v-8"/>')}</button>
     </div>`;
   card.el.classList.toggle('upright', !!i.tall);
@@ -795,6 +796,7 @@ function drawAudio(c) {
 }
 function showAudio() {
   if (!audio) return;
+  airMarks();
   for (const c of cards) if (c.item === onAir && c.full) drawAudio(c);
   const on = !audio.paused, b = $('air-play');
   if (b.ariaLabel !== (on ? 'Pause' : 'Play')) { b.innerHTML = icon(on ? PAUSE : PLAY); b.ariaLabel = on ? 'Pause' : 'Play'; }
@@ -803,6 +805,47 @@ function showAudio() {
   const bar = $('air-bar');
   if (bar && document.activeElement !== bar && audio.duration) bar.value = 1000 * audio.currentTime / audio.duration;
   if ($('air-now')) $('air-now').textContent = timeNow() + (!onAir.live && audio.duration ? ` of ${clock(audio.duration)}` : '');
+}
+// The thumbs, the heart and the playlist for what is on, wherever its card is. An episode or a station cannot go on the playlist.
+$('air-acts').innerHTML = [['up', 'More like this', THUMB], ['down', 'Less like this', `<g transform="rotate(180 12 12)">${THUMB}</g>`], ['save', 'Save', HEART], ['playlist', 'My playlist', '']]
+  .map(([k, name, path]) => `<button type="button" data-air-do="${k}" aria-label="${name}">${icon(path)}</button>`).join('');
+const inList = i => i.kind === 'music' && !i.live;
+function airMarks() {
+  $('air-acts').hidden = !onAir;
+  if (!onAir) return;
+  const v = taste.votes[onAir.id]?.v, on = { up: v === 1, down: v === -1, save: taste.saved.includes(onAir.id), playlist: taste.playlist.includes(onAir.id) };
+  for (const b of $('air-acts').children) {
+    const k = b.dataset.airDo, is = String(on[k]);
+    if (k === 'playlist') { b.hidden = !inList(onAir); if (b.ariaPressed !== is) b.innerHTML = icon(on[k] ? LISTED : TO_LIST); }
+    b.ariaPressed = is;
+  }
+}
+function airDo(b) {
+  const i = onAir, k = b.dataset.airDo, here = cards[now]?.item === i && cards[now].full && $('bible').hidden && !sheet.open && cards[now].el.querySelector(`[data-do=${k}]`);
+  if (here && k !== 'save') return here.click();  // its card is in view, with the same buttons
+  if (k === 'save' || k === 'playlist') {
+    const on = taste.save(i, k === 'save' ? taste.saved : taste.playlist);
+    protect();
+    if (k === 'save' && on) heart(b);
+    toast(k === 'save' ? on ? 'Saved' : 'Removed from saved' : on ? 'Added to My playlist' : 'Taken off My playlist');
+  } else {
+    const v = taste.vote(i, k === 'up' ? 1 : -1);
+    if (v === -1) {
+      const next = inList(i) && nextSong(i);
+      if (next) playAudio(next, null, audio); else stopAudio();
+      toast(`Hidden. You’ll see less ${label(i)}.`, () => { taste.restore(i); sameMarks(i); toast('It’s back.'); });
+    } else toast(v === 1 ? `You’ll see more ${label(i)}` : k === 'down' ? 'Not hidden any more' : 'Vote removed');
+  }
+  sameMarks(i);
+}
+// Its card shows the same as the bar.
+function sameMarks(i) {
+  for (const { el } of cards.filter(c => c.item === i && c.full)) {
+    for (const [k, on] of [['up', taste.votes[i.id]?.v === 1], ['down', taste.votes[i.id]?.v === -1], ['save', taste.saved.includes(i.id)]]) el.querySelector(`[data-do=${k}]`).ariaPressed = on;
+    const list = el.querySelector('[data-do=playlist]');
+    if (list) list.outerHTML = songButton(i);
+  }
+  airMarks();
 }
 // The Bible read aloud goes on too when the Bible is closed, and stands in the same bar.
 const reading = () => !!tape && $('bible').hidden;
@@ -816,6 +859,7 @@ function showTape() {
 function drawAir() {
   const was = !$('air').hidden, on = !!audio || reading();
   $('air').hidden = !on;
+  airMarks();
   $('air-more').ariaLabel = reading() ? 'Open the Bible here' : 'Speed and sleep timer';
   if (on) $('air-title').textContent = reading() ? `${inBook(reader.book)} ${reader.chapter}` : onAir.title;
   if (reading()) showTape();
@@ -849,6 +893,7 @@ $('page').addEventListener('input', e => { if (e.target.id === 'air-bar') seekAu
 feed.addEventListener('input', e => { const c = e.target.closest('.card')?.card; if (c && c.item === onAir) seekAudio(e.target.value / 1000); });
 $('air').addEventListener('click', e => {
   const b = e.target.closest('button');
+  if (b?.dataset.airDo) return airDo(b);
   if (reading()) { if (b?.id === 'air-play') playTape(); else if (b?.id === 'air-off') stopTape(); else if (b) openBible(); return; }
   if (b?.id === 'air-play') pauseAudio(); else if (b?.id === 'air-off') stopAudio(); else if (b) airPage();
 });
@@ -1066,6 +1111,7 @@ feed.addEventListener('click', e => {
     case 'pause': pauseShort(c); break;
     case 'video': startVideo(c, false); break;
   }
+  if (onAir === i) airMarks();
 });
 
 // Takes a card out of the feed, so that the next one comes up in its place. Gives back a function that puts it in again.
