@@ -414,5 +414,11 @@
 {"id": "y-6aMBsexZqp0", "kind": "music", "theme": "praise", "video": "6aMBsexZqp0", "title": "The Battle Hymn of the Republic", "source": "U.S. Air Force Band", "genre": ["choir"]},
 {"id": "y-7Ww7ckDgm_k", "kind": "music", "theme": "peace", "video": "7Ww7ckDgm_k", "title": "The Lord's Prayer", "source": "U.S. Air Force Band Singing Sergeants", "genre": ["choir", "prayer"]},
 {"id": "y-rBfvxsPOhuE", "kind": "music", "theme": "praise", "video": "rBfvxsPOhuE", "title": "O Holy Night", "source": "U.S. Navy Band", "genre": ["holiday"]},
-{"id": "y-NyT7pYAhfiE", "kind": "music", "theme": "gospel", "video": "NyT7pYAhfiE", "title": "Go Tell It on the Mountain", "source": "U.S. Navy Band", "genre": ["holiday"]}
+{"id": "y-NyT7pYAhfiE", "kind": "music", "theme": "gospel", "video": "NyT7pYAhfiE", "title": "Go Tell It on the Mountain", "source": "U.S. Navy Band", "genre": ["holiday"]},
+{"id": "y-QxB6ZZNQoo8", "kind": "video", "theme": "wisdom", "video": "QxB6ZZNQoo8", "title": "How to Find the Best Bible Translation", "source": "Desiring God", "date": "2026-12-28", "added": "2026-12-28"},
+{"id": "y-ITA5obo3rFs", "kind": "video", "theme": "faith", "video": "ITA5obo3rFs", "title": "The Fullness of Time: Ultimately with R.C. Sproul", "source": "Ligonier Ministries", "date": "2026-12-24", "added": "2026-12-28"},
+{"id": "y-9h4LDWiLn0o", "kind": "video", "theme": "wisdom", "video": "9h4LDWiLn0o", "title": "Why People Want to Be \"Spiritual, Not Religious\" - Tim Keller", "source": "The Gospel Coalition", "date": "2026-12-22", "added": "2026-12-28"},
+{"id": "y-bYcMjM2iGB0", "kind": "video", "theme": "wisdom", "video": "bYcMjM2iGB0", "title": "Called: Ray and Sue Heinen", "source": "Grace to You", "date": "2026-12-09", "added": "2026-12-28"},
+{"id": "y-HR_ZwYUNCks", "kind": "video", "theme": "gospel", "video": "HR_ZwYUNCks", "title": "The Antidote to Pride", "source": "Alistair Begg", "date": "2026-12-28", "added": "2026-12-28"},
+{"id": "y-HbvBi2oVVFI", "kind": "video", "theme": "forgiveness", "video": "HbvBi2oVVFI", "title": "Joel Smallbone: The Gift of Family & Forgiveness", "source": "Billy Graham Evangelistic Association", "date": "2026-12-23", "added": "2026-12-28"}
 ]
