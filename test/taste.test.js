@@ -112,8 +112,8 @@ test('the topics someone chose give the feed its start, and count for less with 
   t.choose(['peace']);
   assert.equal(t.topic(items[0]), 'peace'); assert.equal(t.topic(items[1]), 'peace'); assert.equal(t.topic(items[2]), undefined);
   assert.equal(t.why(items[1]), 'You chose Peace and anxiety');
-  let hits = 0; for (let n = 0; n < 60; n++) if (t.topic(t.pick(items))) hits++;
-  assert.ok(hits > 25);  // a fifth of all items
+  let hits = 0; for (let k = 0; k < 20; k++) { const p = new Taste(); p.choose(['peace']); for (let n = 0; n < 60; n++) if (p.topic(p.pick(items))) hits++; }
+  assert.ok(hits / 20 > 25, `${hits / 20}`);  // a fifth of all items. Twenty tries, because one can miss by chance
   const start = t.lean(items[0]);
   for (let n = 0; n < 40; n++) t.vote(items[n], 1);
   assert.ok(t.lean(items[0]) < start / 2);
