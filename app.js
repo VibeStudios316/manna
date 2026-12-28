@@ -808,14 +808,15 @@ function showAudio() {
   if ($('air-now')) $('air-now').textContent = timeNow() + (!onAir.live && audio.duration ? ` of ${clock(audio.duration)}` : '');
 }
 // The thumbs, the heart and the playlist for what is on, wherever its card is. An episode or a station cannot go on the playlist.
-$('air-acts').innerHTML = [['up', 'More like this', THUMB], ['down', 'Less like this', `<g transform="rotate(180 12 12)">${THUMB}</g>`], ['save', 'Save', HEART], ['playlist', 'My playlist', '']]
+const airActs = [['up', 'More like this', THUMB], ['down', 'Less like this', `<g transform="rotate(180 12 12)">${THUMB}</g>`], ['save', 'Save', HEART], ['playlist', 'My playlist', '']]
   .map(([k, name, path]) => `<button type="button" data-air-do="${k}" aria-label="${name}">${icon(path)}</button>`).join('');
+$('air-acts').innerHTML = airActs;
 const inList = i => i.kind === 'music' && !i.live;
 function airMarks() {
   $('air-acts').hidden = !onAir;
   if (!onAir) return;
   const v = taste.votes[onAir.id]?.v, on = { up: v === 1, down: v === -1, save: taste.saved.includes(onAir.id), playlist: taste.playlist.includes(onAir.id) };
-  for (const b of $('air-acts').children) {
+  for (const b of document.querySelectorAll('[data-air-do]')) {
     const k = b.dataset.airDo, is = String(on[k]);
     if (k === 'playlist') { b.hidden = !inList(onAir); if (b.ariaPressed !== is) b.innerHTML = icon(on[k] ? LISTED : TO_LIST); }
     b.ariaPressed = is;
@@ -861,6 +862,8 @@ function drawAir() {
   const was = !$('air').hidden, on = !!audio || reading();
   $('air').hidden = !on;
   airMarks();
+  // The bigger player goes along to the next song, and closes when nothing is on any more.
+  if (sheet.open && $('air-now')) queueMicrotask(() => { if (sheet.open && $('air-now') && $('air-now').dataset.of !== onAir?.id) onAir ? airPage() : sheet.close(); });
   $('air-more').ariaLabel = reading() ? 'Open the Bible here' : 'Speed and sleep timer';
   if (on) $('air-title').textContent = reading() ? `${inBook(reader.book)} ${reader.chapter}` : onAir.title;
   if (reading()) showTape();
@@ -877,14 +880,17 @@ function sleep(minutes) {
 function airPage() {
   const i = onAir, chips = (key, rows, here) => `<div class="tries chips" role="group">${rows.map(([k, n]) => `<button type="button" class="more" data-${key}="${k}" aria-pressed="${k === here}">${n}</button>`).join('')}</div>`;
   if (!i) return;
-  open(`<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}</p>${i.live ? '' : '<input type="range" id="air-bar" min="0" max="1000" value="0" aria-label="Position">'}<p id="air-now"></p>
+  open(`<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}</p>${i.live ? '' : '<input type="range" id="air-bar" min="0" max="1000" value="0" aria-label="Position">'}<p id="air-now" data-of="${esc(i.id)}"></p>
+    <div class="air-acts" role="group" aria-label="This recording">${airActs}</div>
     ${i.kind === 'podcast' ? `<h3>Speed</h3>${chips('speed', SPEEDS.map(s => [s, `${s}×`]), taste.speed)}` : ''}
     <h3>Sleep timer</h3>${chips('nap', [[0, 'Off'], [15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 hour']], nap?.minutes || 0)}
     <h3>More</h3><button type="button" class="more" data-about="${esc(i.id)}">Info</button>`);
-  showAudio();
+  airMarks(); showAudio();
 }
 $('page').addEventListener('click', e => {
   const { speed, nap: minutes, about } = e.target.dataset;
+  const act = e.target.closest('[data-air-do]');
+  if (act && onAir) return airDo(act);
   if (about) return infoPage(all.get(about));
   if (speed) { taste.speed = +speed; taste.keep(); if (audio && onAir.kind === 'podcast') audio.defaultPlaybackRate = audio.playbackRate = taste.speed; }
   if (minutes) sleep(+minutes);
@@ -905,6 +911,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) keepP
 // ---------- actions ----------
 let toastTimer;
 function toast(t, undo, ms = undo ? 7000 : 2200) {
+  const over = sheet.open ? sheet : document.body;  // an open page covers everything else
+  if ($('toast').parentElement !== over) over.append($('toast'));
   $('toast').textContent = t; $('toast').className = 'on';
   if (undo) {
     const b = document.createElement('button');
@@ -1122,7 +1130,7 @@ function heart(from) {
   const b = from.getBoundingClientRect(), el = document.createElement('div');
   el.className = 'heart'; el.ariaHidden = 'true'; el.style.cssText = `left:${b.left + b.width / 2}px;top:${b.top + b.height / 2}px`;
   el.innerHTML = '<i></i><i></i><i></i>'.replaceAll('<i></i>', `<svg viewBox="0 0 24 24"><path d="M12 20 4.800 12.900a4.700 4.700 0 0 1 6.600-6.700l.6.600.6-.6a4.700 4.700 0 0 1 6.600 6.700z"/></svg>`);
-  document.body.append(el);
+  (from.closest('dialog') || document.body).append(el);
   setTimeout(() => el.remove(), 1100);
 }
 function takeOut(c) {
@@ -1273,6 +1281,7 @@ $('page').addEventListener('submit', e => { if (!$('q')) return; e.preventDefaul
 $('find').onclick = searchPage;
 
 // ---------- sheets ----------
+sheet.addEventListener('close', () => { if (sheet.contains($('toast'))) document.body.append($('toast')); });
 function open(html) { rest(true); sheet.className = ''; $('page').innerHTML = html; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
 const paras = t => t.split(/\n+/).map(p => `<p>${esc(p)}</p>`).join('');
 // A verse that was saved in another Bible version on another device comes without its words, see link.js.

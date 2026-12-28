@@ -236,6 +236,12 @@ output { font-variant-numeric:tabular-nums; font-weight:600; }
 #air b, #air small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.25; }
 #air b { font-size:15px; } #air small { font-size:13px; font-variant-numeric:tabular-nums; }
 #air svg { width:24px; height:24px; }
+.air-acts { display:flex; gap:12px; margin:14px 0 4px; }
+.air-acts button { width:52px; height:52px; border-radius:50%; background:var(--tint); display:grid; place-items:center; }
+.air-acts svg { width:24px; height:24px; }
+.air-acts [hidden] { display:none; }
+.air-acts [aria-pressed=true] { background:var(--pen); color:var(--paper); }
+.air-acts [aria-pressed=true]:not([data-air-do=playlist]) svg { fill:currentColor; }
 #air-acts { flex:none; display:flex; }
 #air-acts[hidden], #air-acts [hidden] { display:none; }
 #air #air-acts button { width:40px; }
@@ -428,6 +434,7 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 [data-buttons=under] .card:is(.video, .music, .short) .body { padding-bottom:calc(var(--dock) + 72px); }
 [data-buttons=under] .card.upright { --rest:calc(var(--dock) + 210px); }
 [data-buttons=under] #toast { bottom:calc(var(--dock) + 76px); }
+#sheet #toast { bottom:calc(20px + env(safe-area-inset-bottom)); }
 @media (max-height:640px) {
   [data-buttons=under] .acts { bottom:calc(var(--dock) + 6px); }
   [data-buttons=under] .acts button { width:44px; height:44px; }
