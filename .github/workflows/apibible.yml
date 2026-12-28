@@ -1,0 +1,22 @@
+name: Put the API.Bible server online
+on:
+  push:
+    branches: [main]
+    paths: ['apibible/**', '.github/workflows/apibible.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', API_BIBLE_KEY: '${{ secrets.API_BIBLE_KEY }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Look at the key
+        run: |
+          [ -n "$API_BIBLE_KEY" ] || { echo "::error title=API.Bible::There is no API_BIBLE_KEY yet."; exit 1; }
+          node apibible/look.mjs
+      - working-directory: apibible
+        run: |
+          npx --yes wrangler@4.177.0 deploy
+          echo "$API_BIBLE_KEY" | tr -d '[:space:]' | npx --yes wrangler@4.177.0 secret put API_BIBLE_KEY
