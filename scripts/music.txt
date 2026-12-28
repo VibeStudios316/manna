@@ -1,5 +1,6 @@
-# genre[,genre] theme youtube-id    One song per line, only from the artist's or publisher's own channel (MUSIC in refresh.py).
-# Genres: contemporary worship hymns gospel southern hiphop rock folk choir prayer instrumental kids
+# genre[,genre] theme youtube-id [| title]    One song per line, only from the artist's or publisher's own channel (MUSIC in refresh.py).
+# Genres: contemporary worship hymns gospel southern hiphop rock folk choir prayer instrumental kids holiday popular
+# holiday songs play only for someone who picked Holiday, so give them no other genre. popular: on the radio chart now, see the end.
 contemporary strength 0YUGwUgBvTU
 contemporary grace 3rT8Re1EIQc
 contemporary hope N_lrrq_opng
@@ -9,7 +10,7 @@ contemporary faith fZPMZV9MVVY
 contemporary praise lA7n7TwPDmw
 contemporary grace j4wYkS8Z3Io
 contemporary faith hXqXIicm8uU
-contemporary comfort 0xRNrnh__SE
+contemporary comfort 0xRNrnh__SE | Blessings (Live), Laura Story
 contemporary praise r6NfOJl26F4
 contemporary hope 6WtV1XtqsW0
 worship gratitude XtwIT8JjddM
@@ -21,7 +22,7 @@ worship gospel V0vfz5lr37g
 worship praise Gqrli3Lkf58
 worship praise 7HSdeeCm8_g
 worship gospel wX4ZCHRksBA
-worship forgiveness obtMO0X5Hp4
+worship forgiveness obtMO0X5Hp4 | His Mercy Is More (Live from Sing! 2023)
 worship praise OIahc83Kvp4
 worship praise Z32HiCoFzlU
 hymns grace eQDOwb3yURk
@@ -38,35 +39,35 @@ gospel faith fd24fpsF1Qw
 gospel gratitude 9sE5kEnitqE
 gospel gratitude v_v7Myv0K8M
 gospel praise -fbS0PNa3YY
-gospel praise cblew2X849I
+gospel praise cblew2X849I | When I Rose This Morning, The Mississippi Mass Choir
 gospel praise nUfrtIl3zkE
 gospel praise wVmwuCaUplU
 gospel gratitude 0ZijIAZ7AEA
 gospel praise KJohGa66FJM
-southern hope spa7WkwjwGw
-southern grace 5m--ptwd_iI
+southern hope spa7WkwjwGw | Because He Lives (Live), Bill & Gloria Gaither
+southern grace 5m--ptwd_iI | He Touched Me (Live), Gaither Vocal Band
 southern gospel btbaHzfWWQk
-southern peace Nqv8LmRaLRo
-southern praise 2VWXmVqqSZU
+southern peace Nqv8LmRaLRo | It Is Well with My Soul (Live), The Isaacs
+southern praise 2VWXmVqqSZU | Champion of Love (Live), The Cathedrals
 southern comfort DAhsVqbV3pg
 southern comfort 9PK2apVQNS0
 southern gospel 1x716sz_iDk
-southern hope l1Q2-sYAo-M
-hiphop gospel Yc8x33lAnAk
-hiphop hope 982PKhPsIHk
+southern hope l1Q2-sYAo-M | Then Came the Morning (Live), Guy Penrod
+hiphop gospel Yc8x33lAnAk | Tell the World, Lecrae feat. Mali Music
+hiphop hope 982PKhPsIHk | Sweet Victory, Trip Lee
 hiphop grace uj0sbwB85ZA
-hiphop praise mzGElpTUcWs
-hiphop courage WopyrETP-CU
-hiphop strength u_A_T92ECYs
-hiphop grace YggGjJfUONA
-hiphop faith E9SNpWFU4_w
+hiphop praise mzGElpTUcWs | Church Clap, KB feat. Lecrae
+hiphop courage WopyrETP-CU | You Can't Stop Me, Andy Mineo
+hiphop strength u_A_T92ECYs | Dark Days, Darker Nights, Tedashii feat. Britt Nicole
+hiphop grace YggGjJfUONA | Release Me from This Snare, Beautiful Eulogy
+hiphop faith E9SNpWFU4_w | Symbols and Signs, Beautiful Eulogy
 hiphop praise u-fnRgSGh4c
 hiphop faith 5lyb3mDBEW0
 rock courage SKnRdQiH3-k
 rock strength Qzw6A2WC5Qo
 rock courage B5Gvdgs_R1c
 rock hope OXcrEVFZOXs
-rock courage HdnTSXUWd3E
+rock courage HdnTSXUWd3E | War of Change
 rock hope yH-k_6tU9Wc
 rock comfort JmVxRl5bc4Y
 rock grace lt-FPtnyxvs
@@ -76,22 +77,19 @@ folk comfort 9nYp904oXnA
 folk faith aXSfgNRYiW0
 folk hope EWBGcNb9F5c
 folk hope d1ylQhnRx-A
-folk praise wpJ6vj7X01w
+folk praise wpJ6vj7X01w | Jordan, Darin & Brooke Aldridge, Ricky Skaggs and others
 folk grace tqEa1Uo9UZc
 folk wisdom G-g4uwQlXKw
 folk hope 9rT3AttiAVI
-folk wisdom 4SZv7JJqcNY
-folk praise ftV8I2BCqA0
-choir praise IUZEtVbJT5c
-choir praise 9trH72h6EDc
-choir comfort Amesi2ZJ1Zg
-choir wisdom HlOH540SRnA
-choir hope 9Do6NLjGqq0
-choir hope DqZE54i-muE
-choir forgiveness H3v9unphfi0
-choir praise UYrfcNG2vsM
-choir hope hqa8rn-hBSk
-choir comfort 37zaRHrNlj4
+folk wisdom 4SZv7JJqcNY | Down to the River to Pray
+folk praise ftV8I2BCqA0 | Joy (Live)
+choir praise IUZEtVbJT5c | Hallelujah Chorus, from Handel's Messiah
+choir praise 9trH72h6EDc | Bach: Jesu, Joy of Man's Desiring
+choir comfort Amesi2ZJ1Zg | Abide with Me
+choir wisdom HlOH540SRnA | Be Thou My Vision
+choir praise UYrfcNG2vsM | Beautiful Savior
+choir hope hqa8rn-hBSk | I Know That My Redeemer Liveth, from Handel's Messiah
+choir comfort 37zaRHrNlj4 | He, Watching Over Israel, from Mendelssohn's Elijah
 prayer comfort _3WL2-U6KBc
 prayer strength ZiHHtjwJJKQ
 prayer comfort KymMxvXn3yQ
@@ -100,41 +98,41 @@ prayer hope AlKNh0Y2DJ8
 prayer comfort OoojA0cLPWY
 prayer hope Q1Gd-FoNLuI
 prayer comfort t_nBYQ8SfAI
-prayer comfort JWxbYzAUYPA
+prayer comfort JWxbYzAUYPA | I Will Never Leave You
 prayer wisdom bKoSMssXKZ4
 prayer,instrumental peace nnk1HTsmJk0
 prayer,instrumental peace MwTd7tIMgCM
 prayer,instrumental peace 2UUDSBD-Vnw
-prayer,instrumental peace zB63nAH3Jiw
-prayer,instrumental peace efP53eEExZw
-prayer,instrumental peace -Bl5-gtl7Ck
+prayer,instrumental peace zB63nAH3Jiw | 6 Hours of Peaceful Instrumental Hymns on Guitar
+prayer,instrumental peace efP53eEExZw | 100 Beautiful Hymns on Guitar
+prayer,instrumental peace -Bl5-gtl7Ck | 4 Hours of Instrumental Hymns
 kids wisdom wVrR5Y2Wzh4
 kids hope 3U3y9PCM2lk
 kids peace Jd35-M-xLX4
 kids praise n2_63yKLxOI
-kids faith _CuJqMDa05I
+kids faith _CuJqMDa05I | Be Ready
 kids gospel v72YT0TnAD4
-kids praise G_m9a8EVG8o
-kids wisdom VH9VbRY_1n4
-kids wisdom qG9SbXG9BaY
-kids praise RsZvuqPwHQo
+kids praise G_m9a8EVG8o | This Is My Father's World (from Pippa and the Singing Tree)
+kids wisdom VH9VbRY_1n4 | Micah 6:8
+kids wisdom qG9SbXG9BaY | Fruit of the Spirit (Galatians 5:22-23)
+kids praise RsZvuqPwHQo | Super Wonderful
 kids comfort JeJvKkBV6rY
 kids praise O7fa_SNipwk
-worship grace BdEWFD59L4U
+worship grace BdEWFD59L4U | Yet Not I but Through Christ in Me (Live), CityAlight
 worship gospel NnExXYToQUo
 worship,prayer faith jZp2k7AcHh8
-worship,prayer praise hSeDduJtvs4
+worship,prayer praise hSeDduJtvs4 | Hallelujah's Song (Psalm 103)
 worship,prayer praise L-iDmXc13Mg
 worship,prayer courage uegXwXYImuA
-prayer praise 6IE5WIv6e6s
-worship,prayer strength PKs_gQecaDY
+prayer praise 6IE5WIv6e6s | Psalm 34
+worship,prayer strength PKs_gQecaDY | Psalm 46
 worship,prayer gratitude xpoOkHT-gz0
 hymns hope 16KYvfIc2bE
 hymns hope m_063OI38RQ
 hymns hope 5mPrqltkJyw
 hymns hope hpe110ZiUik
-worship praise _wMcbZyXHsY
-worship gratitude G6U7O5tZk14
+worship praise _wMcbZyXHsY | How Great Is the Greatness of God
+worship gratitude G6U7O5tZk14 | My Worth Is Not in What I Own
 contemporary peace pslWA2VRmxg
 contemporary faith bweVGnW4p64
 contemporary praise RQR0bd1BhbA
@@ -145,3 +143,97 @@ contemporary gratitude 2J1CKnye7hg
 contemporary comfort Urq06w4A12w
 contemporary,worship gratitude GT-E3cYdDXk
 contemporary,worship comfort lKR-JTyCzFA
+
+# Phil Wickham and Matthew West
+worship praise sT5whoRt4wA
+worship praise t3kJTeuMmac
+worship praise R2nxE_L2hg4
+worship courage qtvQNzPHn-w
+worship faith oOx_gUY4bQY
+worship praise CjB0mkj0XaM
+worship praise kF-7DlzE8JA
+worship praise nGMD8Qi_0Rg | Flowers (with Jamie MacDonald)
+worship praise VJktySIPkrY | Psalm 8
+worship praise 0KK77W57l4I | God Is Good (with CAIN)
+contemporary prayer 8r0eA49MZ0w
+contemporary grace MGX2S4xU3CM
+contemporary hope IuDL75N3qM8
+contemporary grace 9PO70e1CVpQ
+contemporary hope nJLWqA20fgY
+contemporary grace -Otg-5p7qug
+contemporary grace lEByQSWhV04
+contemporary grace H4pYjZbWmXU
+
+# Christmas, Easter and Thanksgiving
+holiday comfort K01cCKfA-6M
+holiday praise Uyu2YUp0XI0
+holiday hope ASS5mJ44Xi0
+holiday peace XKuuIuYiqHU
+holiday peace TidbG3AL_LM
+holiday comfort lzYPQfAfq0U
+holiday comfort XsrHYGjdKrA
+holiday praise rqxMvvptf9I
+holiday praise 5Vwu-t7QRaE
+holiday gospel 6jroBAl3WW8
+holiday hope UH7asSGxAxA
+holiday praise NzEX3QMuVPM
+holiday praise ziXTaDqXAkQ
+holiday hope draHA_9MS18 | O Come, O Come Emmanuel
+holiday praise jRhcgBFnBAc
+holiday praise wmRilkKFhbA
+holiday peace xkmZUm3FIWY
+holiday hope xQP0JsxEdPo
+holiday gospel 99eoQglyMpU
+holiday praise KGCxTOYBy50
+holiday praise E0BJonwPCds
+holiday peace HusH56d-Omw
+holiday hope M7670CXvPX0 | I Heard the Bells on Christmas Day (Live)
+holiday praise TskknYa_Pvw
+holiday praise 9Bwn0k0k8xI | Hark! The Herald Angels Sing
+holiday gospel RwwPM_r9rIM | Mary, Did You Know? (Live), Mark Lowry
+holiday praise 2Ri303F7tVE | Joy to the World (Live)
+holiday praise hraHXxK6l8Y
+holiday praise XXmtrpnyfQE
+holiday gospel mXBzrutelZA
+holiday praise C_FFhrKq5BY
+holiday gospel Cs8Iq7cxou0
+holiday praise gTyRlDuqSZ8
+holiday peace 4TnkQOuqxlQ | 10 Christmas Carols on Piano
+holiday hope fDDn_abC-N4
+holiday gratitude RvhIaFtmpkU | We Gather Together
+
+# On the radio: the Top 20 of 20 The Countdown Magazine (20thecountdown.com), December 2026, brought up to date every month.
+# Songs that leave the chart lose "popular" and stay. Left out: artists who sing for the Catholic church (Matt Maher, Seph Schlueter).
+contemporary,popular praise BquLbLcwrZU
+worship,popular grace JdCkPewFsc8
+contemporary,popular praise gdakpgtyJWA
+worship,popular hope mPLDMAswKf8
+worship,popular praise HZNeoCBLOLw
+contemporary,popular hope 9LOSvwjI42M
+contemporary,popular hope dm-bT_N36a8
+contemporary,popular courage IkhEiGjIQkM
+contemporary,popular grace wrVTX4x-HxY
+contemporary,popular grace TinJk_p9ZVs
+worship,popular grace JjgkhHlTROQ
+worship,gospel,popular praise uHqvw5NQ69M | Worthy of It All
+contemporary,popular praise BvfPK0gCdUc | Let It Be a Hallelujah
+contemporary,popular faith xLrF-ml7uks
+contemporary,popular grace VYpSny-0qaM
+contemporary,popular strength xwXP0pXGQyU
+contemporary,popular gratitude QqcSoUft03s
+contemporary,popular courage Dnfbpu7iSGU | World on Fire (with Taylor Hill)
+contemporary,popular praise SymqmBkx1_M
+contemporary,popular hope 4TtDlYiUF9s
+contemporary,popular strength 1rKXP-H0qQk
+worship,popular gratitude YbGFYaA0SbY
+contemporary,popular grace X1zXR79segI
+contemporary,popular hope fzu6aW1QjCk
+contemporary,popular grace 4G1TN_X4o_c
+worship,popular praise WY9Jm-Jd994
+contemporary,popular grace WrsXAfnTAdA
+contemporary,popular love kRefAnZP6Cs
+contemporary,popular gratitude vEe1D-QFNhY
+contemporary,popular praise IHfw5d_fJyE
+contemporary,popular hope z1ripsuGZ6M
+contemporary,popular praise JgV1pt5eLuY
+worship,popular praise 9hW9sNMn2A0

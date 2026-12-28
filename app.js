@@ -206,14 +206,16 @@ const END = { id: 'end', kind: 'devotional' };
 const ending = () => { const all = Object.keys(BOOKS).every(b => taste.books.includes(b)); return `<h2>That’s all for today</h2><p class="read" style="text-align:center">${all ? 'New readings come tomorrow.' : 'Would you like to add more devotionals? New readings come every day.'}</p>
   <div class="from">${all ? '' : '<button type="button" class="more" data-do="books">Add devotionals</button>'}<button type="button" class="${all ? 'more' : 'info'}" data-do="foryou">Go to For you</button></div>`; };
 // Music has genres, live radio stations (see data/radio.json), and a switch for the recordings that play in the app itself, without YouTube and its ads.
-const GENRES = { mine: 'My playlist', radio: 'Radio', worship: 'Modern worship', contemporary: 'Contemporary', hymns: 'Hymns', prayer: 'Prayer and meditation', gospel: 'Gospel', southern: 'Southern gospel', folk: 'Folk', rock: 'Rock', hiphop: 'Hip hop', choir: 'Choir and classical', instrumental: 'Instrumental', kids: 'Kids' };
+const GENRES = { mine: 'My playlist', radio: 'Radio', popular: 'On the chart now', worship: 'Modern worship', contemporary: 'Contemporary', hymns: 'Hymns', prayer: 'Prayer and meditation', gospel: 'Gospel', southern: 'Southern gospel', folk: 'Folk', rock: 'Rock', hiphop: 'Hip hop', choir: 'Choir and classical', instrumental: 'Instrumental', kids: 'Kids', holiday: 'Holiday' };
 let tunes = new Set();  // the genres picked on genresPage, none for all music
+// Christmas songs and the like come only to someone who picked Holiday, the children's only in the Music section.
+const apart = i => i.genre.includes('holiday') || i.genre.includes('kids') && only !== 'music';
 // The kind that was picked and that a song belongs to, if any. My playlist is one of them.
 const inTune = i => tunes.has('mine') && taste.playlist.includes(i.id) ? 'mine' : i.genre.find(g => tunes.has(g));
 const playlist = () => taste.playlist.map(id => all.get(id)).filter(i => i && taste.votes[i.id]?.v !== -1 && !taste.skip.includes(i.id) && (!taste.adfree || i.audio));
 const listOnly = () => only === 'music' && tunes.size === 1 && tunes.has('mine');
 // Radio stations come only to someone who picked Radio.
-const sings = i => (only === 'music' && tunes.size ? inTune(i) && !i.links : !i.genre.includes('radio') && (only === 'music' || !i.genre.includes('kids') && (taste.adfree || !i.audio))) && (!taste.adfree || !!i.audio);
+const sings = i => (only === 'music' && tunes.size ? inTune(i) && !i.links : !i.genre.includes('radio') && !apart(i) && (only === 'music' || taste.adfree || !i.audio)) && (!taste.adfree || !!i.audio);
 function genresThere() {
   const there = new Set(items.filter(i => i.kind === 'music' && (!taste.adfree || !isVideo(i))).flatMap(i => i.genre));
   if (playlist().length) there.add('mine');
@@ -932,7 +934,7 @@ function nextSong(i) {
   if (!i.audio) return null;
   const mine = playlist().filter(s => s.audio), at = mine.indexOf(i);
   if (tunes.has('mine') && at >= 0 && mine.length > 1) return mine[(at + 1) % mine.length];
-  const free = items.filter(s => s.kind === 'music' && s.audio && !s.live && s !== i), kind = free.filter(s => tunes.size ? inTune(s) : !s.genre.includes('kids'));
+  const free = items.filter(s => s.kind === 'music' && s.audio && !s.live && s !== i), kind = free.filter(s => tunes.size ? inTune(s) : !s.genre.includes('kids') && !apart(s));
   return taste.pick(kind.length ? kind : free, 'music');
 }
 function step(d) { cards[Math.max(0, now + d)]?.el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }

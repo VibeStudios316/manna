@@ -10,6 +10,7 @@ Podcasts come from the shows' own RSS feeds. If a source cannot be read, its pre
 import concurrent.futures as cf, datetime, email.utils, html, json, pathlib, re, sys, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from fitting import OUT, fits, fits_short
+from titles import cased, tidy
 
 HERE = pathlib.Path(__file__).resolve().parent
 DATA = HERE.parent / 'data'
@@ -32,7 +33,8 @@ MUSIC = {'Alan Jackson - Topic', 'Alison Krauss - Topic', 'Andrae Crouch - Topic
          'Richard Smallwood - Topic', 'Robert Shaw - Topic', 'Sandra McCracken - Topic', 'Scripture Lullabies', 'Seeds Kids Worship', 'Shai Linne - Topic',
          'Shane & Shane - Topic', 'Skillet', 'Slugs & Bugs', 'St. Olaf College', 'Switchfoot', 'Taryn Harbridge', 'Tenebrae Choir',
          'The Choir of Trinity College Cambridge', 'The Clark Sisters - Topic', 'The Collingsworth Family', 'The Corner Room', 'The Worship Initiative - Topic',
-         'Thousand Foot Krutch', 'for KING + COUNTRY'}
+         'Thousand Foot Krutch', 'for KING + COUNTRY', 'We Are Messengers', 'Jon Reddick', 'Peter Burton', 'ELEVATION RHYTHM', 'Lauren Daigle', 'MercyMe',
+         'Micah Tyler', 'Cochren & Co.', 'Forrest Frank', 'Phil Wickham', 'CeCe Winans', 'Elevation Worship'}
 NAMES = {'wheatoncollege': 'Wheaton College', 'LaityLodge': 'Laity Lodge', 'Regent College (Vancouver, BC)': 'Regent College',
          'mercymeVEVO': 'MercyMe', 'TimTimmonsVEVO': 'Tim Timmons', 'Tim Timmons': 'Tim Timmons', 'JeremyCampVEVO': 'Jeremy Camp', 'MatthewWestVEVO': 'Matthew West', 'SCChapmanVEVO': 'Steven Curtis Chapman',
          'GaitherVEVO': 'Gaither Music', 'zachwilliamsVEVO': 'Zach Williams', 'MattRedmanVEVO': 'Matt Redman', 'ChrisTomlinVEVO': 'Chris Tomlin',
@@ -40,7 +42,10 @@ NAMES = {'wheatoncollege': 'Wheaton College', 'LaityLodge': 'Laity Lodge', 'Rege
          'KingsKVEVO': 'Kings Kaleidoscope', 'TheSelahVideos': 'Selah', 'CeCeWinansVEVO': 'CeCe Winans', 'EdwinHawkinsVEVO': 'The Edwin Hawkins Singers',
          'ErnieHaase': 'Ernie Haase & Signature Sound', 'JoeyRoryVEVO': 'Joey + Rory', 'HulveyVEVO': 'Hulvey', 'REDVEVO': 'Red', 'ThirdDayVEVO': 'Third Day',
          'RoyalChoralSoc': 'Royal Choral Society', 'apollosfirebaroque': "Apollo's Fire", 'YancynotNancy': 'Yancy',
-         'SovereignGraceMusic': 'Sovereign Grace Music'}
+         'SovereignGraceMusic': 'Sovereign Grace Music', 'KingsCollegeChoir': "King's College Choir", 'AnneWilsonVEVO': 'Anne Wilson', 'BrandonLakeVEVO': 'Brandon Lake',
+         'TobyMacVEVO': 'TobyMac', 'JamieMacDonaldVEVO': 'Jamie MacDonald', 'JosiahQueenVEVO': 'Josiah Queen', 'LeannaCrawfordVEVO': 'Leanna Crawford',
+         'MeganWoodsVEVO': 'Megan Woods', 'BenFullerVEVO': 'Ben Fuller', 'CAINVEVO': 'CAIN', 'taurenwellsVEVO': 'Tauren Wells', 'LOST & FOUND': 'Lost & Found',
+         'Jervis Campbell': 'Andrew Ripp & Jervis Campbell', 'Hymns of Grace': 'Grace Community Church'}
 SHOWS = [('Ask Pastor John', 'https://feed.desiringgod.org/ask-pastor-john.rss', 'wisdom'),
          ('Renewing Your Mind', 'https://renewingyourmind.ligonier.org/rss', 'faith'),  # the old feed, feeds.ligonier.org, stopped in 2024 and names this one
          ('Things Unseen with Sinclair Ferguson', 'https://thingsunseen.libsyn.com/rss', 'comfort'),
@@ -83,6 +88,7 @@ def save(name, rows):
     (DATA / name).write_text('[\n' + ',\n'.join(json.dumps(r, ensure_ascii=False) for r in rows) + '\n]\n', encoding='utf-8')
 
 def video(line):
+    line, _, given = (x.strip() for x in line.partition('|'))  # in music.txt a title may follow
     kind, theme, shape, vid = line.split() if len(line.split()) == 4 else ('music', line.split()[1], 'wide', line.split()[2])
     try: info = json.loads(get(f'https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v={vid}'))
     except urllib.error.HTTPError as e: return vid, None, f'HTTP {e.code}'   # 401: embedding off, 404: gone
@@ -91,7 +97,7 @@ def video(line):
     if not fits(info['title']): return vid, None, 'not fitting: ' + info['title']
     if name not in CHANNELS and not (kind == 'music' and (name in MUSIC or name in NAMES)): return vid, None, f'channel {name!r}'
     row = {'id': 'y-' + vid, 'kind': kind, 'theme': theme, 'video': vid, 'title': re.sub(r'\s*#\w+', '', info['title']).strip(), 'source': NAMES.get(name, name.replace('KeithandKristyn', 'Keith & Kristyn').removesuffix(' - Topic'))}
-    if kind == 'music': row['genre'] = line.split()[0].split(',')
+    if kind == 'music': row |= {'genre': line.split()[0].split(','), 'title': given or tidy(info['title'], row['source'])}
     if shape == 'tall': row['tall'] = True
     return vid, row, 'ok'
 
@@ -131,7 +137,7 @@ def free_music():
             row = {'id': key, 'kind': 'music', 'title': about['title'].strip(), 'audio': f"https://archive.org/download/{name}/{urllib.parse.quote(best['name'])}",
                    'seconds': seconds(best['length']) or round(float(best['length'])), 'link': 'https://archive.org/details/' + name}
             row |= {'year': year, 'from': 'https://www.loc.gov/item/' + about['external-identifier']} if jukebox else {'licence': free}
-        rows.append(row | {'theme': theme, 'source': artist, 'genre': genre.split(',')} | ({'title': title[0]} if title else {}))
+        rows.append(row | {'theme': theme, 'source': artist, 'genre': genre.split(','), 'title': title[0] if title else cased(row['title'])})
     save('free_music.json', rows)
     print(len(rows), 'songs without ads')
 
