@@ -4,7 +4,8 @@
 # and the recording is either out of copyright (Library of Congress National Jukebox, issued before 1926; US military bands)
 # or was given to the public domain or shared under Creative Commons Attribution (or Attribution-ShareAlike) by the
 # performers themselves. No NonCommercial or NoDerivatives licences. refresh.py checks the licence and the year.
-# English only, only a few of the oldest recordings, and none from LibriVox (the person's wish, December 2026).
+# English only, only a few of the oldest recordings, none from LibriVox, and none made at home or in a
+# small church's service: they did not sound good (the person's wishes, December 2026).
 loc-jukebox-128141-swing-low-sweet-chariot | gospel | hope | Fisk University Jubilee Singers
 loc-jukebox-665185-were-you-there | gospel | gospel | Fisk University Jubilee Singers
 loc-jukebox-128181-there-is-a-balm-in-gilead | gospel | comfort | Fisk University Jubilee Singers
@@ -15,47 +16,6 @@ loc-jukebox-11743-abide-with-me | hymns | comfort | Elsie Baker and Olive Kline
 loc-jukebox-16658-in-the-garden | hymns,southern | comfort | Homer Rodeheaver and Mrs. William Asher
 loc-jukebox-12876-since-jesus-came-into-my-heart | hymns,southern | grace | Homer Rodeheaver
 loc-jukebox-59825-life-s-railway-to-heaven | southern | faith | Charles Harrison and Clifford Cairns
-JeremyWestcottThisIsMyFather_sWorld | prayer,instrumental | praise | Jeremy Westcott
-JeremyWestcottBeThouMyVision_Instrumental_ | prayer,instrumental | wisdom | Jeremy Westcott
-JeremyWestcottWhatAFriendWeHaveInJesus | prayer,instrumental | comfort | Jeremy Westcott
-JeremyWestcottItIsWellWithMySoul | prayer,instrumental | peace | Jeremy Westcott
-JeremyWestcottHolyHolyHoly | prayer,instrumental | praise | Jeremy Westcott
-JeremyWestcottDrawMeNearer | prayer,instrumental | faith | Jeremy Westcott
-JeremyWestcottWhenISurveyTheWondrousCross | prayer,instrumental | gospel | Jeremy Westcott
-JeremyWestcottThereIsAFountain | prayer,instrumental | grace | Jeremy Westcott
-HighlandBaptistChurchChoirIAmRedeemed_0 | hymns | grace | Highland Baptist Church Choir
-HighlandBaptistChurchChoirANewNameInGlory | hymns | grace | Highland Baptist Church Choir
-HighlandBaptistChurchChoirWheretheSoulNeverDies | southern | hope | Highland Baptist Church Choir
-HighlandBaptistChurchchoirSilentNight | holiday | peace | Highland Baptist Church Choir
-HighlandBaptistChurchchoirOHolyNight | holiday | praise | Highland Baptist Church Choir
-HighlandBaptistChurchChoirAmazingGrace | hymns | grace | Highland Baptist Church
-HighlandBaptistChurchChoirItCameUponAMidnightClear | holiday | peace | Highland Baptist Church Choir
-HighlandBaptistChurchChoirStandingOnthePromises | hymns | faith | Highland Baptist Church Choir
-HighlandBaptistChurchChoirRockofAges | hymns | grace | Highland Baptist Church Choir
-HighlandBaptistChurchToGodBetheGlory | hymns | praise | Highland Baptist Church Choir
-HighlandBaptistChurchMoreAboutJesus | hymns | faith | Highland Baptist Church Choir
-HighlandBaptistChurchIStandAmazedinthePresence | hymns | praise | Highland Baptist Church Choir
-LindaLongI_mAChildOftheKing | hymns | hope | Linda Long
-ScottDenhamYouAreFaithful | worship | faith | Scott Denham
-ScottDenhamIWillBlessYouOLord_2 | worship | praise | Scott Denham
-ScottDenhamMyFatherMyGod | worship | praise | Scott Denham
-ScottDenhamHeavenlyFather | worship | peace | Scott Denham
-ScottDenhamHowWondrousAreYouLord | worship | praise | Scott Denham
-ScottDenhamMyStrength_0 | worship | strength | Scott Denham
-ScottDenhamBringMeIn | worship | peace | Scott Denham
-ScottDenhamReviveUs | worship | peace | Scott Denham
-ScottDenhamVeraCruz_1 | instrumental | peace | Scott Denham
-PhilTaylorChangetheWorld | contemporary | hope | Phil Taylor
-PhilTaylorRisenOne | worship | praise | Phil Taylor
-PhilTaylorYouLoveMe | worship | grace | Phil Taylor
-SamuelLiuPsalm104_3 | worship,prayer,instrumental | praise | Samuel Liu
-SamuelLiuBeautifulFlow | worship,prayer | peace | Samuel Liu
-SamuelLiuPsalm19Prayer | worship,prayer | peace | Samuel Liu
-SamuelLiuGlory | worship,prayer | praise | Samuel Liu
-SamuelLiuHigher | worship,prayer | praise | Samuel Liu
-jhopteamPassoverPrayer | worship,prayer | peace | JHOP Team
-jhopteamPsalm45Prayer | worship,prayer | peace | JHOP Team
-jhopteamRiverFlow | worship,prayer | peace | JHOP Team
 jamendo-278826 | gospel,contemporary | faith | Intimate Praise | I Wanna Know You
 jamendo-223300 | gospel,contemporary | grace | Intimate Praise | Crumbs from the Master's Table
 jamendo-283901 | gospel,contemporary | wisdom | Intimate Praise | The Big Book (The Bible)
@@ -96,27 +56,12 @@ jamendo-165254/I love you | prayer,instrumental | peace | Angelo God's Minstrel 
 jamendo-165254/Freedom | prayer,instrumental | grace | Angelo God's Minstrel | Freedom
 jamendo-165254/I give you my heart | prayer,instrumental | peace | Angelo God's Minstrel | I Give You My Heart
 jamendo-165254/Hope in you | prayer,instrumental | hope | Angelo God's Minstrel | Hope in You
-ComeThouFount_672 | folk,hymns | grace | Neal Locke and Tom Bozarth | Come Thou Fount
-NealsAmazingGrace | worship | grace | Neal Locke and the Faithbridge Praise Team | Amazing Grace
-ShineForYou | contemporary | praise | Neal Locke and the Faithbridge Youth Band
-lucasgonze_nearthecross | instrumental,folk | gospel | Lucas Gonze
-DanWielunskiGoTellItOnTheMountain | holiday | gospel | Dan Wielunski
-DanWielunskiGodRestYe_MerryGentlemen | holiday | comfort | Dan Wielunski
-ByronChesneyManOfSorrowsWhatAName | hymns | gospel | Byron Chesney | Man of Sorrows, What a Name
-ByronChesneyNeartheCross | hymns | gospel | Byron Chesney
-JenniferChesneyWhiteIStandAmazed | southern | praise | Jennifer Chesney White
-HighlandBaptistChurchChoirSavedbytheBloodoftheCrucifiedOne | southern | gospel | Highland Baptist Church Choir
-HighlandBaptistChurchChoirSavedtotheUttermost | southern | grace | Highland Baptist Church Choir
-ChrisSuAshaPassmenot | folk,hymns | peace | Chris Su Asha | Pass Me Not
-StephenBradford_JeremyWestcottAngelsWatchingOverMe | folk | comfort | Stephen Bradford and Jeremy Westcott
-JenniferArmstrongWhatAFriendWeHaveInJesus_0 | folk | comfort | Jennifer Armstrong | What a Friend We Have in Jesus
 HisEyeIsOnTheSparrow_88 | gospel | comfort | U.S. Air Force Band | His Eye Is on the Sparrow
 WhatChildIsThis_710 | holiday | gospel | U.S. Army Field Band Soldiers' Chorus | What Child Is This
 AwayInAManger | holiday | gospel | U.S. Marine Corps Band | Away in a Manger
+HolidayWishes/11Joy | holiday | praise | U.S. Navy Band | Joy to the World
+HolidayWishes/15Jesu | holiday,instrumental | peace | U.S. Navy Band | Jesu, Joy of Man's Desiring
 NavyHymn/chorusWithWords | choir | comfort | U.S. Navy Band | Eternal Father, Strong to Save
-JesusLovesMe_946 | kids | grace | Sookietex | Jesus Loves Me
-JesusLoveMethisIKnow | kids,folk | grace | Duncan Wells | Jesus Loves Me (This I Know)
-DestineToShine | hiphop | hope | saintC | Destine to Shine
 05-so-real-feat-stephanie-joseph/01  | hiphop | comfort | Young D.A | My Comforter
 05-so-real-feat-stephanie-joseph/06  | hiphop | hope | Young D.A | Christ Is Coming
 05-so-real-feat-stephanie-joseph/08  | hiphop | gospel | Young D.A | Jesus Lives
@@ -153,6 +98,3 @@ jamendo-124096/06 | gospel,worship | love | Joshua Moore | Jesus I Love You
 jamendo-124096/09 | gospel,prayer | peace | Joshua Moore | Prayer
 jamendo-622405 | gospel,instrumental | praise | Steve Zwart | Lift Every Voice and Sing (Improvisation)
 Brendan_Cross_You_are_the_light_EP/1You_are_the_Light | contemporary,rock | faith | Brendan William Cross | You Are the Light
-JesusIsTheOne | contemporary | gospel | Brian Pearson | Jesus Is the One
-TrueLife | contemporary | gospel | Matt Cain | True Life
-ManOfGod | contemporary,folk | faith | Neal Locke | Man of God

@@ -230,8 +230,9 @@ const apart = i => i.genre.includes('holiday') || i.genre.includes('kids') && on
 const inTune = i => tunes.has('mine') && taste.playlist.includes(i.id) ? 'mine' : i.genre.find(g => tunes.has(g));
 const playlist = () => taste.playlist.map(id => all.get(id)).filter(i => i && taste.votes[i.id]?.v !== -1 && !taste.skip.includes(i.id) && (!taste.adfree || i.audio));
 const listOnly = () => only === 'music' && tunes.size === 1 && tunes.has('mine');
-// Radio stations come only to someone who picked Radio.
-const sings = i => (only === 'music' && tunes.size ? inTune(i) && !i.links : !i.genre.includes('radio') && !apart(i) && (only === 'music' || taste.adfree || !i.audio)) && (!taste.adfree || !!i.audio);
+// Radio stations come only to someone who picked Radio. The free recordings are mostly by lesser known artists, so they come with the
+// ad-free switch, or to someone who picked their kind.
+const sings = i => (only === 'music' && tunes.size ? inTune(i) && !i.links : !i.genre.includes('radio') && !apart(i) && (taste.adfree || !i.audio)) && (!taste.adfree || !!i.audio);
 function genresThere() {
   const there = new Set(items.filter(i => i.kind === 'music' && (!taste.adfree || !isVideo(i))).flatMap(i => i.genre));
   if (playlist().length) there.add('mine');
@@ -248,7 +249,7 @@ function genres() {
 }
 $('adfree').onclick = () => {
   taste.adfree = !taste.adfree; taste.keep();
-  toast(taste.adfree ? `Ad-free is on. There is less to choose from: ${items.filter(i => i.kind === 'music' && i.audio && !i.live).length} recordings, mostly hymns and songs by lesser known singers.` : 'All music is back. YouTube may show ads.', null, 6000);
+  toast(taste.adfree ? `Ad-free is on. There is less to choose from: ${items.filter(i => i.kind === 'music' && i.audio && !i.live).length} recordings, mostly by lesser known artists.` : 'All music is back. YouTube may show ads.', null, 6000);
   genres(); restart();
 };
 // The first cards of someone new show what there is: something to read at once, then the most popular Shorts in between.

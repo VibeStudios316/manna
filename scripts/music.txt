@@ -1,6 +1,6 @@
 # genre[,genre] theme youtube-id [| title]    One song per line, only from the artist's or publisher's own channel (MUSIC in refresh.py).
 # Genres: contemporary worship hymns gospel southern hiphop rock folk choir prayer instrumental kids holiday popular
-# holiday songs play only for someone who picked Holiday, so give them no other genre. popular: on the radio chart now, see the end.
+# holiday songs play only for someone who picked Holiday, so give them no other genre. popular: on the radio chart now, see further down.
 contemporary strength 0YUGwUgBvTU
 contemporary grace 3rT8Re1EIQc
 contemporary hope N_lrrq_opng
@@ -237,3 +237,77 @@ contemporary,popular praise IHfw5d_fJyE
 contemporary,popular hope z1ripsuGZ6M
 contemporary,popular praise JgV1pt5eLuY
 worship,popular praise 9hW9sNMn2A0
+# The old hymns sung well: on the official channels of these artists (December 2026).
+hymns gospel qlIVeh81x4M | Were You There
+hymns praise bFEY_GrunQc | Crown Him with Many Crowns
+hymns comfort yPcrmSXTCJs | Abide with Me
+hymns faith HwIiUSWljcs | He Leadeth Me
+hymns peace ZXgwYoOkKWk | Day by Day
+hymns strength 3vZfzYSEGwk | How Firm a Foundation
+hymns gospel 18YGgCLrlpI | Near the Cross
+hymns faith 8qJ4jlKeT4w | I Need Thee Every Hour
+hymns gospel NmRqYietSQ8 | Man of Sorrows
+hymns love y6PpX64YAGg | O the Deep, Deep Love of Jesus
+hymns peace X8vqewHaeo4 | Be Still, My Soul
+hymns gospel iHmDNHL9NbQ | Just As I Am
+hymns peace i4Mo9pkmd98 | It Is Well with My Soul
+hymns praise c4bgc9PANk0 | Doxology
+hymns faith y3gWwGDGgVA | Take My Life and Let It Be
+hymns peace xSPcuV5Sli8 | I Surrender All
+hymns comfort 9mv8SQfJxRk | What a Friend We Have in Jesus
+hymns faith HudtQINJ81A | 'Tis So Sweet to Trust in Jesus
+hymns gospel hmQZ8-3fjsc | Come, Ye Sinners, Poor and Needy
+hymns gospel 8_LNy7RTWdA | The Old Rugged Cross
+hymns grace 8jbRl3w8YUc | Rock of Ages
+hymns forgiveness H3qSNhErdSE | Pass Me Not, O Gentle Savior
+hymns grace hXB78cLK2dg | I Stand Amazed in the Presence
+hymns hope l-XpDh9ujXs | Turn Your Eyes Upon Jesus
+hymns forgiveness QF8sPZmP8fU | There Is a Fountain
+hymns gospel 7rEpweSCR0Y | When I Survey the Wondrous Cross
+hymns gospel 4YKyrQDr4tE | O Sacred Head, Now Wounded
+hymns faith WoPcyr2oYhg | The Solid Rock (My Hope Is Built)
+hymns praise Q9IsecUTfH4 | All Hail the Power of Jesus' Name
+hymns grace H-rW7jyN_7M | Grace Greater Than Our Sin
+hymns gospel th7PfDoRmaM | And Can It Be
+hymns praise EMAsxu_HwaA | This Is My Father's World
+hymns praise 1bk28-_xyK4 | Holy, Holy, Holy
+hymns strength vyedsfF6hNk | A Mighty Fortress Is Our God
+hymns gospel l1OjbQb1cVY | Before the Throne of God Above
+hymns gratitude T9MPUJsEVEM | Now Thank We All Our God
+hymns faith T-R2Pu303pM | Great Is Thy Faithfulness
+hymns grace DbiOikV-h6Y | Amazing Grace! How Sweet the Sound
+hymns praise Z-G-tcA36Lk | How Great Thou Art
+hymns praise kuzVjqH7meI | To God Be the Glory
+hymns praise 0ZqbHosx6sc | O for a Thousand Tongues to Sing
+hymns comfort pr_dv1zVfmU | Jesus! What a Friend for Sinners
+hymns comfort KbMxqQ7My-E | His Eye Is on the Sparrow / 'Tis So Sweet (Medley)
+hymns gospel GLeHDfCGKM0 | Jesus Paid It All / The Old Rugged Cross (Medley)
+hymns peace Rj_n-uiC7nc | Turn Your Eyes Upon Jesus / I Have Decided / I Surrender All (Medley)
+hymns grace oUHcofV1tLo | Amazing Grace / Be Thou My Vision / Come Thou Fount (Medley)
+hymns faith fLWAI6KRlsQ | Great Is Thy Faithfulness
+hymns praise 48i4l1715uc | How Great Thou Art
+hymns grace ZeYTPIAlJOg | Rock of Ages
+hymns forgiveness b6RVY5Ew1bE | There Is a Fountain Filled with Blood
+hymns comfort ITSgx2ZToY4 | Leaning on the Everlasting Arms
+hymns forgiveness PH4EixGZow8 | Nothing but the Blood of Jesus
+hymns faith N2wSH1gzP2U | My Hope Is Built / The Solid Rock
+hymns strength zXQEJSe_8QM | A Mighty Fortress Is Our God
+hymns praise ZlNr96_Ud-o | This Is My Father's World
+hymns grace _XeBBSvXujw | I Stand Amazed
+hymns faith 7L1zdzLqvbw | The Church's One Foundation
+hymns praise haisvt45Kdc | All Creatures of Our God and King
+hymns faith LOuw3rLY7Zg | Blessed Assurance
+hymns grace XKOoeTbjSeI | Come Thou Fount
+hymns gospel cXFQuxZF61Q | When I Survey
+hymns praise VGAaRtkovZQ | Praise to the Lord, the Almighty (Live)
+hymns strength cY6k2QhdCn0 | How Firm a Foundation (Live)
+hymns faith rpYM6Et_hVY | He Leadeth Me (Live)
+hymns wisdom clqdCXxqYvI | Be Thou My Vision (Live)
+hymns faith ZvXPKRWeaJg | Great Is Thy Faithfulness
+hymns gospel H2rojHcjJVU | I Will Sing of My Redeemer
+hymns grace lW_3iaTCgu4 | Come Thou Fount of Every Blessing
+hymns love 84JLuArLvGA | Here Is Love
+hymns praise EueRjHaGbS4 | How Great Thou Art
+hymns praise sI6ZkTbUgW4 | Holy, Holy, Holy (We Bow Before Thee)
+hymns wisdom WZBOSfiH8Rk | Be Thou My Vision
+hymns faith NT0HcAr9aeI | Great Is Thy Faithfulness (with CeCe Winans)

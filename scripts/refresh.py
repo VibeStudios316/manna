@@ -34,10 +34,11 @@ MUSIC = {'Alan Jackson - Topic', 'Alison Krauss - Topic', 'Andrae Crouch - Topic
          'Shane & Shane - Topic', 'Skillet', 'Slugs & Bugs', 'St. Olaf College', 'Switchfoot', 'Taryn Harbridge', 'Tenebrae Choir',
          'The Choir of Trinity College Cambridge', 'The Clark Sisters - Topic', 'The Collingsworth Family', 'The Corner Room', 'The Worship Initiative - Topic',
          'Thousand Foot Krutch', 'for KING + COUNTRY', 'We Are Messengers', 'Jon Reddick', 'Peter Burton', 'ELEVATION RHYTHM', 'Lauren Daigle', 'MercyMe',
-         'Micah Tyler', 'Cochren & Co.', 'Forrest Frank', 'Phil Wickham', 'CeCe Winans', 'Elevation Worship'}
+         'Micah Tyler', 'Cochren & Co.', 'Forrest Frank', 'Phil Wickham', 'CeCe Winans', 'Elevation Worship',
+         'Norton Hall Band - Topic', 'Fernando Ortega - Topic', 'Anthem Lights'}
 NAMES = {'wheatoncollege': 'Wheaton College', 'LaityLodge': 'Laity Lodge', 'Regent College (Vancouver, BC)': 'Regent College',
          'mercymeVEVO': 'MercyMe', 'TimTimmonsVEVO': 'Tim Timmons', 'Tim Timmons': 'Tim Timmons', 'JeremyCampVEVO': 'Jeremy Camp', 'MatthewWestVEVO': 'Matthew West', 'SCChapmanVEVO': 'Steven Curtis Chapman',
-         'GaitherVEVO': 'Gaither Music', 'zachwilliamsVEVO': 'Zach Williams', 'MattRedmanVEVO': 'Matt Redman', 'ChrisTomlinVEVO': 'Chris Tomlin',
+         'GaitherVEVO': 'Gaither Music', 'carrieunderwoodVEVO': 'Carrie Underwood', 'zachwilliamsVEVO': 'Zach Williams', 'MattRedmanVEVO': 'Matt Redman', 'ChrisTomlinVEVO': 'Chris Tomlin',
          'PhilWickhamVEVO': 'Phil Wickham', 'PassionVEVO': 'Passion', 'AndrewPetersonVEVO': 'Andrew Peterson', 'ChrisRiceVEVO': 'Chris Rice',
          'KingsKVEVO': 'Kings Kaleidoscope', 'TheSelahVideos': 'Selah', 'CeCeWinansVEVO': 'CeCe Winans', 'EdwinHawkinsVEVO': 'The Edwin Hawkins Singers',
          'ErnieHaase': 'Ernie Haase & Signature Sound', 'JoeyRoryVEVO': 'Joey + Rory', 'HulveyVEVO': 'Hulvey', 'REDVEVO': 'Red', 'ThirdDayVEVO': 'Third Day',
