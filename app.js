@@ -130,16 +130,29 @@ function bring(card) {
   if (v.id === BSB.id) return;
   const show = got => {
     if (!cards.includes(card) || card.asked !== v.id) return;
-    card.waits = false;
+    card.waits = false; card.late = null;
     card.item = { ...base, ...(got || { abbr: BSB.abbr }) };
     if (card.full) fill(card);
   };
   let late = false;
-  card.waits = true;
-  const timer = setTimeout(() => { late = true; show(); }, 2500);
-  inVersion(base.ref, v).catch(() => null).then(got => { clearTimeout(timer); if (!late || got && cards[now] !== card) show(got); });
+  card.waits = true; card.late = null; card.missed = false;
+  const timer = setTimeout(() => { late = true; show(); }, 6000);
+  // A weak connection gets a second try right away. What the server refuses, or asks us to slow down for, does not.
+  const lost = e => ![403, 404, 429].includes(e.status);
+  inVersion(base.ref, v).catch(async e => { if (!lost(e)) return null; await wait(1000); return inVersion(base.ref, v); })
+    .catch(e => { card.missed = lost(e) && (card.tries = (card.tries || 0) + 1) < 3; return null; }).then(got => {
+      clearTimeout(timer);
+      if (card.asked !== v.id) return;
+      if (!late || got && (cards[now] !== card || $('opening'))) show(got); else if (got) card.late = () => show(got);
+    });
 }
-const bringNext = () => { for (const c of cards.slice(now + 1, now + 5)) bring(c); };
+// Fetches the next verses ahead, and puts right those nearby that had to stand there in the BSB.
+function bringNext() {
+  cards.slice(Math.max(0, now - 2), now + 5).forEach(c => {
+    if (c === cards[now]) return;
+    if (c.late) c.late(); else if (c.missed) { c.asked = null; bring(c); if (c.full) fill(c); } else if (cards.indexOf(c) > now) bring(c);
+  });
+}
 function fill(card) {
   bring(card);
   const i = card.item, v = taste.votes[i.id]?.v || 0;
@@ -2068,7 +2081,7 @@ function passagePicked() {
 // languages, so outside English a chapter must have as many verses as here, and the psalms, which often count differently, stay out.
 const asked = {};
 async function inVersion(ref, v) {
-  await yvReady;
+  if (!v.file && !v.esv) await yvReady;  // only YouVersion's versions need its key
   const [, book, n, from, to = from] = /^(.+) (\d+):(\d+)(?:-(\d+))?$/.exec(ref) || [];
   if (!book || !v.file && !v.esv && !yv.key) return null;
   const english = v.file || base(v) === 'en', here = code(book, n);
