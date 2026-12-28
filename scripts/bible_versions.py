@@ -1,7 +1,7 @@
 """Lists every Bible the YouVersion app key can open, for the version picker, and reports how that went without showing the key.
 
 Usage (deploy.yml): python3 scripts/bible_versions.py _site/data/versions.json
-If YouVersion does not answer, the site goes online with the list in data/versions.json, from 2026-12-27.
+If YouVersion does not answer, the site goes online with the list in data/versions.json, from 2026-12-28.
 """
 import json, os, sys, urllib.error, urllib.parse, urllib.request
 KEY = os.environ.get('YOUVERSION_APP_KEY', '').strip()
@@ -31,6 +31,13 @@ def main():
         page = got.get('next_page_token')
     for r in rows:
         if r['id'] in audio: r['audio'] = audio[r['id']]
+    # The list leaves out the copyright line of most versions, and the publishers want it shown under their text.
+    for r in rows:
+        if r['copyright'] or not r['language_tag'].startswith('en'): continue
+        status, got = get(f"/v1/bibles/{r['id']}")
+        if status != 200: print(f"Version {r['id']} answered {status}"); continue
+        r['copyright'] = got.get('copyright') or ''
+        print(r['id'], r['localized_abbreviation'], '|', r['copyright'][:300] or f'no copyright line, only {sorted(got)}')
     with open(sys.argv[1], 'w', encoding='utf-8') as f: json.dump(rows, f, ensure_ascii=False, separators=(',', ':'))
     print(f'::notice title=YouVersion::{len(rows)} Bibles in {len({r["language_tag"] for r in rows})} languages, {len(audio)} with a recording')
 

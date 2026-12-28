@@ -1629,13 +1629,14 @@ async function versionPage(k = base(reader.version)) {
   if (yv.key && !versions[k]) versions[k] = await yv.versions(k).catch(() => null);
   const box = $('versions');
   if (box?.dataset.of !== k) return;  // something else was opened meanwhile
-  const got = versions[k], own = k === 'en' ? [BSB, KJV] : [], others = (got || []).filter(v => !own.some(o => o.id === v.id)).sort((a, b) => a.title.localeCompare(b.title));
+  const got = versions[k], own = k === 'en' ? [BSB, ...FIRST.map(id => got?.find(v => v.id === id)).filter(Boolean), KJV] : [], others = (got || []).filter(v => !own.some(o => o.id === v.id)).sort((a, b) => a.title.localeCompare(b.title));
   const list = (rows, id = '') => `<ul${id}>${rows.map(v => `<li><button type="button" data-version="${v.id}" data-of="${esc(k)}" ${v.id === reader.version.id ? 'aria-current="true"' : ''}><small>${esc(v.abbr)}</small><b lang="${esc(v.tag || 'en')}" dir="auto">${esc(v.title)}</b></button></li>`).join('')}</ul>`;
   const links = ELSEWHERE.filter(([id]) => !others.some(v => v.id === id)).map(([id, abbr, title]) => `<li><a target="_blank" rel="noopener" href="https://www.bible.com/bible/${id}/${code(reader.book, reader.chapter)}.${abbr}"><small>${abbr}</small><b>${title}</b></a></li>`).join('');
   box.outerHTML = `${yv.key ? `<p><button type="button" class="more" id="languages">Language: ${esc(language(k))}</button></p>` : ''}${list(own.length ? own : others, ' id="versions"')}
-    ${own.length ? `${links ? `<h3>Read in the Bible App</h3><ul>${links}</ul>` : ''}${others.length ? `<h3>More versions here</h3>${list(others)}` : ''}` : ''}
+    ${own.length ? `${others.length ? `<h3>More versions here</h3>${list(others)}` : ''}${links ? `<h3>Read in the Bible App</h3><ul>${links}</ul>` : ''}` : ''}
     ${got ? '<p>Search, the feed and reading offline use the Berean Standard Bible.</p>' : '<p>Other versions could not load. They need a connection to YouVersion.</p>'}`;
 }
+const FIRST = [111, 2692, 100, 1588];  // NIV, NASB, NASB 1995 and Amplified stand at the top of the English versions
 const MAIN = 'en es de fr pt it nl pl uk zh hi ar id fil ja'.split(' ');  // listed first, the rest by name
 async function languagePage() {
   open('<h1>Languages</h1><p id="tongues">Loading…</p>');
