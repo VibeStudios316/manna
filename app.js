@@ -2214,8 +2214,15 @@ function offerReminder() {
 setTimeout(offerReminder, 2500);
 
 // ---------- opening ----------
-// The sunrise plays for about three seconds. A tap ends it, and it never outlasts them unless the feed is still loading.
-const SUNRISE = still.matches ? 1900 : 2900;
+// The sunrise stays for this long after it has appeared, however long the page took to arrive. A tap ends it.
+const SUNRISE = still.matches ? 2200 : 3200;
+let visible = document.hidden ? Infinity : 0;  // Safari may load the page unseen while the address is being typed
+document.addEventListener('visibilitychange', () => { if (visible === Infinity && !document.hidden) visible = performance.now(); });
+function onScreen(box) {
+  const sun = box.querySelector('.sun').getAnimations?.()[0];
+  const from = sun ? sun.startTime ?? Infinity : performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0;
+  return Math.max(0, performance.now() - Math.max(from, visible));
+}
 let sunUp = false;
 function opened(ask) {
   const box = $('opening');
@@ -2223,7 +2230,8 @@ function opened(ask) {
   const end = () => { if (sunUp) return; sunUp = true; ask ? askTopics(box) : leave(box); };
   box.addEventListener('click', end);
   if (hurry) return end();
-  setTimeout(end, Math.max(0, SUNRISE - performance.now()));
+  const wait = () => { const left = SUNRISE - onScreen(box); left > 0 ? setTimeout(wait, Math.max(left, 50)) : end(); };
+  wait();
 }
 let hurry = false;  // tapped before the feed was there
 $('opening')?.addEventListener('click', () => { hurry = true; });
