@@ -233,6 +233,10 @@ output { font-variant-numeric:tabular-nums; font-weight:600; }
 .looks ~ h2 { font-size:20px; margin:26px 0 8px; }
 .chips { display:flex; flex-wrap:wrap; gap:8px; }
 dialog .chips .more { margin:0; }
+dialog blockquote + .chips { margin:16px 0 4px; }
+.voice h3 { margin:22px 0 4px; font-size:22px; }
+.voice h4 { margin:14px 0 0; font-size:16px; }
+.voice p { margin:6px 0 10px; }
 dialog .chips [aria-pressed=false] { background:var(--tint); color:inherit; }
 #page .later-list li { display:flex; align-items:center; border-bottom:1px solid var(--line); }
 #page .later-list li button { border:0; }

@@ -14,6 +14,8 @@ An endless feed of Bible verses, prayers, devotionals, hymns, historic Christian
 
 Nothing in the feed is generated. Every verse, prayer, reading and quote comes from a named source, and `scripts/check_text.py` compares each verse with the Bible publisher's own file on every change.
 
+- `scripts/build_comments.py` builds `data/comments/`, the commentary shown for a verse in the Bible: Matthew Henry's Concise Commentary and Spurgeon's own words from The Treasury of David, both public domain.
+- `scripts/more_verses.py` adds the verses named in `scripts/more_verses.txt` to the feed, word for word from `data/bible.txt`.
 - `scripts/build_content.py` and `scripts/build_library.py` build the text in `data/` from public domain sources. Each script names its sources.
 - `scripts/build_more.py` builds the Gospel section, George MacDonald's *Diary of an Old Soul* (one verse a day) and the author passages. It copies every passage out of the book itself. `refresh.py` adds the next passage in line on Mondays, Wednesdays and Fridays; to add more, put them in `PASSAGES`.
 - `scripts/quotes.json` holds short quotes from authors still under copyright, such as C.S. Lewis, Billy Graham and J.I. Packer.

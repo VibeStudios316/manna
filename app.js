@@ -1288,6 +1288,7 @@ const fromFile = async (f, book, n) => {
 const COLORS = { ffec5b: 'Yellow', b4ffc1: 'Green', bbf4ff: 'Blue', ffdca7: 'Orange', ffcff8: 'Pink', dfdcff: 'Purple' };  // the Bible App's own
 const reader = { book: 'John', chapter: 1, size: 19, saved: [], version: BSB };
 try { Object.assign(reader, JSON.parse(store?.getItem('manna-bible') || '{}')); } catch {}
+if (!Array.isArray(reader.quiet)) reader.quiet = [];  // commentary writers switched off
 reader.saved = Array.isArray(reader.saved) ? reader.saved.filter(proper) : [];
 if (!Number.isInteger(reader.version?.id) || reader.version.file && reader.version.file !== KJV.file) reader.version = BSB;
 const keepReader = () => { try { store?.setItem('manna-bible', JSON.stringify(reader)); } catch {} };
@@ -1566,12 +1567,13 @@ function pick(n) {
   if (box.hidden) return;
   const { ref, list, first } = passagePicked(), now = list.map(v => marks.color(reader.version.id, `${code(reader.book, reader.chapter)}.${v}`));
   box.innerHTML = `<p>${esc(ref.replace(reader.book, inBook(reader.book)))}</p><div class="colors">${Object.entries(COLORS).map(([c, name]) => `<button type="button" data-verses="mark" data-color="${c}" aria-label="Highlight in ${name.toLowerCase()}" aria-pressed="${now.every(x => x === c)}"><i style="background:#${c}"></i></button>`).join('')}${now.some(Boolean) ? '<button type="button" data-verses="mark" data-color="">Clear</button>' : ''}</div>
-    <div><button type="button" data-verses="save">${taste.saved.includes(savedId(ref)) ? 'Unsave' : 'Save'}</button><button type="button" data-verses="share">Share</button><a target="_blank" rel="noopener" href="${esc(bibleApp(reader.book, reader.chapter, first[0] === first[1] ? `${first[0]}` : `${first[0]}-${first[1]}`))}">Bible App</a><a target="_blank" rel="noopener" href="${esc(blueLetter(reader.book, reader.chapter, first[0]))}" aria-label="Study this verse in Blue Letter Bible">Study this verse</a></div>`;
+    <div><button type="button" data-verses="save">${taste.saved.includes(savedId(ref)) ? 'Unsave' : 'Save'}</button><button type="button" data-verses="share">Share</button><button type="button" data-verses="comments">Commentary</button><a target="_blank" rel="noopener" href="${esc(bibleApp(reader.book, reader.chapter, first[0] === first[1] ? `${first[0]}` : `${first[0]}-${first[1]}`))}">Bible App</a><a target="_blank" rel="noopener" href="${esc(blueLetter(reader.book, reader.chapter, first[0]))}" aria-label="Study this verse in Blue Letter Bible">Study this verse</a></div>`;
 }
 const savedId = ref => `b-${reader.version.id === BSB.id ? '' : reader.version.abbr + '-'}${ref}`;
 $('picked').addEventListener('click', e => {
   const b = e.target.closest('[data-verses]'), what = b?.dataset.verses;
   if (!what) return;
+  if (what === 'comments') return commentsPage();
   const { ref, text, list } = passagePicked(), i = { id: savedId(ref), kind: 'verse', theme: 'faith', text, ref, source: reader.version.title };
   if (what === 'share') return share({ ...i, ref: ref.replace(reader.book, inBook(reader.book)) });
   if (what === 'save') {
@@ -1585,6 +1587,39 @@ $('picked').addEventListener('click', e => {
     paint(); syncMarks();
   }
   keepReader(); pick();
+});
+// What two old writers said about the verses picked. scripts/build_comments.py makes the files, one for each book (for each psalm, with Spurgeon).
+const VOICES = {
+  henry: { name: 'Matthew Henry', from: 'Concise Commentary on the Whole Bible', file: c => `henry/${c}`, none: 'Nothing on this verse.' },
+  spurgeon: { name: 'Charles Spurgeon', from: 'The Treasury of David', file: (c, n) => c === 'PSA' ? `spurgeon/PSA/${n}` : `spurgeon/${c}`, none: 'Nothing on this verse. Spurgeon’s commentary covers the Psalms. For the rest of the Bible, his daily readings appear here when one is about the verse.' },
+};
+const comments = {};  // the files that were read already
+async function commentsOn(voice, book, chapter, list) {
+  const c = CODES[search.books.indexOf(book)], file = VOICES[voice].file(c, chapter);
+  comments[file] ||= fetch(`data/comments/${file}.json`).then(r => r.ok ? r.json() : r.status === 404 ? {} : Promise.reject()).catch(e => { delete comments[file]; throw e; });
+  return ((await comments[file])[chapter] || []).filter(([a, b]) => list.some(v => v >= a && v <= b));
+}
+const slanted = t => paras(t).replace(/\*([^*]+)\*/g, '<em>$1</em>').replaceAll('*', '');
+async function commentsPage() {
+  const { ref, list, text } = passagePicked(), { book, chapter } = reader;
+  open(`<h2>${esc(ref.replace(book, inBook(book)))}</h2><blockquote>${esc(text)}</blockquote>
+    <div class="chips" role="group" aria-label="Writers">${Object.entries(VOICES).map(([v, { name }]) => `<button type="button" class="more" data-voice="${v}" aria-pressed="${!reader.quiet.includes(v)}">${name}</button>`).join('')}</div>
+    ${Object.entries(VOICES).map(([v, { name }]) => `<section class="voice" data-of="${v}" ${reader.quiet.includes(v) ? 'hidden' : ''}><h3>${name}</h3><p>Opening…</p></section>`).join('')}`);
+  for (const [v, { name, from, none }] of Object.entries(VOICES)) {
+    const box = $('page').querySelector(`[data-of=${v}]`);
+    commentsOn(v, book, chapter, list).then(rows => {
+      box.innerHTML = `<h3>${name}</h3>` + (rows.map(([a, b, words, work]) => `<h4>${a === b ? `Verse ${a}` : `Verses ${a} to ${b}`}</h4>${slanted(words)}<p class="by">${esc(work || from)}</p>`).join('') || `<p>${none}</p>`);
+    }, () => { box.innerHTML = `<h3>${name}</h3><p>This could not load. Check your connection and try again.</p>`; });
+  }
+}
+$('page').addEventListener('click', e => {
+  const b = e.target.closest('[data-voice]');
+  if (!b) return;
+  const v = b.dataset.voice, off = b.ariaPressed === 'true';
+  b.ariaPressed = !off;
+  reader.quiet = [...reader.quiet.filter(x => x !== v), ...off ? [v] : []];
+  $('page').querySelector(`[data-of=${v}]`).hidden = off;
+  keepReader();
 });
 $('bible').addEventListener('click', e => {
   const line = e.target.closest('.line'), b = e.target.closest('button');

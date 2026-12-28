@@ -58,6 +58,20 @@ for path in [DATA / 'devotionals.json', DATA / 'library.json', DATA / 'passages.
     for row in json.loads(path.read_text(encoding='utf-8')):
         if re.search(r"negro|papist|popish|romanis[mt]", json.dumps(row), re.I): bad.append((path.name, row['id'], 'has a name that hurts'))
 
+# The commentary: every part names verses that exist, and none has such a name.
+last = {}
+for ref in official:
+    book, chapter, verse = re.match(r'(.+) (\d+):(\d+)$', ref).groups()
+    last[book, int(chapter)] = int(verse)
+codes = re.search(r"CODES = '([^']+)'", (DATA.parent / 'app.js').read_text(encoding='utf-8'))[1].split()
+names = dict(zip(codes, dict.fromkeys(b for b, _ in last)))
+for path in sorted((DATA / 'comments').rglob('*.json')):
+    code = 'PSA' if path.parent.name == 'PSA' else path.stem
+    for chapter, rows in json.loads(path.read_text(encoding='utf-8')).items():
+        for first, end, text, *_ in rows:
+            if not (1 <= first <= end <= last.get((names[code], int(chapter)), 0)): bad.append((str(path), chapter, first, end, 'no such verses'))
+            if not text.strip() or re.search(r'negro|papist|popish|popery|romanis[mt]|[<>]|&\w+;', text, re.I): bad.append((str(path), chapter, first, 'text'))
+
 print(f'{len(official)} verses in the official text. Checked {count} verses in the feed, and all {len(shipped)} in search.')
 print(f'{len(titles)} passages leave out a title or music note:', *titles, sep='\n  ')
 for b in bad: print('DIFFERENT:', *b, sep='\n  ')
