@@ -1137,7 +1137,7 @@ function aboutPage() {
     <p>Scroll through Bible verses, prayers, devotionals, hymns, music, podcasts and short videos from Christian pastors, authors and artists. You can also read the whole Bible and learn what the gospel is.</p>
     <p>The name comes from Exodus 16, where God fed His people in the wilderness with manna, bread from heaven, day by day. We hope what you find here encourages you every day.</p>
     <h3>Where the words come from</h3>
-    <p>Verses in the feed are from the Berean Standard Bible, which is in the public domain. Prayers come from the Bible or from historic Christian prayer books. The older books, such as Spurgeon’s, are in the public domain, and newer authors appear only in short quotes. Every prayer, quote and devotional names its author or source. Videos and podcasts play from the ministries that made them.</p>
+    <p>Every verse names the Bible version it is taken from. Prayers come from the Bible or from historic Christian prayer books. The older books, such as Spurgeon’s, are in the public domain, and newer authors appear only in short quotes. Every prayer, quote and devotional names its author or source. Videos and podcasts play from the ministries that made them.</p>
     <h3>Your privacy</h3>
     <p>Your likes, your history and your streak stay on this device.</p>
     <h3>Contact Us</h3><p class="link">${CONTACT}</p><p class="tries"><a class="more" href="mailto:${CONTACT}">Send an email</a><button type="button" class="more" data-copy="${CONTACT}">Copy address</button></p>`);
@@ -1400,6 +1400,8 @@ const CODES = 'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH E
 const bibleApp = (book, n, verses = '') => `https://www.bible.com/bible/${reader.version.id}/${code(book, n)}${verses && '.' + verses}.${reader.version.abbr}`;
 const code = (book, n) => `${CODES[search.books.indexOf(book)]}.${n}`;  // JHN.3
 const BSB = { id: 3034, abbr: 'BSB', title: 'Berean Standard Bible', copyright: 'Public domain' };
+// The Bible tab opens in the NIV until someone picks another version. It comes from YouVersion; without a connection the BSB stands in.
+const NIV = { id: 111, tag: 'en', abbr: 'NIV', title: 'New International Version', copyright: 'The Holy Bible, New International Version® NIV® Copyright © 1973, 1978, 1984, 2011 by Biblica, Inc.® Used by Permission of Biblica, Inc.® All rights reserved worldwide.' };
 const KJV = { id: 1, abbr: 'KJV', title: 'King James Version', copyright: 'Public domain', file: 'data/kjv.txt' };
 // Blue Letter Bible has its own codes for some books. It does not carry the Berean Standard Bible, so links open the King James Version.
 const BLB = { RUT: 'rth', EZK: 'eze', JOL: 'joe', NAM: 'nah', MRK: 'mar', PHP: 'phl', '1JN': '1jo', '2JN': '2jo', '3JN': '3jo', JUD: 'jde' };
@@ -1421,6 +1423,9 @@ try { Object.assign(reader, JSON.parse(store?.getItem('manna-bible') || '{}')); 
 if (!Array.isArray(reader.quiet)) reader.quiet = [];  // commentary writers switched off
 reader.saved = Array.isArray(reader.saved) ? reader.saved.filter(proper) : [];
 if (!Number.isInteger(reader.version?.id) || reader.version.file && reader.version.file !== KJV.file) reader.version = BSB;
+// Whoever read or highlighted in a version before the NIV became the first one stays with it.
+reader.picked ??= reader.version.id !== BSB.id || Object.keys(reader.colors || {}).some(k => k.startsWith(BSB.id + '/')) || !!reader.marks;
+if (!reader.picked) reader.version = NIV;
 const keepReader = () => { try { store?.setItem('manna-bible', JSON.stringify(reader)); } catch {} };
 const yv = new YouVersion(store), marks = new Marks(reader, yv, keepReader);
 let rows = [];  // the verses on the page
@@ -1466,6 +1471,7 @@ function closeBible() {
 }
 let drawing = 0;
 async function drawChapter(from = 0, to = 0) {
+  if (!reader.picked && !yv.key) reader.version = BSB;
   if (tape && tape.of !== hereNow()) stopTape();
   const { book, chapter: n, version } = reader, next = nextChapter(1), turn = ++drawing, top = reader.top || 0;
   document.documentElement.style.setProperty('--read', reader.size + 'px');
@@ -1484,6 +1490,7 @@ async function drawChapter(from = 0, to = 0) {
     else try { const got = version.file ? await fromFile(version.file, book, n) : await yv.chapter(version.id, code(book, n)); if (turn !== drawing) return; rows = got; }
     catch (e) { why = e.status === 403 ? `${version.title} is not open to this app.` : e.status === 404 ? `${version.title} does not include this chapter.` : `${version.title} could not load. ${e.status === 429 ? `YouVersion is taking a break from requests. Try again in ${Math.max(1, Math.ceil(yv.resting() / 60e3))} minutes.` : 'Check your connection.'}`; }
     if (turn !== drawing) return;
+    if (!rows.length && !reader.picked) { reader.version = BSB; return drawChapter(from, to); }
     if (!rows.length) { stopTape(); $('chapter').innerHTML = `${head}<p>${esc(why || 'This chapter is empty in this version.')}</p><p><button type="button" class="more" data-version="${BSB.id}">Read it in the ${BSB.title}</button></p>${end}`; return; }
   }
   $('chapter').innerHTML = head
@@ -1629,7 +1636,7 @@ async function versionPage(k = base(reader.version)) {
   if (yv.key && !versions[k]) versions[k] = await yv.versions(k).catch(() => null);
   const box = $('versions');
   if (box?.dataset.of !== k) return;  // something else was opened meanwhile
-  const got = versions[k], own = k === 'en' ? [BSB, ...FIRST.map(id => got?.find(v => v.id === id)).filter(Boolean), KJV] : [], others = (got || []).filter(v => !own.some(o => o.id === v.id)).sort((a, b) => a.title.localeCompare(b.title));
+  const got = versions[k], own = k === 'en' ? [...FIRST.map(id => got?.find(v => v.id === id)).filter(Boolean), BSB, KJV] : [], others = (got || []).filter(v => !own.some(o => o.id === v.id)).sort((a, b) => a.title.localeCompare(b.title));
   const list = (rows, id = '') => `<ul${id}>${rows.map(v => `<li><button type="button" data-version="${v.id}" data-of="${esc(k)}" ${v.id === reader.version.id ? 'aria-current="true"' : ''}><small>${esc(v.abbr)}</small><b lang="${esc(v.tag || 'en')}" dir="auto">${esc(v.title)}</b></button></li>`).join('')}</ul>`;
   const links = ELSEWHERE.filter(([id]) => !others.some(v => v.id === id)).map(([id, abbr, title]) => `<li><a target="_blank" rel="noopener" href="https://www.bible.com/bible/${id}/${code(reader.book, reader.chapter)}.${abbr}"><small>${abbr}</small><b>${title}</b></a></li>`).join('');
   box.outerHTML = `${yv.key ? `<p><button type="button" class="more" id="languages">Language: ${esc(language(k))}</button></p>` : ''}${list(own.length ? own : others, ' id="versions"')}
@@ -1657,7 +1664,7 @@ async function setVersion(id, k) {
   if (!v) return;
   if (sheet.open) sheet.close();
   if (v !== BSB && !v.file && !v.shelf) v.shelf = await yv.books(v.id).catch(() => null);
-  reader.version = v; reader.top = 0;
+  reader.version = v; reader.picked = true; reader.top = 0;
   reader.chapter = Math.min(reader.chapter, chaptersIn(reader.book));  // some versions divide a book differently
   drawChapter();
 }

@@ -22,7 +22,7 @@ CHANNELS = {'Desiring God', 'The Gospel Coalition', 'Gospel in Life', 'Grace to 
             'Gavin Ortlund', 'Sean McDowell', 'THE BEAT by Allen Parr', 'Daily Disciple', 'Spoken Gospel', 'Got Questions Ministries', 'Union Theology', 'Stand to Reason',
             'Every Woman a Theologian', 'The Village Church - Flower Mound',
             'Chip Ingram', 'HarperChristian Resources', 'Focus on the Family', 'wheatoncollege', 'NavPress', 'LaityLodge', 'Fuller Seminary',
-            'Regent College (Vancouver, BC)', 'Vision Video', 'OMF International'}
+            'Regent College (Vancouver, BC)', 'Vision Video', 'OMF International', 'Tim Timmons'}
 # Channels for scripts/music.txt only. NAMES gives the artist where the channel is called something else.
 MUSIC = {'Alan Jackson - Topic', 'Alison Krauss - Topic', 'Andrae Crouch - Topic', 'Andrew Peterson - Topic', 'Audio Adrenaline - Topic', 'Big Daddy Weave',
          'Billy Blue Records', 'Brooklyn Tabernacle Choir - Topic', 'Caroline Cobb', 'Casting Crowns', 'Celtic Worship', 'David Im', 'Ellie Holcomb',
@@ -34,7 +34,7 @@ MUSIC = {'Alan Jackson - Topic', 'Alison Krauss - Topic', 'Andrae Crouch - Topic
          'The Choir of Trinity College Cambridge', 'The Clark Sisters - Topic', 'The Collingsworth Family', 'The Corner Room', 'The Worship Initiative - Topic',
          'Thousand Foot Krutch', 'for KING + COUNTRY'}
 NAMES = {'wheatoncollege': 'Wheaton College', 'LaityLodge': 'Laity Lodge', 'Regent College (Vancouver, BC)': 'Regent College',
-         'mercymeVEVO': 'MercyMe', 'JeremyCampVEVO': 'Jeremy Camp', 'MatthewWestVEVO': 'Matthew West', 'SCChapmanVEVO': 'Steven Curtis Chapman',
+         'mercymeVEVO': 'MercyMe', 'TimTimmonsVEVO': 'Tim Timmons', 'Tim Timmons': 'Tim Timmons', 'JeremyCampVEVO': 'Jeremy Camp', 'MatthewWestVEVO': 'Matthew West', 'SCChapmanVEVO': 'Steven Curtis Chapman',
          'GaitherVEVO': 'Gaither Music', 'zachwilliamsVEVO': 'Zach Williams', 'MattRedmanVEVO': 'Matt Redman', 'ChrisTomlinVEVO': 'Chris Tomlin',
          'PhilWickhamVEVO': 'Phil Wickham', 'PassionVEVO': 'Passion', 'AndrewPetersonVEVO': 'Andrew Peterson', 'ChrisRiceVEVO': 'Chris Rice',
          'KingsKVEVO': 'Kings Kaleidoscope', 'TheSelahVideos': 'Selah', 'CeCeWinansVEVO': 'CeCe Winans', 'EdwinHawkinsVEVO': 'The Edwin Hawkins Singers',
@@ -58,14 +58,14 @@ SHORTS = {'desiringGod': ('Desiring God', 'faith'), 'ligonier': ('Ligonier Minis
           'dailydisciple': ('Daily Disciple', 'faith'), 'spokengospel': ('Spoken Gospel', 'gospel'), 'gotquestions': ('Got Questions', 'wisdom'),
           'uniontheology': ('Union Theology', 'grace'), 'STRvideos': ('Stand to Reason', 'faith'),
           'everywomanatheologian': ('Every Woman a Theologian', 'wisdom'), 'thevillagechurch': ('The Village Church', 'grace'),
-          'LivingontheEdgewithChipIngram': ('Chip Ingram', 'strength')}
+          'LivingontheEdgewithChipIngram': ('Chip Ingram', 'strength'), 'timtimmons': ('Tim Timmons', 'hope')}
 PER_CHANNEL = 60
 SEASON = re.compile(r'\b(christmas|advent|easter|good friday|new year|halloween)\b', re.I)  # not at the front all year
 POPULAR = 20  # of those, a channel's most watched
 # Announcements, adverts and event clips.
 PROMO = re.compile('|'.join([
     r"\b(double your|your gift|year-end|donat\w+|small group leader)\b",
-    r"\b(out now|available|officially out|tickets?|coming (soon|october)|join us|invite you to join|with us!|pre-?order|sign up|start class|full (video|episode))\b",
+    r"\b(out now|available|officially out|tickets?|coming (soon|october)|this friday|join us|invite you to join|with us!|pre-?order|sign up|start class|full (video|episode))\b",
     r"\b(apps?|download|dropbox|podcast series|podcast$|audiobook|listen to the sessions|live video|find out how|see what happened|free (online|resources|book)|reading plan)\b",
     r"\b(behind the scenes|bts|in the studio|meet the|event|tour|conference|weekend|highlights|gathered|declaration|proclaimed|lifted high|labor day|thanksgiving)\b",
     r"\b(help (cover|equip|make)|donat\w*|milestone|global (reach|community)|in \d+ languages|flip the script|got a group|join a conversation|with your group|daily devo\w*|happy easter|prepare him room|heard about god)\b",
