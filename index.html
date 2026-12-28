@@ -53,12 +53,12 @@
 </div>
 <script>if (location.hash === '#bible') document.getElementById('opening').remove();</script>
 <header id="top">
-  <button type="button" id="name" aria-label="Manna, all categories" aria-expanded="false" aria-controls="menu"><strong>Manna</strong><svg viewBox="0 0 24 24"><path d="m6 9.500 6 6 6-6"/></svg></button>
+  <button type="button" id="name" aria-label="Manna, menu" aria-expanded="false" aria-controls="menu"><strong>Manna</strong><svg viewBox="0 0 24 24"><path d="m6 9.500 6 6 6-6"/></svg></button>
   <button type="button" id="find" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5"/></svg></button>
   <nav id="kinds" aria-label="What to show"></nav>
   <nav id="genres" aria-label="Music" hidden><button type="button" id="adfree" role="switch" aria-checked="false">Ad-free<i></i></button></nav>
   <div id="shade" hidden></div>
-  <nav id="menu" aria-label="All categories" hidden></nav>
+  <nav id="menu" aria-label="Menu" hidden></nav>
 </header>
 
 <div id="window"><main id="feed" tabindex="-1" aria-label="Feed"><p id="loading">Opening your feed…</p></main></div>
@@ -82,6 +82,7 @@
 </section>
 <div id="picked" hidden></div>
 
+<div id="air" role="region" aria-label="Now playing" hidden><button type="button" id="air-play" aria-label="Play"></button><button type="button" id="air-more" aria-label="Speed and sleep timer"><b id="air-title"></b><small id="air-time"></small></button><button type="button" id="air-off" aria-label="Stop"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <footer id="tabs">
   <button type="button" id="tab-feed" aria-label="Feed" title="Feed" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 13.500C3 9.500 7 7 12 7s9 2.500 9 6.500V16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path class="in" d="m7.500 10.500 1.500 3M11.500 9.500l1.500 3.500M15.500 10l1.500 3"/></svg></button>
   <button type="button" id="tab-shorts" aria-label="Shorts" title="Shorts"><svg viewBox="0 0 24 24"><rect x="5.500" y="3" width="13" height="18" rx="3"/><path class="in" d="m10.250 8.750 4.750 3.250-4.750 3.250z"/></svg></button>

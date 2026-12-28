@@ -218,6 +218,27 @@ output { font-variant-numeric:tabular-nums; font-weight:600; }
 @media (max-height:640px) { :root { --gap:4px; --glass:52px; } }
 /* Saved to an iPhone's home screen, the bar stays above the line at the foot of the screen. */
 @supports (-webkit-touch-callout:none) { @media (display-mode:standalone) and (min-height:700px) { :root { --gap:22px; } } }
+/* What is playing, above the bottom bar. --dock grows by its height, so all that stands above the bar moves up. */
+[data-air] { --dock:calc(var(--gap) + var(--glass) + 58px); }
+#air { position:fixed; z-index:4; left:50%; bottom:calc(var(--gap) + var(--glass) + 6px); translate:-50% 0; width:min(420px, calc(100% - 24px)); height:52px; display:flex; align-items:center; border-radius:26px; overflow:hidden; background:var(--orb); color:var(--near); box-shadow:0 4px 18px #0003; }
+#air[hidden] { display:none; }
+#air::after { content:""; position:absolute; left:0; bottom:0; width:100%; height:3px; background:currentColor; opacity:.55; transform-origin:left; transform:scaleX(var(--part, 0)); }
+#air button { flex:none; width:52px; height:52px; padding:0; display:grid; place-items:center; }
+#air #air-more { flex:1; min-width:0; display:block; text-align:left; }
+#air b, #air small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.25; }
+#air b { font-size:15px; } #air small { font-size:13px; font-variant-numeric:tabular-nums; }
+#air svg { width:24px; height:24px; }
+#air-bar { width:100%; height:44px; accent-color:var(--pen); }
+#page h1 + #theme { font-size:20px; margin-top:6px; }
+.looks ~ h2 { font-size:20px; margin:26px 0 8px; }
+.chips { display:flex; flex-wrap:wrap; gap:8px; }
+dialog .chips .more { margin:0; }
+dialog .chips [aria-pressed=false] { background:var(--tint); color:inherit; }
+#page .later-list li { display:flex; align-items:center; border-bottom:1px solid var(--line); }
+#page .later-list li button { border:0; }
+#page .later-list [data-open] { flex:1; min-width:0; }
+#page .later-list [data-done] { flex:none; width:44px; height:44px; padding:0; display:grid; place-items:center; }
+.later-list svg { width:20px; height:20px; }
 #steps { position:fixed; z-index:3; right:28px; top:50%; translate:0 -50%; display:none; gap:12px; }
 #steps button { width:48px; height:48px; border-radius:50%; background:var(--orb); color:var(--near); display:grid; place-items:center; }
 #steps svg { width:24px; height:24px; }
@@ -411,6 +432,7 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 /* Saved and History */
 .two { display:flex; width:fit-content; padding:4px; border-radius:26px; background:var(--tint); margin-bottom:12px; }
 .two button { min-height:44px; padding:0 22px; border-radius:22px; font-weight:700; font-size:17px; }
+@media (max-width:374px) { .two button { padding:0 13px; font-size:16px; } }
 .two [aria-current] { background:var(--pen); color:var(--paper); }
 #page .part { display:block; height:4px; margin-top:8px; border-radius:2px; background:var(--line); overflow:hidden; }
 #page .part b { display:block; height:100%; background:#d9694f; }

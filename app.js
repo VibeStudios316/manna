@@ -6,7 +6,7 @@ try { store = window.localStorage; } catch {}
 const taste = new Taste(store), played = new Played(store), feed = $('feed'), sheet = $('sheet');
 const all = new Map();        // id -> item
 const items = [];
-let cards = [], now = -1, only = '', audio = null, audioCard = null, sound = taste.loud, lastSearch = '';
+let cards = [], now = -1, only = '', sound = taste.loud, lastSearch = '';
 
 // A preview inside Claude blocks players from other sites, so videos and podcasts become links there.
 const PREVIEW = document.documentElement.dataset.preview === 'yes';
@@ -68,6 +68,7 @@ const opening = (i, n) => { const out = []; let size = 0; for (const [k, t] of i
 
 const refButton = ref => `<button type="button" class="ref" data-do="chapter" aria-label="Read ${esc(ref)} in its chapter">${esc(ref)}</button>`;
 
+const laterButton = i => { const on = taste.later.includes(i.id); return `<button type="button" class="info" data-do="later" aria-pressed="${on}" aria-label="Save for later">${icon(on ? '<circle cx="12" cy="12" r="9"/><path d="m8 12.500 3 3 5.500-6"/>' : '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.500l3.500 2"/>')}Later</button>`; };
 const infoButton = `<button type="button" class="info" data-do="info">${icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.1"/>')}Info</button>`;
 const BODY = {
   verse: i => `<blockquote class="big ${size(i.text)}">${esc(i.text)}</blockquote>${refButton(i.ref)}`,
@@ -77,10 +78,10 @@ const BODY = {
     : `${devoHead(i)}<p class="read${i.poem ? ' verse' : ''}">${esc(i.poem ? i.text : clip(i.text || '', room(i)))}</p>${choices(!i.poem && (i.text || '').length > room(i) || i.title && i.quote ? '<button type="button" class="more" data-do="read">Read it all</button>' : '')}<p class="by">${esc(devoFoot(i))}</p>`),
   author: i => `<blockquote class="big ${size(i.text)}${LINES(i)}">${esc(clip(i.text, 430))}</blockquote>${i.text.length > 430 ? '<button type="button" class="more" data-do="read">Read it all</button>' : ''}<p class="by">${esc(i.source)}<span>${esc(i.ref)}</span></p>`,
   hymn: i => `<h2>${esc(i.title)}</h2><p class="read verse">${esc(i.stanzas[0])}</p>${i.stanzas.length > 1 ? '<button type="button" class="more" data-do="read">All verses</button>' : ''}<p class="by">${esc(i.source)}</p>`,
-  podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${i.year ? `Recorded in ${i.year}` : i.kind === 'music' ? 'No ads' : played.left(i.id) || mins(i.seconds)}</span></p>${infoButton}${PREVIEW
+  podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${i.year ? `Recorded in ${i.year}` : i.kind === 'music' ? 'No ads' : played.left(i.id) || mins(i.seconds)}</span></p>${i.kind === 'podcast' ? `<div class="from">${infoButton}${laterButton(i)}</div>` : infoButton}${PREVIEW
     ? `<a class="more" target="_blank" rel="noopener" href="${esc(i.audio)}">Listen</a>`
     : `<div class="player"><button type="button" data-do="play" aria-label="Play">${icon(PLAY)}</button><input type="range" min="0" max="1000" value="${Math.round(1000 * played.part(i.id))}" aria-label="Position"><output>${played.at(i.id) ? clock(played.at(i.id)) : mins(i.seconds)}</output></div>`}`,
-  video: (i, b) => `<div class="frame${i.tall ? ' tall' : ''}${taste.autoplay && !PREVIEW ? ' auto' : ''}">${poster(i, b)}</div><h2 class="small">${esc(i.title)}</h2><div class="from"><p class="by">${esc(i.source)}</p>${infoButton}</div>`,
+  video: (i, b) => `<div class="frame${i.tall ? ' tall' : ''}${taste.autoplay && !PREVIEW ? ' auto' : ''}">${poster(i, b)}</div><h2 class="small">${esc(i.title)}</h2><div class="from"><p class="by">${esc(i.source)}</p>${infoButton}${i.kind === 'music' ? '' : laterButton(i)}</div>`,
 };
 // In the Devotionals section every card also leads to the list of authors.
 const choices = button => only === 'devotional' ? `<div class="from">${button}<button type="button" class="info" data-do="books">Choose authors</button></div>` : button;
@@ -132,6 +133,7 @@ function fill(card) {
   card.full = true;
   if (i.kind === 'short') pauseIcon(card);
   if (!isVideo(i)) fit(card.el);
+  if (i.audio && i === onAir) drawAudio(card);
 }
 // Long text gets less landscape, then smaller type, until it fits the card.
 function fit(el) {
@@ -149,10 +151,10 @@ function fit(el) {
   el.classList.toggle('behind', over);
 }
 let resized;
-addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(() => { cards.forEach(c => c.full && !isVideo(c.item) && fit(c.el)); if (live) place(live, shortCard); }, 150); });
+function refit() { cards.forEach(c => c.full && !isVideo(c.item) && fit(c.el)); if (live) place(live, shortCard); if (spare?.holds) place(spare, cards.find(c => c.item.video === spare.holds && c.full)); }
+addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(refit, 150); });
 document.fonts?.ready.then(() => cards.forEach(c => c.full && !isVideo(c.item) && fit(c.el)));
 function empty(card) {
-  if (audioCard === card) return;
   card.el.textContent = ''; card.full = false;
 }
 
@@ -229,7 +231,7 @@ function rethink() {
   more();
 }
 function restart(first) {
-  stopAudio(); stopShort();
+  stopShort();
   for (const c of cards) { near.unobserve(c.el); here.unobserve(c.el); clearTimeout(c.timer); clearTimeout(c.liked); c.el.remove(); }
   for (const p of [live, spare]) p?.box.classList.remove('on');
   lastBgs = viewed ? [viewed] : [];  // a swipe to another section changes the colours too
@@ -281,7 +283,7 @@ function repaint() {
 const here = new IntersectionObserver(es => {
   for (const e of es) {
     const c = e.target.card;
-    if (!e.isIntersecting) { stopVideo(c); clearTimeout(c.timer); if (audioCard === c) stopAudio(); continue; }
+    if (!e.isIntersecting) { stopVideo(c); clearTimeout(c.timer); continue; }
     now = cards.indexOf(c);
     if (!c.full) fill(c);
     tint(c);
@@ -552,6 +554,7 @@ function stopShort() {
 }
 function setSound(on) {
   sound = on;
+  if (on && audio && !audio.paused) audio.pause();
   const c = cards[now];
   if (c && isVideo(c.item) && c.item.kind !== 'short') { c.told = performance.now(); c.asked = 0; tell(c, heardIn(c) ? 'unMute' : 'mute'); }
   for (const p of [live, spare]) if (p?.ready) on ? p.yt.unMute() : p.yt.mute();
@@ -588,59 +591,120 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) tast
 document.addEventListener('visibilitychange', () => rest(document.hidden || sheet.open || !$('bible').hidden));
 sheet.addEventListener('close', () => $('bible').hidden && rest(false));
 
+// Podcasts, recordings and radio play on while the person scrolls, reads the Bible or changes the section. The bar above the
+// bottom row (#air) shows what is on, and so does its card when that is in the feed.
+let audio = null, onAir = null, airs = '', nap = null;  // the player, its item, what a station is doing, and the sleep timer
+const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function stopAudio() {
   if (!audio) return;
   keepPlace();
-  audio.pause();
-  const b = audioCard.el.querySelector('[data-do=play]');
-  if (b) { b.innerHTML = icon(PLAY); b.ariaLabel = 'Play'; }
-  audio = audioCard = null;
+  const a = audio, i = onAir;
+  audio = onAir = null; sleep(0);
+  a.onpause = a.onerror = null; a.pause(); a.removeAttribute('src'); a.load();
+  for (const c of cards) if (c.item === i && c.full) drawAudio(c);
+  drawAir();
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
 }
-const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-function toggleAudio(c, b) {
-  if (audioCard === c) { audio.paused ? audio.play() : audio.pause(); return; }
-  stopAudio();
-  if (c.item.live) { tuneIn(c, b); return; }
-  const bar = c.el.querySelector('input'), out = c.el.querySelector('output'), a = new Audio(c.item.audio);
-  audio = a; audioCard = c;
-  played.add(c.item);
+function toggleAudio(c) {
+  if (onAir === c.item) return pauseAudio();
+  const bar = c.el.querySelector('input');
   // Goes on where the person stopped, or where they have moved the bar to before pressing play.
-  const moved = bar.value !== bar.defaultValue, from = () => moved ? a.duration * bar.value / 1000 : played.at(c.item.id);
-  let told = false, start = null, kept = 0;
+  playAudio(c.item, bar && bar.value !== bar.defaultValue ? bar.value / 1000 : null);
+}
+// A radio station has no place to go back to. After a pause it goes on with what is on the air by then.
+function pauseAudio() { if (!audio.paused) audio.pause(); else if (onAir.live) playAudio(onAir); else audio.play().catch(() => {}); }
+function playAudio(i, part = null) {
+  const timer = onAir === i && nap;  // a station that goes on keeps its sleep timer
+  if (timer) nap = null;
+  stopAudio();
+  nap = timer || null;
+  const a = new Audio(i.audio);
+  audio = a; onAir = i; airs = '';
+  played.add(i);
+  let told = false, start = i.live ? 0 : null, kept = 0;
   a.placed = false;
-  a.onloadedmetadata = () => { start = Math.min(from() || 0, a.duration - 1); if (start > 0) a.currentTime = start; };
-  a.onplay = () => { b.innerHTML = icon(PAUSE); b.ariaLabel = 'Pause'; };
-  a.onpause = () => { b.innerHTML = icon(PLAY); b.ariaLabel = 'Play'; if (audio === a) keepPlace(); };
-  a.onended = () => { played.finish(c.item.id); bar.value = 0; };
+  if (i.kind === 'podcast') a.defaultPlaybackRate = a.playbackRate = taste.speed;
+  if (!i.live) a.onloadedmetadata = () => { start = Math.min((part === null ? played.at(i.id) : a.duration * part) || 0, a.duration - 1); if (start > 0) a.currentTime = start; };
+  a.onplay = () => { airs = 'Connecting…'; if (sound) setSound(false); showAudio(); };  // one thing at a time: videos go on without sound
+  a.onplaying = () => { airs = 'On the air'; showAudio(); };
+  a.onwaiting = () => { airs = 'Connecting…'; showAudio(); };
+  a.onpause = () => {
+    if (i.live) { a.onerror = null; a.removeAttribute('src'); a.load(); } else keepPlace();
+    showAudio();
+  };
+  a.onended = () => { played.finish(i.id); stopAudio(); };
   a.ontimeupdate = () => {
-    if (!a.placed && start !== null) {  // some phones forget the first jump
+    if (!a.placed && start !== null && !i.live) {  // some phones forget the first jump
       a.placed = true;
       if (a.currentTime < start - 5) { a.currentTime = start; return; }
     }
-    if (a.duration) bar.value = 1000 * a.currentTime / a.duration;
-    out.textContent = clock(a.currentTime);
-    if (Math.abs(a.currentTime - kept) > 5) { kept = a.currentTime; keepPlace(); }
-    if (!told && a.currentTime > start + 60) { told = true; taste.enjoyed(c.item); }
+    if (!i.live) { showAudio(); if (Math.abs(a.currentTime - kept) > 5) { kept = a.currentTime; keepPlace(); } }
+    if (!told && a.currentTime > start + 60) { told = true; taste.enjoyed(i); }
   };
-  a.onerror = () => { if (audio === a) { stopAudio(); toast('This recording would not play. Try another one.'); } };
-  bar.oninput = () => { if (a.duration) { a.placed = true; a.currentTime = a.duration * bar.value / 1000; } };
+  a.onerror = () => { if (audio === a) { stopAudio(); toast(`This ${i.live ? 'station' : 'recording'} would not play. Try another one.`); } };
   a.play().catch(() => {});
+  drawAir(); showAudio();
+  if (!('mediaSession' in navigator) || !window.MediaMetadata) return;
+  navigator.mediaSession.metadata = new MediaMetadata({ title: i.title, artist: i.source, album: 'Manna', artwork: [{ src: 'icons/icon-192.png', sizes: '192x192' }] });
 }
-// A radio station has no place to go back to. After a pause it goes on with what is on the air by then.
-function tuneIn(c, b) {
-  const out = c.el.querySelector('output'), a = new Audio(c.item.audio);
-  audio = a; audioCard = c;
-  played.add(c.item);
-  let told = false;
-  a.onplay = () => { b.innerHTML = icon(PAUSE); b.ariaLabel = 'Pause'; out.textContent = 'Connecting…'; };
-  a.onplaying = () => out.textContent = 'On the air';
-  a.onwaiting = () => out.textContent = 'Connecting…';
-  a.onpause = () => { out.textContent = 'Live radio'; if (audio === a) stopAudio(); a.onerror = null; a.removeAttribute('src'); a.load(); };
-  a.ontimeupdate = () => { if (!told && a.currentTime > 60) { told = true; taste.enjoyed(c.item); } };
-  a.onerror = () => { if (audio === a) { stopAudio(); toast('This station would not play. Try another one.'); } };
-  a.play().catch(() => {});
+// Moves to a part of the recording, from 0 to 1.
+function seekAudio(part) { if (audio?.duration && !onAir.live) { audio.placed = true; audio.currentTime = audio.duration * part; } }
+const timeNow = () => onAir.live ? audio.paused ? 'Live radio' : airs : clock(audio.currentTime);
+function drawAudio(c) {
+  const mine = onAir === c.item, on = mine && !audio.paused, b = c.el.querySelector('[data-do=play]'), bar = c.el.querySelector('input'), out = c.el.querySelector('output');
+  if (!b) return;
+  if (b.ariaLabel !== (on ? 'Pause' : 'Play')) { b.innerHTML = icon(on ? PAUSE : PLAY); b.ariaLabel = on ? 'Pause' : 'Play'; }
+  if (bar) bar.value = mine ? audio.duration ? 1000 * audio.currentTime / audio.duration : bar.value : 1000 * played.part(c.item.id);
+  out.textContent = mine ? timeNow() : c.item.live ? 'Live radio' : played.at(c.item.id) ? clock(played.at(c.item.id)) : mins(c.item.seconds);
 }
-function keepPlace() { if (audio?.placed && !audio.ended) played.place(audioCard.item.id, audio.currentTime, audio.duration); }
+function showAudio() {
+  if (!audio) return;
+  for (const c of cards) if (c.item === onAir && c.full) drawAudio(c);
+  const on = !audio.paused, b = $('air-play');
+  if (b.ariaLabel !== (on ? 'Pause' : 'Play')) { b.innerHTML = icon(on ? PAUSE : PLAY); b.ariaLabel = on ? 'Pause' : 'Play'; }
+  $('air-time').textContent = [timeNow(), nap && `stops in ${mins(Math.max(60, (nap.until - Date.now()) / 1000))}`].filter(Boolean).join(', ');
+  $('air').style.setProperty('--part', !onAir.live && audio.duration ? audio.currentTime / audio.duration : 0);
+  const bar = $('air-bar');
+  if (bar && document.activeElement !== bar && audio.duration) bar.value = 1000 * audio.currentTime / audio.duration;
+  if ($('air-now')) $('air-now').textContent = timeNow() + (!onAir.live && audio.duration ? ` of ${clock(audio.duration)}` : '');
+}
+function drawAir() {
+  const was = !$('air').hidden;
+  $('air').hidden = !audio;
+  if (audio) $('air-title').textContent = onAir.title;
+  if (was === !!audio) return;
+  document.body.toggleAttribute('data-air', !!audio);  // everything above the bottom bar moves up for it
+  refit();
+}
+// The sleep timer.
+function sleep(minutes) {
+  clearTimeout(nap?.timer);
+  nap = minutes ? { minutes, until: Date.now() + minutes * 60e3, timer: setTimeout(() => { nap = null; if (audio && !audio.paused) audio.pause(); }, minutes * 60e3) } : null;
+}
+// A tap on the title: the place in the recording, the speed of a podcast, and the sleep timer.
+function airPage() {
+  const i = onAir, chips = (key, rows, here) => `<div class="tries chips" role="group">${rows.map(([k, n]) => `<button type="button" class="more" data-${key}="${k}" aria-pressed="${k === here}">${n}</button>`).join('')}</div>`;
+  if (!i) return;
+  open(`<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}</p>${i.live ? '' : '<input type="range" id="air-bar" min="0" max="1000" value="0" aria-label="Position">'}<p id="air-now"></p>
+    ${i.kind === 'podcast' ? `<h3>Speed</h3>${chips('speed', SPEEDS.map(s => [s, `${s}×`]), taste.speed)}` : ''}
+    <h3>Sleep timer</h3>${chips('nap', [[0, 'Off'], [15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 hour']], nap?.minutes || 0)}
+    <h3>More</h3><button type="button" class="more" data-about="${esc(i.id)}">Info</button>`);
+  showAudio();
+}
+$('page').addEventListener('click', e => {
+  const { speed, nap: minutes, about } = e.target.dataset;
+  if (about) return infoPage(all.get(about));
+  if (speed) { taste.speed = +speed; taste.keep(); if (audio && onAir.kind === 'podcast') audio.defaultPlaybackRate = audio.playbackRate = taste.speed; }
+  if (minutes) sleep(+minutes);
+  if (speed || minutes) { for (const b of e.target.parentElement.children) b.ariaPressed = b === e.target; showAudio(); }
+});
+$('page').addEventListener('input', e => { if (e.target.id === 'air-bar') seekAudio(e.target.value / 1000); });
+feed.addEventListener('input', e => { const c = e.target.closest('.card')?.card; if (c && c.item === onAir) seekAudio(e.target.value / 1000); });
+$('air').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b?.id === 'air-play') pauseAudio(); else if (b?.id === 'air-off') stopAudio(); else if (b) airPage();
+});
+function keepPlace() { if (audio?.placed && !audio.ended && !onAir.live) played.place(onAir.id, audio.currentTime, audio.duration); }
 addEventListener('pagehide', keepPlace);
 document.addEventListener('visibilitychange', () => { if (document.hidden) keepPlace(); });
 
@@ -686,7 +750,7 @@ async function fromYouTube(id) {
 // Finds what was saved and is no longer in the feed, and keeps a copy of everything saved.
 async function recover() {
   await findLost();
-  const news = taste.saved.filter(id => !taste.kept[id] && all.has(id));
+  const news = [...taste.saved, ...taste.later].filter(id => !taste.kept[id] && all.has(id));
   if (news.length) taste.hold(news.map(id => all.get(id)));
 }
 async function findLost() {
@@ -799,6 +863,7 @@ feed.addEventListener('click', e => {
       break;
     }
     case 'save': b.ariaPressed = taste.save(i); protect(); toast(taste.saved.includes(i.id) ? 'Saved' : 'Removed from saved'); break;
+    case 'later': { const on = taste.save(i, taste.later); protect(); b.outerHTML = laterButton(i); toast(on ? 'Saved for later' : 'Removed from Later'); break; }
     case 'share': share(i); break;
     case 'read': readAll(i); break;
     case 'info': infoPage(i); break;
@@ -807,7 +872,7 @@ feed.addEventListener('click', e => {
     case 'books': booksPage(); break;
     case 'book': openBible(b.dataset.book, 1); break;
     case 'chapter': { const [, book, n, from, to] = /^(.+?) (\d+)(?::(\d+)(?:[-,] ?(\d+)\b(?!:))?)?/.exec(i.ref); openBible(book.replace('Psalms', 'Psalm'), +n, +(from || 0), +(to || from || 0)); break; }
-    case 'play': toggleAudio(c, b); break;
+    case 'play': toggleAudio(c); break;
     case 'sound': { const on = !heardIn(c); if (on) c.tapped = true; setSound(on); break; }
     case 'pause': pauseShort(c); break;
     case 'video': startVideo(c, false); break;
@@ -1046,10 +1111,15 @@ $('page').addEventListener('click', e => {
   keepSections();
 });
 const nameOf = i => clip(i.title || i.quote || i.text || i.part || i.verses[0], 90);
-const savedTabs = on => `<div class="two">${['Saved', 'History'].map(t => `<button type="button" data-list="${t}" ${t === on ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</div>`;
+const savedTabs = on => `<div class="two">${['Saved', 'Later', 'History'].map(t => `<button type="button" data-list="${t}" ${t === on ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</div>`;
 function savedPage() {
   const list = taste.saved.map(id => all.get(id)).filter(Boolean);
   open(`${savedTabs('Saved')}${list.length ? `<ul>${list.map(i => `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc(i.ref || i.source)}</small></button></li>`).join('')}</ul>` : '<p>Tap the heart on anything in the feed and it will be kept here.</p>'}`);
+}
+// What was put aside to watch or hear another time. It stays until it is taken off.
+function laterPage() {
+  const list = taste.later.map(id => all.get(id)).filter(Boolean);
+  open(`${savedTabs('Later')}${list.length ? `<ul class="later-list">${list.map(i => `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc([i.source, i.audio && (played.left(i.id) || mins(i.seconds))].filter(Boolean).join(', '))}</small></button><button type="button" data-done="${esc(i.id)}" aria-label="Remove ${esc(nameOf(i))}">${icon('<path d="M6 6l12 12M18 6 6 18"/>')}</button></li>`).join('')}</ul>` : '<p>Tap Later on a video, Short or podcast and it will wait for you here.</p>'}`);
 }
 // The podcasts, videos, music and Shorts that were played, newest first, with the unfinished episodes on top.
 function historyPage() {
@@ -1081,16 +1151,20 @@ function profilePage() {
     return `<li class="${used ? 'used' : ''}" aria-label="${d.toLocaleDateString('en', { weekday: 'long' })}, ${used ? 'used' : 'not used'}"><i>${used ? icon('<path d="m6 12.500 4 4 8-9"/>') : ''}</i>${d.toLocaleDateString('en', { weekday: 'short' })}</li>`;
   }).join('');
   open(`<h1>Profile</h1><section class="streak"><p><b>${current}</b> ${current === 1 ? 'day' : 'days'} in a row</p><ul>${week}</ul><p>Longest streak: ${days(longest)}<br>Days with Manna: ${total}</p></section>
-    <h2 id="theme">Theme</h2><div class="looks" role="radiogroup" aria-labelledby="theme">${Object.entries(LOOKS).map(([k, l]) => {
+    <h2>My likes</h2>${any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}` : '<p>Nothing yet. Give a few cards a thumbs up or down and your likes will show here.</p>'}
+    ${taste.blocked.length ? `<h3>Hidden channels</h3><p>A thumbs down on a Short hides its YouTube channel.</p><ul class="blocked">${taste.blocked.map(s => `<li><span>${esc(s)}</span><button type="button" data-unblock="${esc(s)}" aria-label="Show ${esc(s)} again">Show again</button></li>`).join('')}</ul>` : ''}
+    ${any ? '<button type="button" id="reset" class="more">Start over</button>' : ''}
+    <h2>Settings</h2><p>Theme, videos with or without sound, sections and devotionals.</p><button type="button" id="settings-too" class="more">Open Settings</button>`);
+}
+// How Manna looks and plays, apart from the Profile.
+function settingsPage() {
+  open(`<h1>Settings</h1><h2 id="theme">Theme</h2><div class="looks" role="radiogroup" aria-labelledby="theme">${Object.entries(LOOKS).map(([k, l]) => {
       const b = { place: Array.isArray(l.places) ? l.places[0] : 'dawn', hue: 0, seed: 11 }, c = sceneFor(b, k);
       return `<label><input type="radio" name="look" value="${k}" ${k === look ? 'checked' : ''}><i style="background:linear-gradient(${c.sky} 45%,${c.low})">${drawScene(b, k)}</i>${l.name}</label>`;
     }).join('')}</div>
-    <h2>My likes</h2>${any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}` : '<p>Nothing yet. Give a few cards a thumbs up or down and your likes will show here.</p>'}
-    ${taste.blocked.length ? `<h3>Hidden channels</h3><p>A thumbs down on a Short hides its YouTube channel.</p><ul class="blocked">${taste.blocked.map(s => `<li><span>${esc(s)}</span><button type="button" data-unblock="${esc(s)}" aria-label="Show ${esc(s)} again">Show again</button></li>`).join('')}</ul>` : ''}
-    <h3>Settings</h3><label class="switch"><input type="checkbox" id="autoplay" ${taste.autoplay ? 'checked' : ''}> Play videos automatically</label>
+    <h2>Videos</h2><label class="switch"><input type="checkbox" id="autoplay" ${taste.autoplay ? 'checked' : ''}> Play videos automatically</label>
     <label class="switch"><input type="checkbox" id="loud" ${taste.loud ? 'checked' : ''}> Start videos with sound</label>
-    <button type="button" id="arrange-too" class="more">Edit sections</button> <button type="button" id="books-too" class="more">Daily devotionals</button> <button type="button" id="topics-too" class="more">Topics</button>
-    ${any ? '<button type="button" id="reset" class="more">Start over</button>' : ''}`);
+    <h2>Your feed</h2><button type="button" id="arrange-too" class="more">Edit sections</button> <button type="button" id="books-too" class="more">Daily devotionals</button> <button type="button" id="topics-too" class="more">Topics</button>`);
 }
 $('page').addEventListener('click', e => {
   const b = e.target.closest('button');
@@ -1110,14 +1184,18 @@ $('page').addEventListener('click', e => {
   if (b.dataset.unblock) { const top = sheet.scrollTop; taste.unblock(b.dataset.unblock); profilePage(); sheet.scrollTop = top; rethink(); toast(`${b.dataset.unblock} is back.`); }
   if (b.dataset.part) {  // plays at once, unless it is playing already
     const i = all.get(b.dataset.part);
-    if (audioCard?.item === i) { sheet.close(); if (audio.paused) audio.play(); return; }
+    if (onAir === i) { sheet.close(); if (audio.paused) pauseAudio(); return; }
     const c = cards[now]?.item === i ? cards[now] : goTo(i);
     if (sheet.open) sheet.close();
     if (!c.full) fill(c);
-    const play = c.el.querySelector('[data-do=play]');
-    if (play) toggleAudio(c, play);
+    playAudio(i);
   }
-  if (b.dataset.list) b.dataset.list === 'Saved' ? savedPage() : historyPage();
+  if (b.dataset.list) ({ Saved: savedPage, Later: laterPage, History: historyPage })[b.dataset.list]();
+  if (b.dataset.done) {
+    const i = all.get(b.dataset.done), top = sheet.scrollTop;
+    taste.save(i, taste.later); laterPage(); sheet.scrollTop = top;
+    const c = cards[now]; if (c?.item === i) c.el.querySelector('[data-do=later]').outerHTML = laterButton(i);
+  }
   if (b.id === 'forget') { const was = played.list; stopAudio(); played.clear(); historyPage(); toast('History cleared.', () => { played.clear(was); if (sheet.open && $('page').querySelector('[data-list=History][aria-current]')) historyPage(); }); }
   if (b.id === 'back') searchPage();
   if (b.dataset.version) setVersion(+b.dataset.version, b.dataset.of);
@@ -1125,6 +1203,7 @@ $('page').addEventListener('click', e => {
   if (b.dataset.language) versionPage(b.dataset.language);
   if (b.id === 'sign-in') signIn();
   if (b.id === 'sign-out') { yv.signOut(); sheet.close(); drawChapter(); toast('Signed out. Your highlights stay on this device.'); }
+  if (e.target.id === 'settings-too') settingsPage();
   if (e.target.id === 'arrange-too') sectionsPage();
   if (e.target.id === 'books-too') booksPage();
   if (e.target.id === 'reset') { taste.reset(); profilePage(); rethink(); toast('The feed has forgotten your likes'); }
@@ -1225,7 +1304,6 @@ const inBook = book => shelf(book) ? niceBook(book) : book;  // Psalm 23, but th
 async function openBible(book, n, from = 0, to = from) {
   const same = !book, box = $('bible');
   if (sheet.open) sheet.close();
-  stopAudio();
   if (cards[now]) { clearTimeout(cards[now].timer); stopVideo(cards[now]); }
   if (!box.hidden && same) return chooseBook();
   box.hidden = false; $('window').inert = $('top').inert = true; tabs();
@@ -1314,6 +1392,7 @@ function tapeIcon() {
 }
 function playTape() {
   if (tape) { tape.a.paused ? tape.a.play().catch(() => {}) : tape.a.pause(); return; }
+  if (audio && !audio.paused) audio.pause();
   const a = new Audio(SILENCE);
   tape = { a };
   a.play().catch(() => {});
@@ -1629,9 +1708,8 @@ function chips() {
   const row = [['', 'For you'], ...taste.sections().filter(k => !taste.hidden.includes(k) && items.some(i => i.kind === k)).map(k => [k, KINDS[k].name])];
   const at = k => k === only && !theme;  // a picked category stands next to For you
   $('kinds').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${at(k)}">${n}</button>${theme && !k ? `<button type="button" id="picked-theme" aria-haspopup="dialog" aria-pressed="true">${capital(theme)}</button>` : ''}`).join('');
-  $('menu').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}"${at(k) ? ' aria-current="true"' : ''}>${n}</button>`).join('')
-    + `<button type="button" id="arrange">${icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>')}Edit sections</button>`
-    + '<button type="button" id="about">About</button><button type="button" data-kind="gospel">The Gospel</button><button type="button" id="resources">Resources</button><a href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support Us</a>'
+  $('menu').innerHTML = `<button type="button" id="arrange">${icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>')}Edit sections</button>`
+    + '<button type="button" id="about">About</button><button type="button" data-kind="gospel">The Gospel</button><button type="button" id="resources">Resources</button><a href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support Us</a><button type="button" id="settings">Settings</button>'
     + `<button type="button" id="mode" role="switch" aria-checked="${document.documentElement.dataset.mode === 'dark'}">Dark mode<i></i></button>`;
 }
 for (const id of ['kinds', 'menu']) $(id).addEventListener('click', e => {
@@ -1640,9 +1718,9 @@ for (const id of ['kinds', 'menu']) $(id).addEventListener('click', e => {
   if (!b) return;
   if (b.id === 'mode') { const dark = b.ariaChecked !== 'true'; b.ariaChecked = dark; return setMode(dark); }
   menu(false);
-  if (b.id === 'picked-theme') themesPage(theme); else if (b.id === 'about') aboutPage(); else if (b.id === 'arrange') sectionsPage(); else if (b.id === 'resources') resourcesPage(); else show(b.dataset.kind);
+  if (b.id === 'picked-theme') themesPage(theme); else if (b.id === 'about') aboutPage(); else if (b.id === 'settings') settingsPage(); else if (b.id === 'arrange') sectionsPage(); else if (b.id === 'resources') resourcesPage(); else show(b.dataset.kind);
 });
-// The list of every category, under the name of the app.
+// The menu under the name of the app: the pages. The sections stand in the top row.
 function menu(open) {
   $('menu').hidden = $('shade').hidden = !open;
   $('top').classList.toggle('open', open);
@@ -1662,7 +1740,7 @@ $('top').addEventListener('keydown', e => {
 });
 
 // ---------- a guide to saving Manna to the home screen ----------
-// It comes back on every visit in a browser until Manna is saved, and never shows in the saved app. An iPhone keeps
+// It comes back three times a week in a browser until Manna is saved, and never shows in the saved app. An iPhone keeps
 // the saved app and Safari apart, so Safari there cannot know that Manna is saved already.
 const agent = navigator.userAgent, isIPad = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
 const inApp = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches;
@@ -1686,16 +1764,17 @@ function guideSteps() {
   if (/Android/.test(agent)) return [[icon('<path stroke-width="4" d="M12 5v.1M12 12v.1M12 19v.1"/>'), 'Tap your browser’s menu.'], [icon('<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/>'), 'Tap <b>Add to Home screen</b> or <b>Install app</b>.'], ['', 'Tap <b>Install</b> or <b>Add</b>.']];
   return null;
 }
-const HOURS = 4;  // the same tab, opened again after this long, counts as a new visit
-let guided = 0;
-try { guided = +sessionStorage.getItem('manna-guide') || 0; } catch {}
+// Right away on a first visit, then on three days in any seven, with a day off in between.
+function guideDue() {
+  const days = (note('manna-guide') || '').split(' ').filter(Boolean), last = n => Array.from({ length: n }, (_, k) => Taste.day(new Date(), k));
+  return !days.some(d => last(2).includes(d)) && days.filter(d => last(7).includes(d)).length < 3;
+}
 function guide() {
-  if (PREVIEW || inApp || note('manna-saved') || Date.now() - guided < HOURS * 36e5 || document.hidden) return;
+  if (PREVIEW || inApp || note('manna-saved') || !guideDue() || document.hidden) return;
   const steps = guideSteps();
   if (!steps) return;
   if ($('opening') || sheet.open || !$('menu').hidden || !$('bible').hidden || now < 1 && Date.now() - linked < 45e3) return setTimeout(guide, 5000);  // not over something they are doing, or a card someone sent them
-  guided = Date.now();
-  try { sessionStorage.setItem('manna-guide', guided); } catch {}
+  note('manna-guide', [...(note('manna-guide') || '').split(' ').filter(Boolean), Taste.day(new Date())].slice(-3).join(' '));
   open(`<img src="icons/icon-192.png" alt=""><h1>Save Manna to your ${/Android|iP(hone|od|ad)/.test(agent) || isIPad ? 'home screen' : 'computer'}</h1><p>It opens like an app, with one tap.</p>`
     + (steps.length ? `<ol>${steps.map(([i, t]) => `<li><span>${t}</span>${i}</li>`).join('')}</ol>` : '<button type="button" class="more" id="install">Install</button>')
     + '<button type="button" class="later" id="later">Not now</button>');

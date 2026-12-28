@@ -134,3 +134,18 @@ test('a saved Short stays saved after it has left the feed', () => {
   m.set('manna-kept', '{"x":{"id":"y","kind":"short"},"__proto__":3}');
   assert.deepEqual(new Taste(store).kept, {});
 });
+
+test('later is a list of its own, and what is on either list keeps its copy', () => {
+  const kept = {}, store = { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } }, t = new Taste(store), i = { id: 's-abc', kind: 'short', title: 'A', source: 'B', theme: 'hope', video: 'abc' };
+  assert.equal(t.save(i, t.later), true); assert.equal(t.save(i), true); assert.equal(t.save(i), false);
+  assert.deepEqual(new Taste(store).later, ['s-abc']); assert.deepEqual(new Taste(store).kept['s-abc'], i);
+  t.save(i, t.later);
+  assert.deepEqual(new Taste(store).kept, {});
+});
+test('someone new starts with six sections, and everyone else keeps theirs', () => {
+  const store = text => { const kept = text ? { manna: text } : {}; return { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } }; };
+  const s = store(), t = new Taste(s);
+  assert.deepEqual(t.hidden, ['video', 'author', 'prayer']); t.keep();
+  assert.deepEqual(new Taste(s).hidden, t.hidden);
+  assert.deepEqual(new Taste(store('{"seen":{"a":1}}')).hidden, []);
+});

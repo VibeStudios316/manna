@@ -3,15 +3,16 @@ const KINDS = {
   short:      { name: 'Shorts', one: 'Short', base: 3 },
   devotional: { name: 'Devotionals', one: 'Devotional', base: 1.8 },
   verse:      { name: 'Verses', one: 'Bible verse', base: 5 },
-  video:      { name: 'Videos', one: 'Video', base: 2 },
+  video:      { name: 'Videos', one: 'Video', base: 2, extra: true },
   music:      { name: 'Music', one: 'Music', base: 1.5 },
   podcast:    { name: 'Podcasts', one: 'Podcast', base: 1.3 },
-  author:     { name: 'Authors', one: 'From the authors', base: 2 },
-  prayer:     { name: 'Prayers', one: 'Prayer', base: 2 },
+  author:     { name: 'Authors', one: 'From the authors', base: 2, extra: true },
+  prayer:     { name: 'Prayers', one: 'Prayer', base: 2, extra: true },
   hymn:       { name: 'Hymns', one: 'Hymn', base: 1, inFeedOnly: true },
   gospel:     { name: 'The Gospel', one: 'The Gospel', base: 1, inFeedOnly: true },
 };
 const THEMES = ['hope', 'peace', 'faith', 'love', 'strength', 'courage', 'grace', 'forgiveness', 'gospel', 'wisdom', 'comfort', 'praise', 'gratitude'];
+const SPEEDS = [1, 1.25, 1.5, 1.75, 2];
 const FIRST = 60;  // Shorts
 // What a person can ask for more of. An item belongs to a topic by its theme, its kind, or the words in its title or text.
 const TOPICS = {
@@ -33,38 +34,41 @@ const proper = i => !!i && typeof i.id === 'string' && Object.hasOwn(KINDS, i.ki
 class Taste {
   constructor(store) {
     this.store = store;
-    let saved = {};
-    try { saved = JSON.parse(store?.getItem('manna') || '{}'); } catch {}
+    let saved = {}, text = null;
+    try { text = store?.getItem('manna'); saved = JSON.parse(text || '{}'); } catch {}
     if (!saved || typeof saved !== 'object') saved = {};
     for (const k of ['votes', 'watched', 'seen', 'fits']) if (typeof saved[k] !== 'object' || Array.isArray(saved[k])) delete saved[k];
-    for (const k of ['saved', 'skip', 'days', 'order', 'hidden', 'blocked', 'books', 'topics']) saved[k] = Array.isArray(saved[k]) ? saved[k].filter(x => typeof x === 'string') : undefined;
+    for (const k of ['saved', 'later', 'skip', 'days', 'order', 'hidden', 'blocked', 'books', 'topics']) saved[k] = Array.isArray(saved[k]) ? saved[k].filter(x => typeof x === 'string') : undefined;
     for (const [id, vote] of Object.entries(saved.votes || {})) if (!Array.isArray(vote?.keys)) delete saved.votes[id];
     this.votes = saved.votes || {};     // id -> { v: 1 or -1, keys }
     this.watched = saved.watched || {}; // key -> small bonus for playing or reading to the end
     this.seen = saved.seen || {};       // id -> number of times shown
     this.saved = saved.saved || [];
-    this.kept = {};                     // id -> the saved item itself, because Shorts, videos and podcasts leave the feed after a while
-    try { for (const [id, i] of Object.entries(JSON.parse(store?.getItem('manna-kept') || '{}'))) if (proper(i) && i.id === id && this.saved.includes(id)) this.kept[id] = i; } catch {}
+    this.later = saved.later || [];     // videos and podcasts to watch or hear another time
+    this.kept = {};                     // id -> the item itself, for both lists, because Shorts, videos and podcasts leave the feed after a while
+    try { for (const [id, i] of Object.entries(JSON.parse(store?.getItem('manna-kept') || '{}'))) if (proper(i) && i.id === id && this.wants(id)) this.kept[id] = i; } catch {}
     this.skip = saved.skip || [];       // videos that would not play or are the wrong length
     this.fits = saved.fits || {};       // Shorts known to be the right length
     this.autoplay = saved.autoplay ?? true;
     this.loud = saved.loud === true;  // videos start with the sound on
     this.days = saved.days || [];       // the days the app was used, oldest first, as 2026-12-27
     this.order = saved.order || [];     // the sections in the person's own order, empty for the standard one
-    this.hidden = saved.hidden || [];   // the sections taken off the top row and the menu
+    // The sections taken off the top row. Someone new starts without the extra ones, and finds those cards in For you.
+    this.hidden = saved.hidden || (store && !text ? Object.keys(KINDS).filter(k => KINDS[k].extra) : []);
     this.blocked = saved.blocked || []; // YouTube channels never to show again, after a thumbs down on one of their Shorts
     this.books = saved.books || ['spurgeon'];  // the daily devotionals to show
     this.topics = saved.topics || [];  // keys of TOPICS
     this.asked = !!saved.asked;        // whether the question about them was shown
     this.adfree = !!saved.adfree;      // only music that plays without ads
+    this.speed = SPEEDS.includes(saved.speed) ? saved.speed : 1;  // of podcasts
     this.recent = [];
     this.channels = [];  // of the last few Shorts
     this.lastKind = '';
     this.weigh();
   }
   keep() {
-    const { votes, watched, seen, saved, skip, fits, autoplay, loud, days, order, hidden, blocked, books, topics, asked, adfree } = this;
-    try { this.store?.setItem('manna', JSON.stringify({ votes, watched, seen, saved, skip, fits, autoplay, loud, days, order, hidden, blocked, books, topics, asked, adfree })); } catch {}
+    const { votes, watched, seen, saved, later, skip, fits, autoplay, loud, days, order, hidden, blocked, books, topics, asked, adfree, speed } = this;
+    try { this.store?.setItem('manna', JSON.stringify({ votes, watched, seen, saved, later, skip, fits, autoplay, loud, days, order, hidden, blocked, books, topics, asked, adfree, speed })); } catch {}
   }
   static keys(item) {
     const keys = ['kind:' + item.kind, 'theme:' + item.theme];
@@ -138,10 +142,12 @@ class Taste {
   }
   show(item) { this.seen[item.id] = (this.seen[item.id] || 0) + 1; this.keep(); }
   drop(item) { if (!this.skip.includes(item.id)) this.skip.push(item.id); this.keep(); }
-  save(item) {
-    const i = this.saved.indexOf(item.id);
-    i < 0 ? this.saved.unshift(item.id) : this.saved.splice(i, 1);
-    if (i < 0) this.hold([item]); else { delete this.kept[item.id]; this.hold([]); }
+  wants(id) { return this.saved.includes(id) || this.later.includes(id); }
+  save(item, list = this.saved) {  // or this.later
+    const i = list.indexOf(item.id);
+    i < 0 ? list.unshift(item.id) : list.splice(i, 1);
+    if (!this.wants(item.id)) delete this.kept[item.id];
+    this.hold(i < 0 ? [item] : []);
     this.keep();
     return i < 0;
   }
