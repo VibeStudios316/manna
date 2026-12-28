@@ -1367,6 +1367,7 @@ $('page').addEventListener('click', e => {
   if (b.id === 'back') searchPage();
   if (b.dataset.version) setVersion(+b.dataset.version, b.dataset.of);
   if (b.id === 'languages') languagePage();
+  if (b.id === 'all-tongues') { const top = sheet.scrollTop; tongues(true); sheet.scrollTop = top; }
   if (b.dataset.language) versionPage(b.dataset.language);
   if (b.id === 'sign-out') { yv.signOut(); sheet.close(); drawChapter(); toast('Signed out. Your highlights stay on this device.'); }
   if (e.target.id === 'settings-too') settingsPage();
@@ -1771,7 +1772,7 @@ async function versionPage(k = base(reader.version)) {
     ${got ? '<p>The Verses section uses your version too. Search, For you and offline use the BSB.</p>' : '<p>Other versions could not load. They need a connection to YouVersion.</p>'}`;
 }
 const FIRST = [111, 59, 2692, 100, 1588];  // NIV, ESV, NASB, NASB 1995 and Amplified stand at the top of the English versions
-const MAIN = 'en es de fr pt it nl pl uk zh hi ar id fil ja'.split(' ');  // listed first, the rest by name
+const MAIN = 'en es de fr pt it nl pl uk ru ro hu cs sv no nb da fi el hr sr bg zh ko ja vi th hi ur bn ta te ar fa he tr id tl fil sw am'.split(' ');  // listed first; the rest, by name, once someone asks for them
 async function languagePage() {
   open('<h1>Languages</h1><p id="tongues">Loading…</p>');
   languages ||= await yv.languages().catch(() => null);
@@ -1780,11 +1781,13 @@ async function languagePage() {
   $('tongues').outerHTML = '<input type="search" id="tongue" aria-label="Find a language" placeholder="Find a language" autocomplete="off"><ul id="tongues"></ul>';
   tongues();
 }
-function tongues() {
-  const flat = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), q = flat($('tongue').value.trim()), called = k => names?.[k] || [k];
+function tongues(all = false) {
+  const flat = t => t.normalize('NFD').replace(/[\p{M}'’ʼ]/gu, '').toLowerCase(), q = flat($('tongue').value.trim()), called = k => names?.[k] || [k];
   const rank = k => MAIN.includes(k) ? MAIN.indexOf(k) : 99;
-  const list = Object.keys(languages).filter(k => called(k).some(n => flat(n).includes(q))).sort((a, b) => rank(a) - rank(b) || called(a)[0].localeCompare(called(b)[0]));
-  $('tongues').innerHTML = list.map(k => `<li><button type="button" data-language="${esc(k)}" ${k === base(reader.version) ? 'aria-current="true"' : ''}><b lang="${esc(k)}">${esc(language(k))}</b><small>${called(k).length > 1 ? `${esc(called(k)[0])}, ` : ''}${languages[k]} ${languages[k] === 1 ? 'version' : 'versions'}</small></button></li>`).join('') || '<li>No language by that name.</li>';
+  const known = Object.keys(languages).filter(k => k === base(reader.version) || names?.[k]);
+  const list = known.filter(k => q ? called(k).some(n => flat(n).includes(q)) : all || MAIN.includes(k) || k === base(reader.version)).sort((a, b) => rank(a) - rank(b) || called(a)[0].localeCompare(called(b)[0]));
+  $('tongues').innerHTML = (list.map(k => `<li><button type="button" data-language="${esc(k)}" ${k === base(reader.version) ? 'aria-current="true"' : ''}><b lang="${esc(k)}">${esc(language(k))}</b><small>${called(k).length > 1 ? `${esc(called(k)[0])}, ` : ''}${languages[k]} ${languages[k] === 1 ? 'version' : 'versions'}</small></button></li>`).join('') || '<li>No language by that name.</li>')
+    + (q || all ? '' : `<li><button type="button" id="all-tongues"><b>All ${known.length.toLocaleString('en')} languages</b></button></li>`);
 }
 async function setVersion(id, k) {
   const v = id === BSB.id ? BSB : id === KJV.id ? KJV : id === ESV.id ? ESV : versions[k]?.find(v => v.id === id);

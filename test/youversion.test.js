@@ -79,3 +79,7 @@ test('highlights in the ESV stay on the device', () => {
   m.set(59, ['JHN.3.16'], 'ffec5b'); m.set(111, ['JHN.3.16'], 'ffec5b');
   assert.equal(m.color(59, 'JHN.3.16'), 'ffec5b'); assert.deepEqual(Object.keys(state.queue), ['111/JHN.3.16']);
 });
+test('every language in the list has a name', () => {
+  const names = require('../data/languages.json'), codes = new Set(require('../data/versions.json').map(v => v.language_tag.split('-')[0]));
+  assert.deepEqual([...codes].filter(k => !names[k]), []);
+});
