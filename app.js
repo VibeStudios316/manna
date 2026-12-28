@@ -3,6 +3,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 let store = null;
 try { store = window.localStorage; } catch {}
+const cameBefore = !!store?.getItem('manna');
 const taste = new Taste(store), played = new Played(store), feed = $('feed'), sheet = $('sheet');
 const all = new Map();        // id -> item
 const items = [];
@@ -1951,7 +1952,7 @@ const bibleApp = (book, n, verses = '') => `https://www.bible.com/bible/${reader
 const NAMES = 'Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|1 Samuel|2 Samuel|1 Kings|2 Kings|1 Chronicles|2 Chronicles|Ezra|Nehemiah|Esther|Job|Psalm|Proverbs|Ecclesiastes|Song of Solomon|Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel|Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi|Matthew|Mark|Luke|John|Acts|Romans|1 Corinthians|2 Corinthians|Galatians|Ephesians|Philippians|Colossians|1 Thessalonians|2 Thessalonians|1 Timothy|2 Timothy|Titus|Philemon|Hebrews|James|1 Peter|2 Peter|1 John|2 John|3 John|Jude|Revelation'.split('|');
 const codeOf = book => CODES[NAMES.indexOf(book)], code = (book, n) => `${codeOf(book)}.${n}`;  // JHN.3
 const BSB = { id: 3034, abbr: 'BSB', title: 'Berean Standard Bible', copyright: 'Public domain' };
-// The Bible tab opens in the NIV until someone picks another version. It comes from YouVersion; without a connection the BSB stands in.
+// The NIV comes from YouVersion; without a connection the BSB stands in.
 const NIV = { id: 111, tag: 'en', abbr: 'NIV', title: 'New International Version', copyright: 'The Holy Bible, New International Version® NIV® Copyright © 1973, 1978, 1984, 2011 by Biblica, Inc.® Used by Permission of Biblica, Inc.® All rights reserved worldwide.' };
 const KJV = { id: 1, abbr: 'KJV', title: 'King James Version', copyright: 'Public domain', file: 'data/kjv.txt' };
 // The ESV comes from Crossway through a small server of our own, which keeps the key secret (esv/worker.js). 59 is its number in the Bible App.
@@ -2091,8 +2092,10 @@ if (!Number.isInteger(reader.version?.id) || reader.version.file && reader.versi
 reader.picked ??= reader.version.id !== BSB.id || Object.keys(reader.colors || {}).some(k => k.startsWith(BSB.id + '/')) || !!reader.marks;
 if (reader.wanted?.id) reader.version = reader.wanted;
 delete reader.wanted;
-if (!reader.picked) reader.version = NIV;
 const keepReader = () => { try { store?.setItem('manna-bible', JSON.stringify(reader)); } catch {} };
+// Someone new starts with the BSB, which is built in: YouVersion allows only so many requests for everybody together. Whoever was
+// here before, without picking a version, keeps the NIV.
+if (!reader.picked) { reader.version = cameBefore ? NIV : BSB; reader.picked = true; keepReader(); }
 const yv = new YouVersion(store), marks = new Marks(reader, yv, keepReader);
 let rows = [];  // the verses on the page
 for (const i of reader.saved) all.set(i.id, i);
@@ -2139,7 +2142,6 @@ let drawing = 0, part = 0, partOf = '';  // part: which part of a chapter that c
 const footnotes = rows => { const all = rows.flatMap(r => (r.notes || []).map(n => `<li>${r.verse}: ${esc(n)}</li>`)); return all.length ? `<div class="notes" dir="auto"><b>Footnotes</b><ul>${all.join('')}</ul></div>` : ''; };
 async function drawChapter(from = 0, to = 0, instead = '') {  // instead: why the BSB stands in for the version that was picked
   if (!instead && reader.wanted) { reader.version = reader.wanted; delete reader.wanted; }
-  if (!reader.picked && !yv.key) reader.version = BSB;
   if (tape && tape.of !== hereNow()) stopTape();
   const { book, chapter: n, version } = reader, next = nextChapter(1), turn = ++drawing, top = reader.top || 0;
   document.documentElement.style.setProperty('--read', reader.size + 'px');
