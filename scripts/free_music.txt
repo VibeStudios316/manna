@@ -62,6 +62,13 @@ AwayInAManger | holiday | gospel | U.S. Marine Corps Band | Away in a Manger
 HolidayWishes/11Joy | holiday | praise | U.S. Navy Band | Joy to the World
 HolidayWishes/15Jesu | holiday,instrumental | peace | U.S. Navy Band | Jesu, Joy of Man's Desiring
 NavyHymn/chorusWithWords | choir | comfort | U.S. Navy Band | Eternal Father, Strong to Save
+BattleHymnOfTheRepublicVocal | choir | praise | U.S. Coast Guard Band | Battle Hymn of the Republic
+parso-falcf6aab5c1e1bacd5d/Lord_Guard_and_Guide_choral | choir | courage | U.S. Air Force Band Singing Sergeants | Lord, Guard and Guide (The Air Force Hymn)
+parso-falca2777fc62253c608/Children_Go_Where_I_Send_Thee | holiday | gospel | U.S. Air Force Band Singing Sergeants | Children, Go Where I Send Thee
+parso-fal343c6a248e9d757bf/Carols_of_the_Season | holiday | praise | U.S. Air Force Band Singing Sergeants | Carols of the Season
+parso-falbcae55b3b141a37d9/I_Saw_Three_Ships | holiday | praise | U.S. Air Force Band Singing Sergeants | I Saw Three Ships / O Come, All Ye Faithful
+parso-1b53f12c0494a1bcf0300634528433f1620a9ca7/God_of_Our_Fathers | hymns,instrumental | praise | U.S. Marine Band | God of Our Fathers
+parso-fal88ec6249a78013e4b/Amazing_Grace_USAFB_strings | hymns,instrumental | grace | U.S. Air Force Band | Amazing Grace
 05-so-real-feat-stephanie-joseph/01  | hiphop | comfort | Young D.A | My Comforter
 05-so-real-feat-stephanie-joseph/06  | hiphop | hope | Young D.A | Christ Is Coming
 05-so-real-feat-stephanie-joseph/08  | hiphop | gospel | Young D.A | Jesus Lives

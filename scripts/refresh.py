@@ -36,7 +36,9 @@ MUSIC = {'Alan Jackson - Topic', 'Alison Krauss - Topic', 'Andrae Crouch - Topic
          'Thousand Foot Krutch', 'for KING + COUNTRY', 'We Are Messengers', 'Jon Reddick', 'Peter Burton', 'ELEVATION RHYTHM', 'Lauren Daigle', 'MercyMe',
          'Micah Tyler', 'Cochren & Co.', 'Forrest Frank', 'Phil Wickham', 'CeCe Winans', 'Elevation Worship',
          'Norton Hall Band - Topic', 'Fernando Ortega - Topic', 'Anthem Lights'}
-NAMES = {'wheatoncollege': 'Wheaton College', 'LaityLodge': 'Laity Lodge', 'Regent College (Vancouver, BC)': 'Regent College',
+NAMES = {'United States Air Force Singing Sergeants - Topic': 'U.S. Air Force Band Singing Sergeants', 'USAF The Singing Sergeants - Topic': 'U.S. Air Force Band Singing Sergeants',
+         'The United States Air Force Band': 'U.S. Air Force Band', 'US Navy Band Sea Chanters Chorus - Topic': 'U.S. Navy Band Sea Chanters', 'United States Navy Band': 'U.S. Navy Band',
+         'wheatoncollege': 'Wheaton College', 'LaityLodge': 'Laity Lodge', 'Regent College (Vancouver, BC)': 'Regent College',
          'mercymeVEVO': 'MercyMe', 'TimTimmonsVEVO': 'Tim Timmons', 'Tim Timmons': 'Tim Timmons', 'JeremyCampVEVO': 'Jeremy Camp', 'MatthewWestVEVO': 'Matthew West', 'SCChapmanVEVO': 'Steven Curtis Chapman',
          'GaitherVEVO': 'Gaither Music', 'carrieunderwoodVEVO': 'Carrie Underwood', 'zachwilliamsVEVO': 'Zach Williams', 'MattRedmanVEVO': 'Matt Redman', 'ChrisTomlinVEVO': 'Chris Tomlin',
          'PhilWickhamVEVO': 'Phil Wickham', 'PassionVEVO': 'Passion', 'AndrewPetersonVEVO': 'Andrew Peterson', 'ChrisRiceVEVO': 'Chris Rice',
@@ -116,6 +118,11 @@ def videos():
 # Songs without ads, from archive.org. What is known about a recording does not change, so each is looked up once.
 # The licences a recording without ads may have. No NonCommercial or NoDerivatives ones: the app may earn money one day.
 FREE = re.compile(r'publicdomain/(mark|zero)/1\.0|licenses/publicdomain|licenses/by(-sa)?/\d\.\d(/\w\w)?')
+# Copies of US military recordings whose archive.org page has no licence and often another song's name.
+# Works of the US government are in the public domain, so these get that licence and a link to the band's own page.
+BANDS = {'U.S. Air Force Band Singing Sergeants': 'https://www.music.af.mil/Multimedia/Music/Public-Domain-Music/',
+         'U.S. Air Force Band': 'https://www.music.af.mil/Multimedia/Music/Public-Domain-Music/',
+         'U.S. Marine Band': 'https://www.marineband.marines.mil/Audio-Resources/'}
 
 def free_music():
     known, pages, rows = {r['id']: r for r in old('free_music.json') if 'year' in r or 'licence' in r}, {}, []
@@ -132,11 +139,12 @@ def free_music():
             about = pages[name].get('metadata', {})
             files = [f for f in pages[name].get('files', []) if f['name'].lower().endswith('.mp3') and (f['name'].split('/')[-1].startswith(part) if part.isdigit() else part in f['name'])]
             free, year = about.get('licenseurl', '').split('creativecommons.org/')[-1].strip('/'), int((about.get('date') or '0')[:4])
-            jukebox = name.startswith('loc-jukebox')
+            jukebox, band = name.startswith('loc-jukebox'), name.startswith('parso-') and title and BANDS.get(artist)
+            if band: free = 'publicdomain/mark/1.0'
             if not files or not FREE.fullmatch(free) or jukebox and not 0 < year < 1926: print('song', key, 'left out:', free, year); continue
             best = next((f for f in files if f.get('source') == 'original'), files[0])
             row = {'id': key, 'kind': 'music', 'title': about['title'].strip(), 'audio': f"https://archive.org/download/{name}/{urllib.parse.quote(best['name'])}",
-                   'seconds': seconds(best['length']) or round(float(best['length'])), 'link': 'https://archive.org/details/' + name}
+                   'seconds': seconds(best['length']) or round(float(best['length'])), 'link': band or 'https://archive.org/details/' + name}
             row |= {'year': year, 'from': 'https://www.loc.gov/item/' + about['external-identifier']} if jukebox else {'licence': free}
         rows.append(row | {'theme': theme, 'source': artist, 'genre': genre.split(','), 'title': title[0] if title else cased(row['title'])})
     save('free_music.json', rows)

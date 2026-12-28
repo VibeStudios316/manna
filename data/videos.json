@@ -406,5 +406,13 @@
 {"id": "y-EueRjHaGbS4", "kind": "music", "theme": "praise", "video": "EueRjHaGbS4", "title": "How Great Thou Art", "source": "Shane and Shane", "genre": ["hymns"]},
 {"id": "y-sI6ZkTbUgW4", "kind": "music", "theme": "praise", "video": "sI6ZkTbUgW4", "title": "Holy, Holy, Holy (We Bow Before Thee)", "source": "Shane and Shane", "genre": ["hymns"]},
 {"id": "y-WZBOSfiH8Rk", "kind": "music", "theme": "wisdom", "video": "WZBOSfiH8Rk", "title": "Be Thou My Vision", "source": "Keith & Kristyn Getty", "genre": ["hymns"]},
-{"id": "y-NT0HcAr9aeI", "kind": "music", "theme": "faith", "video": "NT0HcAr9aeI", "title": "Great Is Thy Faithfulness (with CeCe Winans)", "source": "Carrie Underwood", "genre": ["hymns"]}
+{"id": "y-NT0HcAr9aeI", "kind": "music", "theme": "faith", "video": "NT0HcAr9aeI", "title": "Great Is Thy Faithfulness (with CeCe Winans)", "source": "Carrie Underwood", "genre": ["hymns"]},
+{"id": "y-V1DTuUDJnj8", "kind": "music", "theme": "faith", "video": "V1DTuUDJnj8", "title": "How Can I Keep from Singing", "source": "U.S. Air Force Band Singing Sergeants", "genre": ["choir", "hymns"]},
+{"id": "y-J29h8PUOAc0", "kind": "music", "theme": "hope", "video": "J29h8PUOAc0", "title": "Deep River", "source": "U.S. Navy Band Sea Chanters", "genre": ["choir", "gospel"]},
+{"id": "y-1cItQN5HWzA", "kind": "music", "theme": "hope", "video": "1cItQN5HWzA", "title": "Down to the River to Pray", "source": "U.S. Navy Band Sea Chanters", "genre": ["choir", "gospel"]},
+{"id": "y-5bv_91WIy34", "kind": "music", "theme": "comfort", "video": "5bv_91WIy34", "title": "Eternal Father, Strong to Save", "source": "U.S. Navy Band", "genre": ["choir", "hymns"]},
+{"id": "y-6aMBsexZqp0", "kind": "music", "theme": "praise", "video": "6aMBsexZqp0", "title": "The Battle Hymn of the Republic", "source": "U.S. Air Force Band", "genre": ["choir"]},
+{"id": "y-7Ww7ckDgm_k", "kind": "music", "theme": "peace", "video": "7Ww7ckDgm_k", "title": "The Lord's Prayer", "source": "U.S. Air Force Band Singing Sergeants", "genre": ["choir", "prayer"]},
+{"id": "y-rBfvxsPOhuE", "kind": "music", "theme": "praise", "video": "rBfvxsPOhuE", "title": "O Holy Night", "source": "U.S. Navy Band", "genre": ["holiday"]},
+{"id": "y-NyT7pYAhfiE", "kind": "music", "theme": "gospel", "video": "NyT7pYAhfiE", "title": "Go Tell It on the Mountain", "source": "U.S. Navy Band", "genre": ["holiday"]}
 ]

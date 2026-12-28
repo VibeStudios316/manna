@@ -311,3 +311,11 @@ hymns praise EueRjHaGbS4 | How Great Thou Art
 hymns praise sI6ZkTbUgW4 | Holy, Holy, Holy (We Bow Before Thee)
 hymns wisdom WZBOSfiH8Rk | Be Thou My Vision
 hymns faith NT0HcAr9aeI | Great Is Thy Faithfulness (with CeCe Winans)
+choir,hymns faith V1DTuUDJnj8 | How Can I Keep from Singing
+choir,gospel hope J29h8PUOAc0 | Deep River
+choir,gospel hope 1cItQN5HWzA | Down to the River to Pray
+choir,hymns comfort 5bv_91WIy34 | Eternal Father, Strong to Save
+choir praise 6aMBsexZqp0 | The Battle Hymn of the Republic
+choir,prayer peace 7Ww7ckDgm_k | The Lord's Prayer
+holiday praise rBfvxsPOhuE | O Holy Night
+holiday gospel NyT7pYAhfiE | Go Tell It on the Mountain
