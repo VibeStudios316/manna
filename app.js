@@ -164,7 +164,7 @@ function fill(card) {
   bring(card);
   const i = card.item, v = taste.votes[i.id]?.v || 0;
   if (i === END) { card.el.innerHTML = `${drawScene(card.bg)}<div class="body">${ending()}</div>`; card.full = true; return fit(card.el); }
-  card.el.innerHTML = `${isVideo(i) ? '' : drawScene(card.bg)}
+  card.el.innerHTML = `${drawScene(card.bg)}
     <div class="body"><p class="kind">${KINDS[i.kind].one}${tag(i)}</p>${card.waits ? `<p class="by">Opening ${esc(i.ref)}…</p>` : BODY[i.kind](i, card.bg)}</div>
     <div class="acts">
       ${i.kind === 'short' && !PREVIEW ? '<button type="button" data-do="pause"></button>' : ''}${isVideo(i) && !PREVIEW ? `<button type="button" data-do="sound" aria-pressed="${!heardIn(card)}" aria-label="Mute">${icon(heardIn(card) ? LOUD : QUIET)}</button>` : ''}
@@ -178,7 +178,7 @@ function fill(card) {
   card.el.querySelector('img')?.addEventListener('error', e => { if (!flat(e.target)) e.target.remove(); });
   card.full = true;
   if (i.kind === 'short') pauseIcon(card);
-  if (!isVideo(i)) fit(card.el);
+  if (isVideo(i)) dimMoon(card.el); else fit(card.el);
   if (i.audio && i === onAir) drawAudio(card);
 }
 // Long text gets less landscape, then smaller type, until it fits the card.
@@ -191,14 +191,18 @@ function fit(el) {
   if (spills()) el.classList.add('long');
   const least = document.body.dataset.air === 'video' ? .6 : .7;  // the video in the bar takes much of the room
   for (let f = 1; f > least && spills(); f -= .05) el.style.setProperty('--fit', f);
+  dimMoon(el);
+}
   // Light words on a light moon cannot be read, so a moon behind the text is dimmed.
+function dimMoon(el) {
+  const body = el.querySelector('.body');
   const card = el.card && sceneFor(el.card.bg), moon = el.querySelector('.scene .sun')?.getBoundingClientRect();
   if (!moon || card.ink < '#888888') return;
   const over = [...body.children].some(b => { const t = b.getBoundingClientRect(); return t.bottom > moon.top && t.top < moon.bottom && t.right > moon.left && t.left < moon.right; });
   el.classList.toggle('behind', over);
 }
 let resized;
-function refit() { cards.forEach(c => c.full && !isVideo(c.item) && fit(c.el)); if (live) place(live, shortCard); if (spare?.holds) place(spare, cards.find(c => c.item.video === spare.holds && c.full)); }
+function refit() { cards.forEach(c => c.full && (isVideo(c.item) ? dimMoon : fit)(c.el)); if (live) place(live, shortCard); if (spare?.holds) place(spare, cards.find(c => c.item.video === spare.holds && c.full)); }
 addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(refit, 150); });
 document.fonts?.ready.then(() => cards.forEach(c => c.full && !isVideo(c.item) && fit(c.el)));
 function empty(card) {
@@ -209,7 +213,7 @@ function empty(card) {
 function dress({ el, item, bg }) {
   const c = sceneFor(bg);
   el.className = 'card ' + (item.kind === 'music' && !isVideo(item) ? 'song' : item.kind) + (look === 'plain' ? ' plain' : '') + (el.classList.contains('upright') && item.tall ? ' upright' : '');
-  el.style.cssText = `--sky:${c.sky};--low:${c.low};--ink:${c.ink};--near:${c.near};--orb:${c.orb};--room:${c.room}`;
+  el.style.cssText = `--sky:${c.sky};--low:${c.low};--ink:${c.ink};--near:${c.near};--orb:${c.orb}`;
   el.setAttribute('aria-label', KINDS[item.kind].one);
 }
 let viewed = null, lastBgs = [];  // the backdrop in view, and those of the last few cards, so that the next one looks different
@@ -356,8 +360,8 @@ const near = new IntersectionObserver(es => es.forEach(e => {
 // Gives the bars at the top and bottom the colours of the card in view.
 function tint(c) {
   viewed = c.bg;
-  const s = sceneFor(c.bg), dark = isVideo(c.item);
-  document.body.style.cssText = `--ink:${dark ? '#fff' : s.ink};--sky:${dark ? s.room : s.sky};--near:${s.near};--orb:${s.orb}`;
+  const s = sceneFor(c.bg);
+  document.body.style.cssText = `--ink:${s.ink};--sky:${s.sky};--near:${s.near};--orb:${s.orb}`;
   edge();
 }
 // The strip with the clock gets the colour of what lies under it. Safari on newer iPhones no longer reads theme-color. It
@@ -396,7 +400,7 @@ function repaint(same) {  // same: the pictures stay, in their colours for light
     dress(c);
     const scene = c.el.querySelector('.scene');
     if (scene) scene.outerHTML = drawScene(c.bg);
-    if (c.full && !isVideo(c.item)) fit(c.el);
+    if (c.full) (isVideo(c.item) ? dimMoon : fit)(c.el);
   }
   if (cards[now]) tint(cards[now]);
 }

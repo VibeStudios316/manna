@@ -11,9 +11,10 @@ html[data-held] body { position:fixed; inset:0; height:auto; }
 button, input { font:inherit; color:inherit; }
 button { cursor:pointer; border:0; background:none; touch-action:manipulation; }
 
-/* The opening. --ground is how high the hills stand; the question about topics lifts them. */
-#opening { --ground:40%; --up:#fbd58d; --low:#f08f5a; --dim:#3a1a33; --glow:#fff1cf; --hill:#d9694f; --soil:#5f2142; --ink:#3b1524; position:fixed; z-index:10; inset:0; overflow:hidden; background:var(--dim); color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent; }
-[data-mode=dark] #opening { --up:#472039; --low:#a4503f; --dim:#12070f; --glow:#f7d9a8; --hill:#5a2436; --soil:#1c0a15; --ink:#fbeadb; }
+/* The opening. The top of the sky has its colour from the start, because the strip with the clock on a phone gets that one too; the
+   light comes in below. --ground is how high the hills stand; the question about topics lifts them. */
+#opening { --ground:40%; --up:#fbd58d; --low:#f08f5a; --glow:#fff1cf; --hill:#d9694f; --soil:#5f2142; --ink:#3b1524; position:fixed; z-index:10; inset:0; overflow:hidden; background:var(--up); color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+[data-mode=dark] #opening { --up:#472039; --low:#a4503f; --glow:#f7d9a8; --hill:#5a2436; --soil:#1c0a15; --ink:#fbeadb; }
 #opening.gone { opacity:0; transition:opacity .3s; pointer-events:none; }
 .dawn, .dawn > * { position:absolute; }
 .dawn { inset:0; }
@@ -145,7 +146,10 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 .acts [aria-pressed=true] { background:var(--near); color:var(--orb); }
 .acts [aria-pressed=true] svg { fill:currentColor; }
 
-.card.video, .card.music, .card.short { background:var(--room); color:#fff; }
+/* Behind a video the hills lie lower, and the words under it get a glow in the colour of the sky, so that they can be read on the hills too. */
+.card:is(.video, .music, .short) > .scene { transform:translateY(33%); }
+.card:is(.video, .music, .short) :is(.small, .from) { text-shadow:0 0 3px var(--low), 0 0 6px var(--low), 0 0 12px var(--low); }
+.card:is(.video, .music, .short) .from svg { filter:drop-shadow(0 0 2px var(--low)) drop-shadow(0 0 5px var(--low)); }
 .card.video .body, .card.music .body, .card.short .body { padding-bottom:calc(var(--dock) + 16px); padding-top:calc(var(--bar) + var(--more) + 4px); }
 .frame { position:relative; align-self:stretch; aspect-ratio:16/9; border-radius:14px; overflow:hidden; background:#000; }
 .frame:not(.tall) { margin-right:-56px; }
@@ -461,6 +465,7 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 [data-buttons=under] .player { align-self:stretch; }
 [data-buttons=under] .frame:not(.tall) { margin-right:0; }
 [data-buttons=under] .from .by { margin:0; }
+[data-buttons=under] .card.music .from { justify-content:center; }
 [data-buttons=under] .acts { right:auto; left:50%; bottom:calc(var(--dock) + 16px); translate:-50% 0; display:flex; gap:14px; }
 [data-buttons=under] .acts button { width:48px; height:48px; }
 [data-buttons=under] .short .acts { gap:8px; }
@@ -507,7 +512,6 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 /* Screens with fractions of a pixel can leave a hairline between two cards. The upper one reaches under the next. */
 .card { box-shadow:0 1px var(--near); }
 .card.plain { box-shadow:0 1px var(--low); }
-.card:is(.video, .music, .short) { box-shadow:0 1px var(--room); }
 
 /* The parts of a podcast series, on the Info page */
 #page #parts button { display:flex; align-items:center; gap:14px; padding:10px 0; }
