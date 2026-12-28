@@ -268,8 +268,26 @@ function tint(c) {
   viewed = c.bg;
   const s = sceneFor(c.bg), dark = isVideo(c.item);
   document.body.style.cssText = `--ink:${dark ? '#fff' : s.ink};--sky:${dark ? s.room : s.sky};--near:${s.near};--orb:${s.orb}`;
-  document.querySelector('meta[name=theme-color]').content = dark ? s.room : s.sky;
+  edge();
 }
+// The strip with the clock gets the colour of what lies under it. Safari on newer iPhones no longer reads theme-color. It
+// takes the background of a fixed element at the top edge, at least 11 pixels high, and looks again when that is a new one.
+// #edge is that element: background-clip in style.css keeps it unseen. An open page darkens what is behind it, so it goes on top.
+function edge() {
+  const dawn = $('opening') && !$('opening').classList.contains('gone') && getComputedStyle($('opening')).getPropertyValue('--up').trim();
+  let [r, g, b] = dawn ? rgb(dawn) : getComputedStyle($('bible').hidden ? document.body : $('bible')).backgroundColor.match(/[\d.]+/g).map(Number);
+  if (sheet.open) [r, g, b] = [r, g, b].map(v => Math.round(v * (1 - 0x88 / 255)));  // dialog::backdrop
+  const color = `rgb(${r}, ${g}, ${b})`, old = $('edge');
+  if (old?.style.backgroundColor === color && old.matches(':popover-open') === sheet.open) return;
+  const el = document.createElement('div');
+  el.id = 'edge'; el.popover = 'manual'; el.ariaHidden = 'true'; el.style.backgroundColor = color;
+  old?.remove(); document.body.append(el);
+  if (sheet.open) el.showPopover?.();
+  document.querySelector('meta[name=theme-color]').content = color;
+}
+new MutationObserver(edge).observe(document.documentElement, { attributeFilter: ['data-mode'] });
+for (const [id, what] of [['sheet', 'open'], ['bible', 'hidden'], ['opening', 'class']]) if ($(id)) new MutationObserver(edge).observe($(id), { attributeFilter: [what] });
+edge();
 function setMode(dark) {
   if (dark) document.documentElement.dataset.mode = 'dark'; else delete document.documentElement.dataset.mode;
   try { store?.setItem('manna-mode', dark ? 'dark' : 'light'); } catch {}

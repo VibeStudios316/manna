@@ -2,7 +2,7 @@
 [data-mode=dark] { color-scheme:dark; --sky:#2b1320; --ink:#fbeadb; --near:#1c0a15; --orb:#f7d9a8; --paper:#1d1715; --pen:#f3e8dc; --tint:#f3e8dc1c; --line:#f3e8dc33; --field:#2b2320; --panel:#40332d; }
 * { box-sizing:border-box; min-width:0; }
 html, body { overscroll-behavior-x:none; height:100%; margin:0; }
-body { background:var(--sky); color:var(--ink); font:16px/1.5 Figtree, system-ui, sans-serif; overflow:hidden; transition:background .4s; -webkit-text-size-adjust:100%; }
+body { background:var(--sky); color:var(--ink); font:16px/1.5 Figtree, system-ui, sans-serif; overflow:hidden; -webkit-text-size-adjust:100%; }
 /* Room for the window to be held a little down on an iPhone: see the clock tap in app.js. */
 html[data-held] { height:calc(100% + 4px); overflow-y:auto; overscroll-behavior:none; scrollbar-width:none; }
 html[data-held]::-webkit-scrollbar { display:none; }
@@ -52,6 +52,7 @@ svg { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stro
 h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-weight:400; text-wrap:pretty; }
 
 #top { position:fixed; z-index:3; inset:0 0 auto; height:var(--bar); padding-left:max(20px, calc(50vw - 320px)); display:flex; align-items:center; gap:14px; color:var(--ink); }
+#edge { display:block; position:fixed; z-index:2147483647; inset:0 0 auto; width:100%; height:16px; margin:0; padding:0; border:0; -webkit-background-clip:text; background-clip:text; pointer-events:none; }
 #top strong { font-size:22px; }
 #name { flex:none; height:44px; padding:0; display:flex; align-items:center; gap:3px; }
 #name svg { width:18px; height:18px; transition:rotate .15s; }
