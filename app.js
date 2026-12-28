@@ -756,6 +756,7 @@ function playAudio(i, part = null, player = null) {  // player: the one of the s
   if (!a.of || player) a.src = i.audio;
   delete a.of; a.onloadedmetadata = null;
   audio = a; onAir = i; airs = '';
+  if (inList(i) && trail[spot] !== i) { trail.splice(++spot, Infinity, i); if (spot > 99) { trail.shift(); spot--; } }
   played.add(i);
   let told = false, start = i.live ? 0 : null, kept = 0;
   a.placed = false;
@@ -786,7 +787,25 @@ function playAudio(i, part = null, player = null) {  // player: the one of the s
   a.play().catch(() => {});
   drawAir(); showAudio();
   if (!('mediaSession' in navigator) || !window.MediaMetadata) return;
+  for (const [what, d] of [['previoustrack', -1], ['nexttrack', 1]]) try { navigator.mediaSession.setActionHandler(what, inList(i) ? () => hop(d) : null); } catch {}  // on the lock screen too
   navigator.mediaSession.metadata = new MediaMetadata({ title: i.title, artist: i.source, album: 'Manna', artwork: [{ src: 'icons/icon-192.png', sizes: '192x192' }] });
+}
+// The songs that were played, in order, for the buttons to the song before and the next one.
+const trail = [];
+let spot = -1;
+function hop(d) {
+  const i = onAir;
+  if (!i || !inList(i)) return;
+  let k = spot + d;
+  while (trail[k] && taste.votes[trail[k].id]?.v === -1) k += d;
+  // Back goes to the start of the song first, and from there to the song before.
+  if (d < 0 && (audio.currentTime > 3 || !trail[k])) { audio.placed = true; audio.currentTime = 0; if (audio.paused) audio.play().catch(() => {}); return; }
+  let to = trail[k];
+  if (to) {
+    spot = k;
+    if (only === 'music' && cards[now]?.item === i && cards[now + d]?.item === to && $('bible').hidden && !sheet.open && !document.hidden) step(d);  // its card is the one beside this
+  } else to = nextSong(i);
+  if (to) playAudio(to, 0, audio); else stopAudio();  // none: the next card is a video, which plays by itself
 }
 // Moves to a part of the recording, from 0 to 1.
 function seekAudio(part) { if (audio?.duration && !onAir.live) { audio.placed = true; audio.currentTime = audio.duration * part; } }
@@ -802,8 +821,8 @@ function showAudio() {
   if (!audio) return;
   airMarks();
   for (const c of cards) if (c.item === onAir && c.full) drawAudio(c);
-  const on = !audio.paused, b = $('air-play');
-  if (b.ariaLabel !== (on ? 'Pause' : 'Play')) { b.innerHTML = icon(on ? PAUSE : PLAY); b.ariaLabel = on ? 'Pause' : 'Play'; }
+  const on = !audio.paused;
+  for (const b of document.querySelectorAll('#air-play, [data-air-go=play]')) if (b.ariaLabel !== (on ? 'Pause' : 'Play')) { b.innerHTML = icon(on ? PAUSE : PLAY); b.ariaLabel = on ? 'Pause' : 'Play'; }
   $('air-time').textContent = [timeNow(), nap && `stops in ${mins(Math.max(60, (nap.until - Date.now()) / 1000))}`].filter(Boolean).join(', ');
   $('air').style.setProperty('--part', !onAir.live && audio.duration ? audio.currentTime / audio.duration : 0);
   const bar = $('air-bar');
@@ -814,6 +833,8 @@ function showAudio() {
 const airActs = [['up', 'More like this', THUMB], ['down', 'Less like this', `<g transform="rotate(180 12 12)">${THUMB}</g>`], ['save', 'Save', HEART], ['playlist', 'My playlist', '']]
   .map(([k, name, path]) => `<button type="button" data-air-do="${k}" aria-label="${name}">${icon(path)}</button>`).join('');
 $('air-acts').innerHTML = airActs;
+const BACK = '<path d="M19 5.500v13L9 12z" fill="currentColor"/><path d="M6 5.500v13"/>', NEXT = '<path d="M5 5.500v13L15 12z" fill="currentColor"/><path d="M18 5.500v13"/>';
+$('air-back').innerHTML = icon(BACK); $('air-next').innerHTML = icon(NEXT);
 const inList = i => i.kind === 'music' && !i.live;
 function airMarks() {
   $('air-acts').hidden = !onAir;
@@ -862,16 +883,18 @@ function showTape() {
   $('air').style.setProperty('--part', url && a.duration ? a.currentTime / a.duration : 0);
 }
 function drawAir() {
-  const was = !$('air').hidden, on = !!audio || reading();
+  const on = !!audio || reading();
   $('air').hidden = !on;
   airMarks();
   // The bigger player goes along to the next song, and closes when nothing is on any more.
   if (sheet.open && $('air-now')) queueMicrotask(() => { if (sheet.open && $('air-now') && $('air-now').dataset.of !== onAir?.id) onAir ? airPage() : sheet.close(); });
+  const songs = !reading() && !!onAir && inList(onAir), shape = on ? songs ? 'songs' : 'one' : '';
+  $('air').classList.toggle('songs', songs); $('air-back').hidden = $('air-next').hidden = !songs;
   $('air-more').ariaLabel = reading() ? 'Open the Bible here' : 'Speed and sleep timer';
   if (on) $('air-title').textContent = reading() ? `${inBook(reader.book)} ${reader.chapter}` : onAir.title;
   if (reading()) showTape();
-  if (was === on) return;
-  document.body.toggleAttribute('data-air', on);  // everything above the bottom bar moves up for it
+  if ((document.body.dataset.air || '') === shape) return;
+  if (on) document.body.dataset.air = shape; else delete document.body.dataset.air;  // everything above the bottom bar moves up for it
   refit();
 }
 // The sleep timer.
@@ -884,6 +907,7 @@ function airPage() {
   const i = onAir, chips = (key, rows, here) => `<div class="tries chips" role="group">${rows.map(([k, n]) => `<button type="button" class="more" data-${key}="${k}" aria-pressed="${k === here}">${n}</button>`).join('')}</div>`;
   if (!i) return;
   open(`<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}</p>${i.live ? '' : '<input type="range" id="air-bar" min="0" max="1000" value="0" aria-label="Position">'}<p id="air-now" data-of="${esc(i.id)}"></p>
+    <div class="air-acts air-go" role="group" aria-label="Player">${inList(i) ? `<button type="button" data-air-go="back" aria-label="Previous song">${icon(BACK)}</button>` : ''}<button type="button" data-air-go="play"></button>${inList(i) ? `<button type="button" data-air-go="next" aria-label="Next song">${icon(NEXT)}</button>` : ''}</div>
     <div class="air-acts" role="group" aria-label="This recording">${airActs}</div>
     ${i.kind === 'podcast' ? `<h3>Speed</h3>${chips('speed', SPEEDS.map(s => [s, `${s}×`]), taste.speed)}` : ''}
     <h3>Sleep timer</h3>${chips('nap', [[0, 'Off'], [15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 hour']], nap?.minutes || 0)}
@@ -894,6 +918,8 @@ $('page').addEventListener('click', e => {
   const { speed, nap: minutes, about } = e.target.dataset;
   const act = e.target.closest('[data-air-do]');
   if (act && onAir) return airDo(act);
+  const go = e.target.closest('[data-air-go]')?.dataset.airGo;
+  if (go && onAir) return go === 'play' ? pauseAudio() : hop(go === 'next' ? 1 : -1);
   if (about) return infoPage(all.get(about));
   if (speed) { taste.speed = +speed; taste.keep(); if (audio && onAir.kind === 'podcast') audio.defaultPlaybackRate = audio.playbackRate = taste.speed; }
   if (minutes) sleep(+minutes);
@@ -905,7 +931,7 @@ $('air').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (b?.dataset.airDo) return airDo(b);
   if (reading()) { if (b?.id === 'air-play') playTape(); else if (b?.id === 'air-off') stopTape(); else if (b) openBible(); return; }
-  if (b?.id === 'air-play') pauseAudio(); else if (b?.id === 'air-off') stopAudio(); else if (b) airPage();
+  if (b?.id === 'air-back') hop(-1); else if (b?.id === 'air-next') hop(1); else if (b?.id === 'air-play') pauseAudio(); else if (b?.id === 'air-off') stopAudio(); else if (b) airPage();
 });
 function keepPlace() { if (audio?.placed && !audio.ended && !onAir.live) played.place(onAir.id, audio.currentTime, audio.duration); }
 addEventListener('pagehide', keepPlace);

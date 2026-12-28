@@ -228,6 +228,7 @@ output { font-variant-numeric:tabular-nums; font-weight:600; }
 @supports (-webkit-touch-callout:none) { @media (display-mode:standalone) and (min-height:700px) { :root { --gap:22px; } } }
 /* What is playing, above the bottom bar. --dock grows by its height, so all that stands above the bar moves up. */
 [data-air] { --dock:calc(var(--gap) + var(--glass) + 58px); }
+[data-air=songs] { --dock:calc(var(--gap) + var(--glass) + 102px); }
 #air { position:fixed; z-index:4; left:50%; bottom:calc(var(--gap) + var(--glass) + 6px); translate:-50% 0; width:min(420px, calc(100% - 24px)); height:52px; display:flex; align-items:center; border-radius:26px; overflow:hidden; background:var(--orb); color:var(--near); box-shadow:0 4px 18px #0003; }
 #air[hidden] { display:none; }
 #air::after { content:""; position:absolute; left:0; bottom:0; width:100%; height:3px; background:currentColor; opacity:.55; transform-origin:left; transform:scaleX(var(--part, 0)); }
@@ -250,6 +251,20 @@ output { font-variant-numeric:tabular-nums; font-weight:600; }
 #air-acts [aria-pressed=true] svg { fill:currentColor; }
 #air button:focus-visible { outline-offset:-5px; border-radius:14px; }
 #air #air-play { width:46px; } #air #air-off { width:42px; }
+/* Music has two rows: the title, and under it the buttons for the song before and the next one, with the thumbs beside them. */
+#air #air-back[hidden], #air #air-next[hidden] { display:none; }
+#air.songs { height:96px; flex-wrap:wrap; align-content:center; row-gap:0; padding:0 8px; }
+#air.songs #air-more { order:-2; flex:1 1 calc(100% - 60px); height:44px; padding-left:10px; }
+#air.songs #air-off { order:-1; height:44px; }
+#air.songs :is(#air-back, #air-play, #air-next) { width:44px; height:46px; }
+#air.songs #air-acts { margin-left:auto; } #air.songs #air-acts button { height:46px; }
+@media (max-height:620px) {  /* no room for two rows; on a narrow screen the thumbs are in the bigger player */
+  [data-air=songs] { --dock:calc(var(--gap) + var(--glass) + 58px); }
+  #air.songs { height:52px; width:min(600px, calc(100% - 24px)); flex-wrap:nowrap; }
+  #air.songs #air-more { order:0; flex:1; } #air.songs #air-off { order:0; }
+}
+@media (max-height:620px) and (max-width:480px) { #air.songs #air-acts { display:none; } }
+@media (max-width:350px) { #air.songs :is(#air-back, #air-play, #air-next) { width:38px; } #air.songs #air-acts button { width:36px; } }
 #air-bar { width:100%; height:44px; accent-color:var(--pen); }
 #page h1 + #theme { font-size:20px; margin-top:6px; }
 .looks ~ h2 { font-size:20px; margin:26px 0 8px; }
