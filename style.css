@@ -1,5 +1,6 @@
-:root { --gap:10px; --glass:56px; --dock:calc(var(--gap) + var(--glass)); --sky:#f9c784; --ink:#3b1524; --near:#5f2142; --orb:#fff1cf; --bar:56px; --more:0px; --paper:#fffaf0; --pen:#2d1a14; --tint:#2d1a1414; --line:#2d1a1430; --field:#fff; --panel:#2d1a14; }
-[data-mode=dark] { color-scheme:dark; --sky:#2b1320; --ink:#fbeadb; --near:#1c0a15; --orb:#f7d9a8; --paper:#1d1715; --pen:#f3e8dc; --tint:#f3e8dc1c; --line:#f3e8dc33; --field:#2b2320; --panel:#40332d; }
+/* Android phones in dark mode may recolour a page that does not say which colours are its own. */
+:root { color-scheme:only light; --gap:10px; --glass:56px; --dock:calc(var(--gap) + var(--glass)); --sky:#f9c784; --ink:#3b1524; --near:#5f2142; --orb:#fff1cf; --bar:56px; --more:0px; --paper:#fffaf0; --pen:#2d1a14; --tint:#2d1a1414; --line:#2d1a1430; --field:#fff; --panel:#2d1a14; }
+[data-mode=dark] { color-scheme:only dark; --sky:#2b1320; --ink:#fbeadb; --near:#1c0a15; --orb:#f7d9a8; --paper:#1d1715; --pen:#f3e8dc; --tint:#f3e8dc1c; --line:#f3e8dc33; --field:#2b2320; --panel:#40332d; }
 * { box-sizing:border-box; min-width:0; }
 html, body { overscroll-behavior-x:none; height:100%; margin:0; }
 body { background:var(--sky); color:var(--ink); font:16px/1.5 Figtree, system-ui, sans-serif; overflow:hidden; -webkit-text-size-adjust:100%; }
