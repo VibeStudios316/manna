@@ -5,7 +5,7 @@
 # or was given to the public domain or shared under Creative Commons Attribution (or Attribution-ShareAlike) by the
 # performers themselves. No NonCommercial or NoDerivatives licences. refresh.py checks the licence and the year.
 # English only, only a few of the oldest recordings, none from LibriVox, and none made at home or in a
-# small church's service: they did not sound good (the person's wishes, December 2026).
+# small church's service: they did not sound good (the person's wishes, December 2026). Jeremy Westcott: only his instrumentals.
 loc-jukebox-128141-swing-low-sweet-chariot | gospel | hope | Fisk University Jubilee Singers
 loc-jukebox-665185-were-you-there | gospel | gospel | Fisk University Jubilee Singers
 loc-jukebox-128181-there-is-a-balm-in-gilead | gospel | comfort | Fisk University Jubilee Singers
@@ -98,3 +98,9 @@ jamendo-124096/06 | gospel,worship | love | Joshua Moore | Jesus I Love You
 jamendo-124096/09 | gospel,prayer | peace | Joshua Moore | Prayer
 jamendo-622405 | gospel,instrumental | praise | Steve Zwart | Lift Every Voice and Sing (Improvisation)
 Brendan_Cross_You_are_the_light_EP/1You_are_the_Light | contemporary,rock | faith | Brendan William Cross | You Are the Light
+JeremyWestcottThisIsMyFather_sWorld | prayer,instrumental | praise | Jeremy Westcott
+JeremyWestcottBeThouMyVision_Instrumental_ | prayer,instrumental | wisdom | Jeremy Westcott | Be Thou My Vision
+JeremyWestcottWhatAFriendWeHaveInJesus | prayer,instrumental | comfort | Jeremy Westcott
+JeremyWestcottItIsWellWithMySoul | prayer,instrumental | peace | Jeremy Westcott
+JeremyWestcottWhenISurveyTheWondrousCross | prayer,instrumental | gospel | Jeremy Westcott
+JeremyWestcottThereIsAFountain | prayer,instrumental | grace | Jeremy Westcott
