@@ -78,6 +78,8 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 
 /* Keeps a card that is sliding in from widening the page. */
 #window { position:fixed; inset:0; overflow:hidden; }
+/* The strip with the clock has one colour. While a card slides under it, this fade keeps the two from meeting in a line. */
+#window::before { content:""; position:absolute; z-index:1; inset:0 0 auto; height:32px; background:linear-gradient(var(--sky), transparent); pointer-events:none; }
 /* Under the sections of Music: the switch for songs without ads. The genres open from the label on a card. */
 [data-genres] { --more:48px; }
 #genres { position:absolute; top:var(--bar); left:0; right:0; height:44px; display:flex; justify-content:center; align-items:center; }
@@ -447,6 +449,10 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 #page .part { display:block; height:4px; margin-top:8px; border-radius:2px; background:var(--line); overflow:hidden; }
 #page .part b { display:block; height:100%; background:#d9694f; }
 @media (max-height:640px) { .card.devotional .scene { transform:translateY(33%); } }  /* the text needs the room */
+/* Screens with fractions of a pixel can leave a hairline between two cards. The upper one reaches under the next. */
+.card { box-shadow:0 1px var(--near); }
+.card.plain { box-shadow:0 1px var(--low); }
+.card:is(.video, .music, .short) { box-shadow:0 1px var(--room); }
 
 /* The parts of a podcast series, on the Info page */
 #page #parts button { display:flex; align-items:center; gap:14px; padding:10px 0; }
