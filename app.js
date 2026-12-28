@@ -69,6 +69,7 @@ const opening = (i, n) => { const out = []; let size = 0; for (const [k, t] of i
 const refButton = ref => `<button type="button" class="ref" data-do="chapter" aria-label="Read ${esc(ref)} in its chapter">${esc(ref)}</button>`;
 
 const laterButton = i => { const on = taste.later.includes(i.id); return `<button type="button" class="info" data-do="later" aria-pressed="${on}" aria-label="Save for later">${icon(on ? '<circle cx="12" cy="12" r="9"/><path d="m8 12.500 3 3 5.500-6"/>' : '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.500l3.500 2"/>')}Later</button>`; };
+const songButton = i => { const on = taste.playlist.includes(i.id); return `<button type="button" class="info" data-do="playlist" aria-pressed="${on}" aria-label="My playlist">${icon(on ? '<circle cx="12" cy="12" r="9"/><path d="m8 12.500 3 3 5.500-6"/>' : '<path d="M4 7h10M4 12h10M4 17h6M17.500 13v7M14 16.500h7"/>')}Playlist</button>`; };
 const infoButton = `<button type="button" class="info" data-do="info">${icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.1"/>')}Info</button>`;
 const BODY = {
   verse: i => `<blockquote class="big ${size(i.text)}">${esc(i.text)}</blockquote>${refButton(i.ref)}`,
@@ -78,10 +79,10 @@ const BODY = {
     : `${devoHead(i)}<p class="read${i.poem ? ' verse' : ''}">${esc(i.poem ? i.text : clip(i.text || '', room(i)))}</p>${choices(!i.poem && (i.text || '').length > room(i) || i.title && i.quote ? '<button type="button" class="more" data-do="read">Read it all</button>' : '')}<p class="by">${esc(devoFoot(i))}</p>`),
   author: i => `<blockquote class="big ${size(i.text)}${LINES(i)}">${esc(clip(i.text, 430))}</blockquote>${i.text.length > 430 ? '<button type="button" class="more" data-do="read">Read it all</button>' : ''}<p class="by">${esc(i.source)}<span>${esc(i.ref)}</span></p>`,
   hymn: i => `<h2>${esc(i.title)}</h2><p class="read verse">${esc(i.stanzas[0])}</p>${i.stanzas.length > 1 ? '<button type="button" class="more" data-do="read">All verses</button>' : ''}<p class="by">${esc(i.source)}</p>`,
-  podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${i.year ? `Recorded in ${i.year}` : i.kind === 'music' ? 'No ads' : played.left(i.id) || mins(i.seconds)}</span></p>${i.kind === 'podcast' ? `<div class="from">${infoButton}${laterButton(i)}</div>` : infoButton}${PREVIEW
+  podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${i.year ? `Recorded in ${i.year}` : i.kind === 'music' ? 'No ads' : played.left(i.id) || mins(i.seconds)}</span></p><div class="from">${infoButton}${laterButton(i)}${i.kind === 'music' ? songButton(i) : ''}</div>${PREVIEW
     ? `<a class="more" target="_blank" rel="noopener" href="${esc(i.audio)}">Listen</a>`
     : `<div class="player"><button type="button" data-do="play" aria-label="Play">${icon(PLAY)}</button><input type="range" min="0" max="1000" value="${Math.round(1000 * played.part(i.id))}" aria-label="Position"><output>${played.at(i.id) ? clock(played.at(i.id)) : mins(i.seconds)}</output></div>`}`,
-  video: (i, b) => `<div class="frame${i.tall ? ' tall' : ''}${taste.autoplay && !PREVIEW ? ' auto' : ''}">${poster(i, b)}</div><h2 class="small">${esc(i.title)}</h2><div class="from"><p class="by">${esc(i.source)}</p>${infoButton}${i.kind === 'music' ? '' : laterButton(i)}</div>`,
+  video: (i, b) => `<div class="frame${i.tall ? ' tall' : ''}${taste.autoplay && !PREVIEW ? ' auto' : ''}">${poster(i, b)}</div><h2 class="small">${esc(i.title)}</h2><div class="from"><p class="by">${esc(i.source)}</p>${infoButton}${laterButton(i)}${i.kind === 'music' ? songButton(i) : ''}</div>`,
 };
 // In the Devotionals section every card also leads to the list of authors.
 const choices = button => only === 'devotional' ? `<div class="from">${button}<button type="button" class="info" data-do="books">Choose authors</button></div>` : button;
@@ -113,7 +114,7 @@ const capital = s => s[0].toUpperCase() + s.slice(1);
 let theme = '';
 function tag(i) {
   if (i.part || i.day) return `<span>${esc(i.part || 'Proverbs for the day')}</span>`;
-  const music = !!i.genre?.length, name = music ? GENRES[i.genre.find(g => tunes.has(g)) || i.genre[0]] : !theme && taste.why(i) || capital(i.theme);
+  const music = !!i.genre?.length, name = music ? GENRES[inTune(i) || i.genre[0]] : !theme && taste.why(i) || capital(i.theme);
   return `<button type="button" data-do="${music ? 'genres' : 'themes'}" aria-haspopup="dialog" aria-label="${esc(name)}. ${music ? 'All kinds of music' : 'All categories'}">${esc(name)}${icon('<path d="m6 9.500 6 6 6-6"/>')}</button>`;
 }
 function fill(card) {
@@ -175,12 +176,17 @@ function add(item) {
   near.observe(el); here.observe(el);
 }
 // Music has genres, live radio stations (see data/radio.json), and a switch for the recordings that play in the app itself, without YouTube and its ads.
-const GENRES = { radio: 'Radio', worship: 'Modern worship', contemporary: 'Contemporary', hymns: 'Hymns', prayer: 'Prayer and meditation', gospel: 'Gospel', southern: 'Southern gospel', folk: 'Folk', rock: 'Rock', hiphop: 'Hip hop', choir: 'Choir and classical', instrumental: 'Instrumental', kids: 'Kids' };
+const GENRES = { mine: 'My playlist', radio: 'Radio', worship: 'Modern worship', contemporary: 'Contemporary', hymns: 'Hymns', prayer: 'Prayer and meditation', gospel: 'Gospel', southern: 'Southern gospel', folk: 'Folk', rock: 'Rock', hiphop: 'Hip hop', choir: 'Choir and classical', instrumental: 'Instrumental', kids: 'Kids' };
 let tunes = new Set();  // the genres picked on genresPage, none for all music
+// The kind that was picked and that a song belongs to, if any. My playlist is one of them.
+const inTune = i => tunes.has('mine') && taste.playlist.includes(i.id) ? 'mine' : i.genre.find(g => tunes.has(g));
+const playlist = () => taste.playlist.map(id => all.get(id)).filter(i => i && taste.votes[i.id]?.v !== -1 && !taste.skip.includes(i.id) && (!taste.adfree || i.audio));
+const listOnly = () => only === 'music' && tunes.size === 1 && tunes.has('mine');
 // Radio stations come only to someone who picked Radio.
-const sings = i => (only === 'music' && tunes.size ? i.genre.some(g => tunes.has(g)) && !i.links : !i.genre.includes('radio') && (only === 'music' || !i.genre.includes('kids') && (taste.adfree || !i.audio))) && (!taste.adfree || !!i.audio);
+const sings = i => (only === 'music' && tunes.size ? inTune(i) && !i.links : !i.genre.includes('radio') && (only === 'music' || !i.genre.includes('kids') && (taste.adfree || !i.audio))) && (!taste.adfree || !!i.audio);
 function genresThere() {
   const there = new Set(items.filter(i => i.kind === 'music' && (!taste.adfree || !isVideo(i))).flatMap(i => i.genre));
+  if (playlist().length) there.add('mine');
   return Object.entries(GENRES).filter(([k]) => there.has(k));
 }
 function genres() {
@@ -208,6 +214,11 @@ function more(n = 8) {
     for (const i of items.filter(i => i.genre?.includes('radio') && taste.votes[i.id]?.v !== -1).slice(cards.length)) { taste.took(i); add(i); }
     return;
   }
+  if (listOnly()) {  // the newest first, and from the start again after the last
+    const list = playlist();
+    for (let k = 0; k < n && list.length && (list.length > 3 || cards.length < list.length); k++) { const i = list[cards.length % list.length]; taste.took(i); add(i); }
+    return;
+  }
   const pool = theme ? items.filter(i => i.theme === theme) : items;
   const shorts = pool.filter(i => i.kind === 'short'), others = only === 'short' ? [] : pool.filter(i => i.kind !== 'short' && (i.kind !== 'music' || sings(i)) && (i.kind !== 'devotional' || isToday(i) && chosen(i) && !taste.recent.includes(i.id)));
   for (let k = 0; k < n; k++) {
@@ -215,7 +226,7 @@ function more(n = 8) {
     const list = !only && !cards.length ? others.filter(i => ['verse', 'author', 'prayer'].includes(i.kind)) : !only || only === 'short' ? [...others, ...taste.shortlist(shorts, known)] : others, kind = !only && !theme && fresh && MIX[cards.length];
     // Several kinds of music take turns, so that a small one, such as Radio, is not lost among the large ones.
     const tune = only === 'music' && tunes.size > 1 && [...tunes][cards.length % tunes.size];
-    const asked = tune ? list.filter(i => i.genre?.includes(tune) && !cards.slice(-tunes.size * 3).some(c => c.item === i)) : kind ? list.filter(i => i.kind === kind && taste.topic(i)) : [], i = asked.length && taste.pick(asked, only || kind) || taste.pick(list, only || kind);
+    const asked = tune ? list.filter(i => (tune === 'mine' ? taste.playlist.includes(i.id) : i.genre?.includes(tune)) && !cards.slice(-tunes.size * 3).some(c => c.item === i)) : kind ? list.filter(i => i.kind === kind && taste.topic(i)) : [], i = asked.length && taste.pick(asked, only || kind) || taste.pick(list, only || kind);
     if (i) add(i);
   }
   measure();
@@ -262,17 +273,18 @@ function tint(c) {
 function setMode(dark) {
   if (dark) document.documentElement.dataset.mode = 'dark'; else delete document.documentElement.dataset.mode;
   try { store?.setItem('manna-mode', dark ? 'dark' : 'light'); } catch {}
-  repaint();
+  repaint(true);
 }
 function setLook(name) {
   look = name;
   try { store?.setItem('manna-look', name); } catch {}
   repaint();
 }
-function repaint() {
+function repaint(same) {  // same: the pictures stay, in their colours for light or dark mode
   lastBgs = [];
   for (const c of cards) {  // new colours, without stopping what is playing
-    c.bg = backdrop(lastBgs); lastBgs = [...lastBgs, c.bg].slice(-6);
+    if (!same) c.bg = backdrop(lastBgs);
+    lastBgs = [...lastBgs, c.bg].slice(-6);
     dress(c);
     const scene = c.el.querySelector('.scene');
     if (scene) scene.outerHTML = drawScene(c.bg);
@@ -329,17 +341,23 @@ function startVideo(c, quiet) {
 const TUBE = 'https://www.youtube-nocookie.com';
 let shy = false;
 const heardIn = c => sound && (c.item.kind === 'short' || !shy || !!c.tapped);
-const tell = (c, func) => c.el.querySelector('.frame iframe')?.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: [] }), TUBE);
+const tell = (c, func, args = []) => c.el.querySelector('.frame iframe')?.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), TUBE);
+// YouTube shows subtitles as each person set them there, and often by itself while a video has no sound. Its player has no
+// setting to keep them off, but it takes its subtitles away when asked. Words that are part of the picture stay.
+const subtitles = send => { if (!taste.subtitles) { send('unloadModule', 'captions'); send('setOption', 'captions', 'track', {}); } };
+const plain = p => subtitles((func, ...args) => { try { p.yt[func](...args); } catch {} });
 addEventListener('message', e => {
   if (e.origin !== TUBE) return;
   const c = cards[now], f = c?.el.querySelector('.frame iframe');
   if (!f || e.source !== f.contentWindow) return;
   let m; try { m = JSON.parse(e.data); m = m.event === 'onStateChange' ? { playerState: m.info } : m.info; } catch {}
   if (!m || typeof m !== 'object') return;
+  if (m.playerState === 1) subtitles((func, ...args) => tell(c, func, args));
   if (m.playerState === 1 && !c.runs) {
     c.runs = true;
     if (heardIn(c) && !c.tapped) { c.asked = performance.now(); tell(c, 'unMute'); }
-  } else if (m.playerState === 2 && c.asked && performance.now() - c.asked < 1500) {
+  } else if (m.playerState === 0 && listOnly()) nextSong();
+  else if (m.playerState === 2 && c.asked && performance.now() - c.asked < 1500) {
     c.asked = 0; shy = true;
     tell(c, 'mute'); tell(c, 'playVideo'); soundIcons();
   }
@@ -455,7 +473,8 @@ function loadPlayer(ready, failed) {
       playerVars: { autoplay: 1, mute: 1, playsinline: 1, controls: 0, disablekb: 1, rel: 0, origin: location.origin },
       events: {
         onReady: () => { p.ready = true; ready(); },
-        onStateChange: e => { if (p === live && shortCard) e.data === 1 ? shortRunning() : e.data === 0 ? shortEnded() : e.data === 2 && !refused() && pauseIcon(shortCard); },
+        onApiChange: () => plain(p),  // the subtitles are there
+        onStateChange: e => { if (e.data === 1) plain(p); if (p === live && shortCard) e.data === 1 ? shortRunning() : e.data === 0 ? shortEnded() : e.data === 2 && !refused() && pauseIcon(shortCard); },
         onError: e => {
           if (![2, 100, 101, 150].includes(e.data)) return;  // removed, or not allowed in other apps
           if (p === live) { if (shortCard) swapShort(); }
@@ -632,7 +651,7 @@ function playAudio(i, part = null) {
     if (i.live) { a.onerror = null; a.removeAttribute('src'); a.load(); } else keepPlace();
     showAudio();
   };
-  a.onended = () => { played.finish(i.id); stopAudio(); };
+  a.onended = () => { const go = listOnly() && cards[now]?.item === i; played.finish(i.id); stopAudio(); if (go) nextSong(); };
   a.ontimeupdate = () => {
     if (!a.placed && start !== null && !i.live) {  // some phones forget the first jump
       a.placed = true;
@@ -750,7 +769,7 @@ async function fromYouTube(id) {
 // Finds what was saved and is no longer in the feed, and keeps a copy of everything saved.
 async function recover() {
   await findLost();
-  const news = [...taste.saved, ...taste.later, ...taste.down].filter(id => !taste.kept[id] && all.has(id));
+  const news = [...taste.saved, ...taste.later, ...taste.playlist, ...taste.down].filter(id => !taste.kept[id] && all.has(id));
   if (news.length) taste.hold(news.map(id => all.get(id)));
 }
 async function findLost() {
@@ -793,6 +812,13 @@ addEventListener('hashchange', async () => {
   if (sheet.open) sheet.close();
   closeBible(); only = theme = ''; chips(); restart(item);
 });
+// My playlist goes on by itself when a song is over.
+function nextSong() {
+  const c = cards[now + 1];
+  if (!c || sheet.open || !$('bible').hidden) return;
+  step(1);
+  if (c.item.audio) { if (!c.full) fill(c); playAudio(c.item); }
+}
 function step(d) { cards[Math.max(0, now + d)]?.el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
 
 // Back to the first card. From far down, jump most of the way and glide the rest.
@@ -862,6 +888,7 @@ feed.addEventListener('click', e => {
     }
     case 'save': b.ariaPressed = taste.save(i); protect(); toast(taste.saved.includes(i.id) ? 'Saved' : 'Removed from saved'); break;
     case 'later': { const on = taste.save(i, taste.later); protect(); b.outerHTML = laterButton(i); toast(on ? 'Saved for later' : 'Removed from Later'); break; }
+    case 'playlist': { const on = taste.save(i, taste.playlist); protect(); b.outerHTML = songButton(i); toast(on ? 'Added to My playlist' : 'Taken off My playlist'); break; }
     case 'share': share(i); break;
     case 'read': readAll(i); break;
     case 'info': infoPage(i); break;
@@ -927,7 +954,7 @@ function themesPage(here) { open(`<h1>Categories</h1>${pickList('theme', [['', '
 // Any number of kinds of music. They count when the page closes, however it is closed.
 function genresPage() {
   const button = (k, n, on) => `<button type="button" data-genre="${k}" aria-pressed="${on}">${n}</button>`;
-  open(`<h1>Music</h1><p>Pick as many as you like.</p><div class="topics" role="group" aria-label="Kinds of music">${button('', 'All music', !tunes.size)}${genresThere().map(([k, n]) => button(k, n, tunes.has(k))).join('')}</div><button type="button" class="more" id="genres-go">Show music</button>`);
+  open(`<h1>Music</h1><p>Pick as many as you like.${genresThere().some(([k]) => k === 'mine') ? '' : ' Tap Playlist on a song to start a list of your own.'}</p><div class="topics" role="group" aria-label="Kinds of music">${button('', 'All music', !tunes.size)}${genresThere().map(([k, n]) => button(k, n, tunes.has(k))).join('')}</div><button type="button" class="more" id="genres-go">Show music</button>`);
   const before = [...tunes].join(), go = $('genres-go');
   let picked = new Set(tunes);
   go.previousElementSibling.onclick = e => {
@@ -1200,6 +1227,7 @@ function settingsPage() {
     }).join('')}</div>
     <h2>Videos</h2><label class="switch"><input type="checkbox" id="autoplay" ${taste.autoplay ? 'checked' : ''}> Play videos automatically</label>
     <label class="switch"><input type="checkbox" id="loud" ${taste.loud ? 'checked' : ''}> Start videos with sound</label>
+    <label class="switch"><input type="checkbox" id="subtitles" ${taste.subtitles ? 'checked' : ''}> Subtitles from YouTube</label>
     <h2>Your feed</h2><button type="button" id="arrange-too" class="more">Edit sections</button> <button type="button" id="books-too" class="more">Daily devotionals</button> <button type="button" id="topics-too" class="more">Topics</button>`);
 }
 $('page').addEventListener('click', e => {
@@ -1246,7 +1274,7 @@ $('page').addEventListener('click', e => {
   if (e.target.id === 'books-too') booksPage();
   if (e.target.id === 'reset') { taste.reset(); profilePage(); rethink(); toast('The feed has forgotten your likes'); }
 });
-$('page').addEventListener('change', e => { if (e.target.name === 'look') setLook(e.target.value); if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } if (e.target.id === 'loud') { taste.loud = e.target.checked; taste.keep(); setSound(taste.loud); } });
+$('page').addEventListener('change', e => { if (e.target.name === 'look') setLook(e.target.value); if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } if (e.target.id === 'subtitles') { taste.subtitles = e.target.checked; taste.keep(); for (const p of [live, spare]) if (p?.ready) taste.subtitles ? p.yt.loadModule?.('captions') : plain(p); } if (e.target.id === 'loud') { taste.loud = e.target.checked; taste.keep(); setSound(taste.loud); } });
 $('close').onclick = () => sheet.close();
 sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });
 // Every page closes with a swipe down from its top. Further down, the same swipe scrolls.

@@ -38,19 +38,21 @@ class Taste {
     try { text = store?.getItem('manna'); saved = JSON.parse(text || '{}'); } catch {}
     if (!saved || typeof saved !== 'object') saved = {};
     for (const k of ['votes', 'watched', 'seen', 'fits']) if (typeof saved[k] !== 'object' || Array.isArray(saved[k])) delete saved[k];
-    for (const k of ['saved', 'later', 'skip', 'days', 'order', 'hidden', 'blocked', 'books', 'topics']) saved[k] = Array.isArray(saved[k]) ? saved[k].filter(x => typeof x === 'string') : undefined;
+    for (const k of ['saved', 'later', 'playlist', 'skip', 'days', 'order', 'hidden', 'blocked', 'books', 'topics']) saved[k] = Array.isArray(saved[k]) ? saved[k].filter(x => typeof x === 'string') : undefined;
     for (const [id, vote] of Object.entries(saved.votes || {})) if (!Array.isArray(vote?.keys)) delete saved.votes[id];
     this.votes = saved.votes || {};     // id -> { v: 1 or -1, keys }
     this.watched = saved.watched || {}; // key -> small bonus for playing or reading to the end
     this.seen = saved.seen || {};       // id -> number of times shown
     this.saved = saved.saved || [];
     this.later = saved.later || [];     // videos and podcasts to watch or hear another time
+    this.playlist = saved.playlist || [];  // songs, the newest first
     this.kept = {};                     // id -> the item itself, for these lists and what is hidden, because Shorts, videos and podcasts leave the feed after a while
     try { for (const [id, i] of Object.entries(JSON.parse(store?.getItem('manna-kept') || '{}'))) if (proper(i) && i.id === id && this.wants(id)) this.kept[id] = i; } catch {}
     this.skip = saved.skip || [];       // videos that would not play or are the wrong length
     this.fits = saved.fits || {};       // Shorts known to be the right length
     this.autoplay = saved.autoplay ?? true;
     this.loud = saved.loud === true;  // videos start with the sound on
+    this.subtitles = saved.subtitles ?? true;  // false takes YouTube's off
     this.days = saved.days || [];       // the days the app was used, oldest first, as 2026-12-27
     this.order = saved.order || [];     // the sections in the person's own order, empty for the standard one
     // The sections taken off the top row. Someone new starts without the extra ones, and finds those cards in For you.
@@ -67,8 +69,8 @@ class Taste {
     this.weigh();
   }
   keep() {
-    const { votes, watched, seen, saved, later, skip, fits, autoplay, loud, days, order, hidden, blocked, books, topics, asked, adfree, speed } = this;
-    try { this.store?.setItem('manna', JSON.stringify({ votes, watched, seen, saved, later, skip, fits, autoplay, loud, days, order, hidden, blocked, books, topics, asked, adfree, speed })); } catch {}
+    const { votes, watched, seen, saved, later, playlist, skip, fits, autoplay, loud, subtitles, days, order, hidden, blocked, books, topics, asked, adfree, speed } = this;
+    try { this.store?.setItem('manna', JSON.stringify({ votes, watched, seen, saved, later, playlist, skip, fits, autoplay, loud, subtitles, days, order, hidden, blocked, books, topics, asked, adfree, speed })); } catch {}
   }
   static keys(item) {
     const keys = ['kind:' + item.kind, 'theme:' + item.theme];
@@ -147,8 +149,8 @@ class Taste {
   }
   show(item) { this.seen[item.id] = (this.seen[item.id] || 0) + 1; this.keep(); }
   drop(item) { if (!this.skip.includes(item.id)) this.skip.push(item.id); this.keep(); }
-  wants(id) { return this.saved.includes(id) || this.later.includes(id) || this.votes[id]?.v < 0; }
-  save(item, list = this.saved) {  // or this.later
+  wants(id) { return this.saved.includes(id) || this.later.includes(id) || this.playlist.includes(id) || this.votes[id]?.v < 0; }
+  save(item, list = this.saved) {  // or this.later, this.playlist
     const i = list.indexOf(item.id);
     i < 0 ? list.unshift(item.id) : list.splice(i, 1);
     this.prune(i < 0 ? [item] : []);

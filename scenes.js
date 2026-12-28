@@ -129,12 +129,17 @@ function drawScene(b, theme = look, shape = innerWidth / (innerHeight * .36)) {
     for (let k = 0; k < 14; k++, t = (a + b) / 2) (1.5 * t * (1 - t) + t ** 3 < (x - x0) / (x1 - x0) ? a = t : b = t);
     return y0 + (y1 - y0) * (3 * t * t - 2 * t ** 3);
   };
-  // The sun or the moon: high, low and large, or a crescent at night.
-  const big = !night && rnd() < .3, ox = W * (.2 + rnd() * .5), oy = night ? 50 + rnd() * 40 : big ? 165 : 95 + rnd() * 45, r = night ? 28 + rnd() * 10 : big ? 84 : 44 + rnd() * 18;
-  const crescent = night && rnd() < .5;
+  // The sun or the moon: high, low and large, or a crescent at night. By day and by night the same numbers are drawn,
+  // and stars have their own, so that a backdrop is the same picture in light and dark mode.
+  const [large, side, up, wide, thin] = [rnd() < .3, rnd(), rnd(), rnd(), rnd() < .5], big = !night && large, crescent = night && thin;
+  const ox = W * (.2 + side * .5), oy = night ? 50 + up * 40 : big ? 165 : 95 + up * 45, r = night ? 28 + wide * 10 : big ? 84 : 44 + wide * 18;
   const sun = `<g class="sun"><circle cx="${ox}" cy="${oy}" r="${r * (big ? 1.5 : 1.9)}" fill="${c.orb}" opacity=".22"/>${crescent
     ? `<path d="M${ox + r * .5} ${oy - r * .87}A${r} ${r} 0 1 0 ${ox + r * .87} ${oy + r * .5}A${r * .82} ${r * .82} 0 0 1 ${ox + r * .5} ${oy - r * .87}Z" fill="${c.orb}"/>` : `<circle cx="${ox}" cy="${oy}" r="${r}" fill="${c.orb}"/>`}</g>`;
-  const stars = (low = 210, every = 26) => `<g fill="${c.orb}">${Array.from({ length: Math.ceil(W / every) }, () => `<circle cx="${rnd() * W}" cy="${rnd() * low}" r="${1 + rnd() * 1.6}" opacity="${.5 + rnd() * .5}"/>`).join('')}</g>`;
+  const stars = (low = 210, every = 26) => {
+    const at = seed, s = `<g fill="${c.orb}">${Array.from({ length: Math.ceil(W / every) }, () => `<circle cx="${rnd() * W}" cy="${rnd() * low}" r="${1 + rnd() * 1.6}" opacity="${.5 + rnd() * .5}"/>`).join('')}</g>`;
+    seed = at;
+    return s;
+  };
   const cloud = (x, y, w, fill, op) => `<path d="M${x} ${y}h${w}a${w * .11} ${w * .11} 0 0 0 0 ${-w * .22}a${w * .17} ${w * .17} 0 0 0 ${-w * .28} ${-w * .12}a${w * .2} ${w * .2} 0 0 0 ${-w * .39} ${w * .06}a${w * .14} ${w * .14} 0 0 0 ${-w * .33} ${w * .28}Z" fill="${fill}" opacity="${op}"/>`;
   const clouds = (n, top = 60, deep = 100) => Array.from({ length: n }, (_, i) => cloud((i + rnd() * .7) * W / n, top + rnd() * deep, 70 + rnd() * 80, night ? c.far : c.orb, night ? .6 : .55)).join('');
   const along = (from, gap, spread, draw) => { let s = ''; for (let x = from + rnd() * gap; x < W; x += gap + rnd() * spread) s += draw(x, ground(x)); return s; };

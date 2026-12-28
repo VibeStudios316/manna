@@ -123,6 +123,8 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 .by span { display:block; }
 .from { display:flex; align-items:center; gap:14px; margin-top:-8px; }
 .info { flex:none; min-height:44px; padding:0; display:inline-flex; align-items:center; gap:6px; font-weight:700; text-decoration:underline; text-underline-offset:4px; }
+.card:is(.music, .song) .from { flex-wrap:wrap; gap:0 16px; }
+.card.music .from .by { flex-basis:100%; }
 .info svg { width:22px; height:22px; }
 .link { overflow-wrap:anywhere; user-select:all; -webkit-user-select:all; }
 .read { font-size:calc(17px*var(--fit,1)); }
@@ -358,7 +360,7 @@ dialog .more { background:var(--pen); color:var(--paper); margin-top:12px; }
 
 @media (max-height:640px) { .body { padding-bottom:26dvh; gap:8px; } .scene { height:25%; } .acts { gap:8px; } .acts button { width:46px; height:46px; } }
 /* Edit sections */
-#menu #arrange { display:flex; align-items:center; gap:8px; }
+#menu #arrange { display:flex; align-items:center; gap:8px; font-size:15px; font-weight:500; opacity:.85; }
 #menu #arrange svg { width:20px; height:20px; }
 #arrange-too, #books-too { display:flex; margin:12px 0; }
 .sections li { position:relative; display:flex; align-items:center; gap:6px; min-height:54px; border-bottom:1px solid var(--line); background:var(--paper); }
