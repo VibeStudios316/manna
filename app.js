@@ -139,6 +139,7 @@ function bring(card) {
 function fill(card) {
   bring(card);
   const i = card.item, v = taste.votes[i.id]?.v || 0;
+  if (i === END) { card.el.innerHTML = `${drawScene(card.bg)}<div class="body">${ending()}</div>`; card.full = true; return fit(card.el); }
   card.el.innerHTML = `${isVideo(i) ? '' : drawScene(card.bg)}
     <div class="body"><p class="kind">${KINDS[i.kind].one}${tag(i)}</p>${card.waits ? `<p class="by">Opening ${esc(i.ref)}…</p>` : BODY[i.kind](i, card.bg)}</div>
     <div class="acts">
@@ -196,6 +197,10 @@ function add(item) {
   feed.append(el);
   near.observe(el); here.observe(el);
 }
+// The last card of the Devotionals section. It is nobody's reading, so it cannot be liked, saved or shared.
+const END = { id: 'end', kind: 'devotional' };
+const ending = () => { const all = Object.keys(BOOKS).every(b => taste.books.includes(b)); return `<h2>That’s all for today</h2><p class="read" style="text-align:center">${all ? 'New readings come tomorrow.' : 'Would you like to add more devotionals? New readings come every day.'}</p>
+  <div class="from">${all ? '' : '<button type="button" class="more" data-do="books">Add devotionals</button>'}<button type="button" class="${all ? 'more' : 'info'}" data-do="foryou">Go to For you</button></div>`; };
 // Music has genres, live radio stations (see data/radio.json), and a switch for the recordings that play in the app itself, without YouTube and its ads.
 const GENRES = { mine: 'My playlist', radio: 'Radio', worship: 'Modern worship', contemporary: 'Contemporary', hymns: 'Hymns', prayer: 'Prayer and meditation', gospel: 'Gospel', southern: 'Southern gospel', folk: 'Folk', rock: 'Rock', hiphop: 'Hip hop', choir: 'Choir and classical', instrumental: 'Instrumental', kids: 'Kids' };
 let tunes = new Set();  // the genres picked on genresPage, none for all music
@@ -227,8 +232,10 @@ $('adfree').onclick = () => {
 // The first cards of someone new show what there is: something to read at once, then the most popular Shorts in between.
 const MIX = ['verse', 'short', 'author', 'short', 'prayer', 'video', 'short', 'verse', 'podcast'], fresh = !Object.keys(taste.seen).length;
 function more(n = 8) {
-  if (only === 'devotional') {  // these come to an end
-    for (const i of readings().slice(cards.length)) { taste.took(i); add(i); }
+  if (only === 'devotional') {  // these come to an end, and the last card says so
+    if (cards.at(-1)?.item === END) return;
+    for (const i of readings()) if (!cards.some(c => c.item.id === i.id)) { taste.took(i); add(i); }
+    add(END);
     return;
   }
   if (only === 'music' && tunes.size === 1 && tunes.has('radio')) {
@@ -339,7 +346,7 @@ const here = new IntersectionObserver(es => {
     now = cards.indexOf(c);
     if (!c.full) fill(c);
     tint(c);
-    if (!c.shown) { c.shown = true; taste.show(c.item); taste.visit(); }
+    if (!c.shown) { c.shown = true; if (c.item !== END) taste.show(c.item); taste.visit(); }
     if (isVideo(c.item) && taste.autoplay && !PREVIEW) c.item.kind === 'short' ? startVideo(c, true) : c.timer = setTimeout(() => startVideo(c, true), 500);
     if (now >= cards.length - 5) more();
     fetchThumbs();
@@ -950,6 +957,7 @@ feed.addEventListener('click', e => {
     case 'themes': themesPage(i.theme); break;
     case 'genres': genresPage(); break;
     case 'books': booksPage(); break;
+    case 'foryou': show(''); break;
     case 'book': openBible(b.dataset.book, 1); break;
     case 'chapter': { const [, book, n, from, to] = /^(.+?) (\d+)(?::(\d+)(?:[-,] ?(\d+)\b(?!:))?)?/.exec(i.ref); openBible(book.replace('Psalms', 'Psalm'), +n, +(from || 0), +(to || from || 0)); break; }
     case 'play': toggleAudio(c); break;
