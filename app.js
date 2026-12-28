@@ -2217,7 +2217,7 @@ setTimeout(offerReminder, 2500);
 
 // ---------- opening ----------
 // The sunrise stays for this long after it has appeared, however long the page took to arrive. A tap ends it.
-const SUNRISE = still.matches ? 2200 : 3200;
+const SUNRISE = still.matches ? 1900 : 2700;
 let visible = document.hidden ? Infinity : 0;  // Safari may load the page unseen while the address is being typed
 document.addEventListener('visibilitychange', () => { if (visible === Infinity && !document.hidden) visible = performance.now(); });
 function onScreen(box) {
