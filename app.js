@@ -6,7 +6,7 @@ try { store = window.localStorage; } catch {}
 const taste = new Taste(store), played = new Played(store), feed = $('feed'), sheet = $('sheet');
 const all = new Map();        // id -> item
 const items = [];
-let cards = [], now = -1, only = '', audio = null, audioCard = null, sound = false, lastSearch = '';
+let cards = [], now = -1, only = '', audio = null, audioCard = null, sound = taste.loud, lastSearch = '';
 
 // A preview inside Claude blocks players from other sites, so videos and podcasts become links there.
 const PREVIEW = document.documentElement.dataset.preview === 'yes';
@@ -80,7 +80,7 @@ const BODY = {
   podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${i.year ? `Recorded in ${i.year}` : i.kind === 'music' ? 'No ads' : played.left(i.id) || mins(i.seconds)}</span></p>${infoButton}${PREVIEW
     ? `<a class="more" target="_blank" rel="noopener" href="${esc(i.audio)}">Listen</a>`
     : `<div class="player"><button type="button" data-do="play" aria-label="Play">${icon(PLAY)}</button><input type="range" min="0" max="1000" value="${Math.round(1000 * played.part(i.id))}" aria-label="Position"><output>${played.at(i.id) ? clock(played.at(i.id)) : mins(i.seconds)}</output></div>`}`,
-  video: (i, b) => `<div class="frame ${i.tall ? 'tall' : ''}">${poster(i, b)}</div><h2 class="small">${esc(i.title)}</h2><div class="from"><p class="by">${esc(i.source)}</p>${infoButton}</div>`,
+  video: (i, b) => `<div class="frame${i.tall ? ' tall' : ''}${taste.autoplay && !PREVIEW ? ' auto' : ''}">${poster(i, b)}</div><h2 class="small">${esc(i.title)}</h2><div class="from"><p class="by">${esc(i.source)}</p>${infoButton}</div>`,
 };
 // In the Devotionals section every card also leads to the list of authors.
 const choices = button => only === 'devotional' ? `<div class="from">${button}<button type="button" class="info" data-do="books">Choose authors</button></div>` : button;
@@ -102,7 +102,7 @@ BODY.music = (i, b) => i.links ? `<h2>${esc(i.title)}</h2><p class="by"><span>${
 const watch = i => `https://www.youtube.com/${i.tall ? 'shorts/' : 'watch?v='}${encodeURIComponent(i.video)}`;
 const poster = (i, b) => PREVIEW
   ? `<a target="_blank" rel="noopener" href="${watch(i)}">${drawScene(b)}<b>${icon(PLAY)}</b><span>Watch on YouTube</span></a>`
-  : `<button type="button" data-do="video" aria-label="${i.kind === 'short' ? 'Turn the sound on, then pause or play' : `Play ${esc(i.title)}`}">${drawScene(b)}<img alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(i.video)}/hqdefault.jpg"><b>${icon(PLAY)}</b></button>`;
+  : `<button type="button" data-do="video" aria-label="${i.kind === 'short' ? 'Turn the sound on, then pause or play' : `Play ${esc(i.title)}`}"><img alt="" src="${thumb(i)}"><b>${icon(PLAY)}</b></button>`;
 
 const isVideo = i => i.kind === 'video' || i.kind === 'music' && !i.audio && !i.links || i.kind === 'short';
 
@@ -120,7 +120,7 @@ function fill(card) {
   card.el.innerHTML = `${isVideo(i) ? '' : drawScene(card.bg)}
     <div class="body"><p class="kind">${KINDS[i.kind].one}${tag(i)}</p>${BODY[i.kind](i, card.bg)}</div>
     <div class="acts">
-      ${i.kind === 'short' && !PREVIEW ? `<button type="button" data-do="pause"></button><button type="button" data-do="sound" aria-pressed="${!sound}" aria-label="Mute">${icon(sound ? LOUD : QUIET)}</button>` : ''}
+      ${i.kind === 'short' && !PREVIEW ? '<button type="button" data-do="pause"></button>' : ''}${isVideo(i) && !PREVIEW ? `<button type="button" data-do="sound" aria-pressed="${!heardIn(card)}" aria-label="Mute">${icon(heardIn(card) ? LOUD : QUIET)}</button>` : ''}
       <button type="button" data-do="up" aria-pressed="${v === 1}" aria-label="More like this">${icon(THUMB)}</button>
       <button type="button" data-do="down" aria-pressed="${v === -1}" aria-label="Less like this">${icon(`<g transform="rotate(180 12 12)">${THUMB}</g>`)}</button>
       <button type="button" data-do="save" aria-pressed="${taste.saved.includes(i.id)}" aria-label="Save">${icon('<path d="M12 20 4.800 12.900a4.700 4.700 0 0 1 6.600-6.700l.6.600.6-.6a4.700 4.700 0 0 1 6.600 6.700z"/>')}</button>
@@ -238,6 +238,11 @@ function restart(first) {
   more();
 }
 
+// A thumbnail shows once all of it is there, and those of the next few videos are fetched ahead. YouTube's stand-in for a missing one is 120 wide.
+const thumb = i => `https://i.ytimg.com/vi/${encodeURIComponent(i.video)}/hqdefault.jpg`;
+feed.addEventListener('load', e => { if (e.target.matches('.frame img') && e.target.naturalWidth > 120) e.target.classList.add('in'); }, true);
+const fetchThumbs = () => { for (const c of cards.slice(now + 1, now + 7)) if (isVideo(c.item) && !PREVIEW && !c.thumb) (c.thumb = new Image()).src = thumb(c.item); };
+
 // Only cards close to the screen hold content, so a long session stays light.
 const near = new IntersectionObserver(es => es.forEach(e => {
   const c = e.target.card;
@@ -283,6 +288,8 @@ const here = new IntersectionObserver(es => {
     if (!c.shown) { c.shown = true; taste.show(c.item); taste.visit(); }
     if (isVideo(c.item) && taste.autoplay && !PREVIEW) c.item.kind === 'short' ? startVideo(c, true) : c.timer = setTimeout(() => startVideo(c, true), 500);
     if (now >= cards.length - 5) more();
+    fetchThumbs();
+    if (!isVideo(c.item) && !$('ask')) ahead();
   }
 }, { root: feed, threshold: .51 });  // YouTube asks that a video starts only once more than half of it can be seen
 
@@ -293,28 +300,53 @@ function startVideo(c, quiet) {
   const box = c.el.querySelector('.frame');
   if (!box) return;
   const playing = box.querySelector('iframe');
-  if (playing) {  // a tap on a video that started by itself: sound on, and the player takes touches from now on
-    if (!quiet && !playing.classList.contains('live')) {
-      playing.classList.add('live');
-      playing.contentWindow.postMessage('{"event":"command","func":"unMute","args":[]}', 'https://www.youtube-nocookie.com');
-    }
+  if (playing) {  // a tap on a video that started without sound: sound on, and the player takes touches from now on
+    if (!quiet && !playing.classList.contains('live')) { playing.classList.add('live'); c.tapped = true; setSound(true); tell(c, 'playVideo'); }
     return;
   }
+  const loud = !quiet && sound;
+  c.tapped = loud; c.runs = false; c.asked = 0;
   const f = document.createElement('iframe');
-  f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(c.item.video)}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${quiet ? '&mute=1' : ''}`;
+  f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(c.item.video)}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${loud ? '' : '&mute=1'}`;
   f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
   f.allowFullscreen = true;
   f.referrerPolicy = 'strict-origin-when-cross-origin';
   f.title = c.item.title;
-  f.onload = () => f.classList.add('ready');  // the thumbnail stays until the player is there
-  if (!quiet) f.className = 'live';
+  f.onload = () => {  // the thumbnail stays until the player is there
+    f.classList.add('ready'); box.classList.remove('wait');
+    f.contentWindow.postMessage('{"event":"listening","id":1,"channel":"widget"}', TUBE);
+  };
+  if (loud) f.className = 'live';
+  box.classList.add('auto', 'wait');
   box.append(f);
   c.liked = setTimeout(() => taste.enjoyed(c.item), 20000);
   heard(c);
 }
+// Sound in videos. They always start without it, because phones may refuse to start them otherwise, and get it once they run.
+// A phone that then stops the video allows sound only after a tap on that video, so it goes on without sound.
+const TUBE = 'https://www.youtube-nocookie.com';
+let shy = false;
+const heardIn = c => sound && (c.item.kind === 'short' || !shy || !!c.tapped);
+const tell = (c, func) => c.el.querySelector('.frame iframe')?.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: [] }), TUBE);
+addEventListener('message', e => {
+  if (e.origin !== TUBE) return;
+  const c = cards[now], f = c?.el.querySelector('.frame iframe');
+  if (!f || e.source !== f.contentWindow) return;
+  let m; try { m = JSON.parse(e.data); m = m.event === 'onStateChange' ? { playerState: m.info } : m.info; } catch {}
+  if (!m || typeof m !== 'object') return;
+  if (m.playerState === 1 && !c.runs) {
+    c.runs = true;
+    if (heardIn(c) && !c.tapped) { c.asked = performance.now(); tell(c, 'unMute'); }
+  } else if (m.playerState === 2 && c.asked && performance.now() - c.asked < 1500) {
+    c.asked = 0; shy = true;
+    tell(c, 'mute'); tell(c, 'playVideo'); soundIcons();
+  }
+  // Someone used YouTube's own sound button.
+  if (typeof m.muted === 'boolean' && c.runs && f.classList.contains('live') && performance.now() - (c.told || 0) > 1000 && m.muted === heardIn(c)) { c.tapped = true; setSound(!m.muted); }
+});
 // A video belongs in the history once it has played for a few seconds, not when it was only scrolled past.
 function heard(c) { clearTimeout(c.heard); c.heard = setTimeout(() => played.add(c.item), 5000); }
-function stopVideo(c) { if (shortCard === c) stopShort(); clearTimeout(c.liked); clearTimeout(c.heard); c.el.querySelector('iframe')?.remove(); }
+function stopVideo(c) { if (shortCard === c) stopShort(); clearTimeout(c.liked); clearTimeout(c.heard); c.el.querySelector('iframe')?.remove(); c.el.querySelector('.frame')?.classList.remove('wait'); }
 
 // Shorts share two YouTube players that move from card to card: one plays, the other already holds the next
 // Short, so it starts without a wait. Phones may allow sound only in a player the person has tapped, so a tap
@@ -401,8 +433,14 @@ function startShort(c, tapped) {
   live?.box.classList.remove('on');
   shortCard = c; paused = false;
   pauseIcon(c);
-  if (!live) return void (live = loadPlayer(() => { if (shortCard) playShort(); }, () => { live = shortCard = null; }));
+  if (!live) return void (live = loadPlayer(() => { if (shortCard) playShort(); }, noPlayer));
   if (live.ready) playShort();
+}
+// YouTube could not be reached: the card shows a play sign again, for another try.
+function noPlayer() {
+  const c = shortCard;
+  live = shortCard = null;
+  c?.el.querySelector('.frame')?.classList.remove('auto', 'wait');
 }
 function loadPlayer(ready, failed) {
   const p = { yt: null, box: document.createElement('div'), ready: false, holds: '', heard: false };
@@ -447,9 +485,11 @@ function playShort() {
 }
 // The next Short, held ready under its card. It does not play until that card is in view.
 function ahead() {
-  if (solo || PREVIEW || !taste.autoplay || !live?.ready) return;
+  if (solo || PREVIEW || !taste.autoplay) return;
   const c = cards.slice(now + 1, now + 4).find(c => c.item.kind === 'short');
   if (!c) return;
+  if (!live) live = loadPlayer(() => shortCard ? playShort() : ahead(), noPlayer);  // so the first Short does not wait for a player
+  if (!live.ready) return;
   if (!spare) return void (spare = loadPlayer(ahead, () => { spare = null; }));
   if (!spare.ready) return;
   if (spare.holds === c.item.video) return;
@@ -512,9 +552,14 @@ function stopShort() {
 }
 function setSound(on) {
   sound = on;
+  const c = cards[now];
+  if (c && isVideo(c.item) && c.item.kind !== 'short') { c.told = performance.now(); c.asked = 0; tell(c, heardIn(c) ? 'unMute' : 'mute'); }
   for (const p of [live, spare]) if (p?.ready) on ? p.yt.unMute() : p.yt.mute();
   if (shortCard && live?.ready) prove();
-  for (const b of feed.querySelectorAll('[data-do=sound]')) { b.ariaPressed = !on; b.innerHTML = icon(on ? LOUD : QUIET); }
+  soundIcons();
+}
+function soundIcons() {
+  for (const b of feed.querySelectorAll('[data-do=sound]')) { const on = heardIn(b.closest('.card').card); b.ariaPressed = !on; b.innerHTML = icon(on ? LOUD : QUIET); }
 }
 // The pause button of a Short. It stays paused until the button or the video is pressed again.
 function pauseShort(c) {
@@ -529,6 +574,8 @@ function pauseIcon(c) {
   const still = shortCard !== c ? !taste.autoplay : paused || live?.ready && live.box.classList.contains('on') && live.yt.getPlayerState() === 2;
   b.innerHTML = icon(still ? PLAY : PAUSE);
   b.ariaLabel = still ? 'Play' : 'Pause';
+  const f = c.el.querySelector('.frame');  // a play sign only on a Short that waits for a tap
+  f.classList.toggle('auto', !still); f.classList.toggle('wait', !still && shortCard === c && !live?.box.classList.contains('on'));
 }
 const rest = away => { if (shortCard && live?.ready) away ? live.yt.pauseVideo() : taste.autoplay && !paused && live.yt.playVideo(); };
 let lastDay = new Date().getDate();
@@ -761,7 +808,7 @@ feed.addEventListener('click', e => {
     case 'book': openBible(b.dataset.book, 1); break;
     case 'chapter': { const [, book, n, from, to] = /^(.+?) (\d+)(?::(\d+)(?:[-,] ?(\d+)\b(?!:))?)?/.exec(i.ref); openBible(book.replace('Psalms', 'Psalm'), +n, +(from || 0), +(to || from || 0)); break; }
     case 'play': toggleAudio(c, b); break;
-    case 'sound': setSound(!sound); break;
+    case 'sound': { const on = !heardIn(c); if (on) c.tapped = true; setSound(on); break; }
     case 'pause': pauseShort(c); break;
     case 'video': startVideo(c, false); break;
   }
@@ -936,7 +983,9 @@ function aboutPage() {
     <p>Scroll through Bible verses, prayers, devotionals, hymns, music, podcasts and short videos from Christian pastors, authors and artists. You can also read the whole Bible and learn what the gospel is.</p>
     <p>The name comes from Exodus 16, where God fed His people in the wilderness with manna, bread from heaven, day by day. We hope what you find here encourages you every day.</p>
     <h3>Where the words come from</h3>
-    <p>Bible verses in the feed are from the Berean Standard Bible. Every prayer, quote and devotional names its author or source.</p>
+    <p>Verses in the feed are from the Berean Standard Bible, which is in the public domain. Prayers come from the Bible or from historic Christian prayer books. The older books, such as Spurgeon’s, are in the public domain, and newer authors appear only in short quotes. Every prayer, quote and devotional names its author or source. Videos and podcasts play from the ministries that made them.</p>
+    <h3>Your privacy</h3>
+    <p>Your likes, your history and your streak stay on this device.</p>
     <h3>Contact Us</h3><p class="link">${CONTACT}</p><p class="tries"><a class="more" href="mailto:${CONTACT}">Send an email</a><button type="button" class="more" data-copy="${CONTACT}">Copy address</button></p>`);
 }
 const RESOURCES = [
@@ -1038,10 +1087,10 @@ function profilePage() {
     }).join('')}</div>
     <h2>My likes</h2>${any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}` : '<p>Nothing yet. Give a few cards a thumbs up or down and your likes will show here.</p>'}
     ${taste.blocked.length ? `<h3>Hidden channels</h3><p>A thumbs down on a Short hides its YouTube channel.</p><ul class="blocked">${taste.blocked.map(s => `<li><span>${esc(s)}</span><button type="button" data-unblock="${esc(s)}" aria-label="Show ${esc(s)} again">Show again</button></li>`).join('')}</ul>` : ''}
-    <h3>Settings</h3><label class="switch"><input type="checkbox" id="autoplay" ${taste.autoplay ? 'checked' : ''}> Start videos on their own, with the sound off</label>
+    <h3>Settings</h3><label class="switch"><input type="checkbox" id="autoplay" ${taste.autoplay ? 'checked' : ''}> Play videos automatically</label>
+    <label class="switch"><input type="checkbox" id="loud" ${taste.loud ? 'checked' : ''}> Start videos with sound</label>
     <button type="button" id="arrange-too" class="more">Edit sections</button> <button type="button" id="books-too" class="more">Daily devotionals</button> <button type="button" id="topics-too" class="more">Topics</button>
-    ${any ? '<button type="button" id="reset" class="more">Start over</button>' : ''}
-    <h3>About</h3><p>Your likes, your history and your streak stay on this device. Verses are from the Berean Standard Bible, which is in the public domain. Prayers come from the Bible or from historic Christian prayer books. Videos and podcasts play from the ministries that made them. The older books, such as Spurgeon’s, are in the public domain. Newer authors appear only in short quotes.</p>`);
+    ${any ? '<button type="button" id="reset" class="more">Start over</button>' : ''}`);
 }
 $('page').addEventListener('click', e => {
   const b = e.target.closest('button');
@@ -1080,7 +1129,7 @@ $('page').addEventListener('click', e => {
   if (e.target.id === 'books-too') booksPage();
   if (e.target.id === 'reset') { taste.reset(); profilePage(); rethink(); toast('The feed has forgotten your likes'); }
 });
-$('page').addEventListener('change', e => { if (e.target.name === 'look') setLook(e.target.value); if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } });
+$('page').addEventListener('change', e => { if (e.target.name === 'look') setLook(e.target.value); if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } if (e.target.id === 'loud') { taste.loud = e.target.checked; taste.keep(); setSound(taste.loud); } });
 $('close').onclick = () => sheet.close();
 sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });
 // Every page closes with a swipe down from its top. Further down, the same swipe scrolls.
@@ -1663,8 +1712,8 @@ $('page').addEventListener('click', async e => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(guide, 2500); });
 
 // ---------- opening ----------
-// The sunrise plays for about two and a half seconds. A tap ends it, and it never outlasts them unless the feed is still loading.
-const SUNRISE = still.matches ? 1400 : 2400;
+// The sunrise plays for about three seconds. A tap ends it, and it never outlasts them unless the feed is still loading.
+const SUNRISE = still.matches ? 1900 : 2900;
 let sunUp = false;
 function opened(ask) {
   const box = $('opening');

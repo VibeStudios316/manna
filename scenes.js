@@ -66,7 +66,7 @@ const LOOKS = {
     ],
     places: ['saturn', 'earthrise', 'comet', 'galaxy'] },
   // Only soft gradients of black, white and gray, or of one colour, with no drawing.
-  plain: { name: 'Plain', colors: [
+  plain: { name: 'Basic', colors: [
       ['#fbfbfb #d2d2d2 #1b1b1b #c4c4c4 #8a8a8a #3a3a3a #ffffff', '#121212 #3a3a3a #f1f1f1 #333333 #262626 #0c0c0c #ececec'],
       ['#dcdcdc #f7f7f7 #1b1b1b #c4c4c4 #8a8a8a #3a3a3a #ffffff', '#2c2c2c #101010 #f1f1f1 #333333 #262626 #0c0c0c #ececec'],
       ['#efefef #b9b9b9 #161616 #a8a8a8 #777777 #333333 #ffffff', '#1b1b1b #2d2d2d #f4f4f4 #474747 #292929 #101010 #ececec'],
@@ -201,7 +201,7 @@ function drawScene(b, theme = look, shape = innerWidth / (innerHeight * .36)) {
       const vx = W * (.35 + rnd() * .3), n = 9 + Math.round(W / 160), stripe = mix(c.mid, c.far, .5);
       let s = sun + ridge(235, 90, 5, c.far) + sea(262, c.near);
       for (let i = -n; i < n; i++) s += `<path d="M${vx + i * 14} 262h7L${vx + i * 118 + 58} ${H}H${vx + i * 118}Z" fill="${i % 2 ? stripe : c.mid}"/>`;
-      return s + `<path d="M0 258H${W}V268H0Z" fill="${c.near}"/>` + Array.from({ length: Math.ceil(W / 190) }, (_, i) => { const x = (i + rnd()) * 190, z = 11 + rnd() * 9; return `<ellipse cx="${x}" cy="${256 - z * .8}" rx="${z * 1.25}" ry="${z}" fill="${c.near}"/>`; }).join('');
+      return s + Array.from({ length: Math.ceil(W / 190) }, (_, i) => { const x = (i + rnd()) * 190, z = 11 + rnd() * 9; return `<ellipse cx="${x}" cy="${256 - z * .8}" rx="${z * 1.25}" ry="${z}" fill="${c.near}"/>`; }).join('');
     },
     clouds: () => {
       const bank = (y, z, fill) => { let d = `M-60 ${H}V${y}`; for (let x = -60; x < W + 60;) { const w = z * (.8 + rnd() * .9); d += `a${w / 2} ${w / 2 * (.7 + rnd() * .4)} 0 0 1 ${w} 0`; x += w; } return `<path d="${d}V${H}Z" fill="${fill}"/>`; };
@@ -255,7 +255,7 @@ function drawScene(b, theme = look, shape = innerWidth / (innerHeight * .36)) {
     range: () => sun + PLACES.chain(300, 220, 190, c.far, true) + PLACES.chain(350, 150, 170, c.mid) + ridge(385, 55, 3, c.near) + pines(26, 60, 40, c.near),
     lake: () => {
       const hills = PLACES.chain(250, 190, 200, c.far, true);
-      return sun + `<svg y="0" width="${W}" height="252" viewBox="0 0 ${W} 252">${hills}</svg><g opacity=".45"><svg y="248" width="${W}" height="152" viewBox="0 0 ${W} 152"><g transform="matrix(1 0 0 -.6 0 150)">${hills}</g></svg></g>`.replace('<g opacity', `${sea(250, night ? c.low : mix(c.sky, c.far, .35))}<g opacity`) + glitter(262, 5, 110) + `<path d="M0 246H${W}V252H0Z" fill="${c.mid}"/>` + ridge(395, 46, 3, c.near) + pines(44, 90, 60, c.near);
+      return sun + `<svg y="0" width="${W}" height="252" viewBox="0 0 ${W} 252">${hills}</svg><g opacity=".45"><svg y="248" width="${W}" height="152" viewBox="0 0 ${W} 152"><g transform="matrix(1 0 0 -.6 0 150)">${hills}</g></svg></g>`.replace('<g opacity', `${sea(250, night ? c.low : mix(c.sky, c.far, .35))}<g opacity`) + glitter(262, 5, 110) + ridge(395, 46, 3, c.near) + pines(44, 90, 60, c.near);
     },
     mist: () => {
       let s = sun;

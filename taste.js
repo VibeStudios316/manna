@@ -48,6 +48,7 @@ class Taste {
     this.skip = saved.skip || [];       // videos that would not play or are the wrong length
     this.fits = saved.fits || {};       // Shorts known to be the right length
     this.autoplay = saved.autoplay ?? true;
+    this.loud = saved.loud === true;  // videos start with the sound on
     this.days = saved.days || [];       // the days the app was used, oldest first, as 2026-12-27
     this.order = saved.order || [];     // the sections in the person's own order, empty for the standard one
     this.hidden = saved.hidden || [];   // the sections taken off the top row and the menu
@@ -62,8 +63,8 @@ class Taste {
     this.weigh();
   }
   keep() {
-    const { votes, watched, seen, saved, skip, fits, autoplay, days, order, hidden, blocked, books, topics, asked, adfree } = this;
-    try { this.store?.setItem('manna', JSON.stringify({ votes, watched, seen, saved, skip, fits, autoplay, days, order, hidden, blocked, books, topics, asked, adfree })); } catch {}
+    const { votes, watched, seen, saved, skip, fits, autoplay, loud, days, order, hidden, blocked, books, topics, asked, adfree } = this;
+    try { this.store?.setItem('manna', JSON.stringify({ votes, watched, seen, saved, skip, fits, autoplay, loud, days, order, hidden, blocked, books, topics, asked, adfree })); } catch {}
   }
   static keys(item) {
     const keys = ['kind:' + item.kind, 'theme:' + item.theme];
