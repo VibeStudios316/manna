@@ -4,7 +4,7 @@ Videos come from the list in videos.txt, checked with YouTube's public oEmbed se
 Shorts come from the Shorts page of each channel in SHORTS. YouTube does not give their length there, so the app checks
 it before a Short comes into view, and passes over any that is not 15 to 60 seconds long (see measure in app.js).
 Songs without ads come from the list in free_music.txt, checked with archive.org.
-New author passages come from next_passages.json, which build_more.py fills.
+New author passages come from next_passages.json, which build_more.py fills, and new short quotes from next_quotes.json.
 Podcasts come from the shows' own RSS feeds. If a source cannot be read, its previous entries are kept.
 """
 import concurrent.futures as cf, datetime, email.utils, html, json, pathlib, re, sys, urllib.error, urllib.parse, urllib.request
@@ -67,7 +67,8 @@ SHORTS = {'desiringGod': ('Desiring God', 'faith'), 'ligonier': ('Ligonier Minis
           'uniontheology': ('Union Theology', 'grace'), 'STRvideos': ('Stand to Reason', 'faith'),
           'everywomanatheologian': ('Every Woman a Theologian', 'wisdom'), 'thevillagechurch': ('The Village Church', 'grace'),
           'LivingontheEdgewithChipIngram': ('Chip Ingram', 'strength'), 'timtimmons': ('Tim Timmons', 'hope')}
-PER_CHANNEL = 60
+PER_CHANNEL = 120  # a channel keeps growing up to this many, then those older than a year make room first
+YEAR = (datetime.date.today() - datetime.timedelta(365)).isoformat()
 SEASON = re.compile(r'\b(christmas|advent|easter|good friday|new year|halloween)\b', re.I)  # not at the front all year
 POPULAR = 20  # of those, a channel's most watched
 # Announcements, adverts and event clips.
@@ -112,8 +113,10 @@ def videos():
             if row == 'keep': row = before.get(vid)
             if row: rows.append(row)
             if note != 'ok': print('video', vid, note)
-    save('videos.json', rows)
-    print(len(rows), 'videos of', len(lines))
+    given = {r['video'] for r in rows}
+    more = [r for r in fresh([*before.values()]) if r['video'] not in given]
+    save('videos.json', rows + more)
+    print(len(rows), 'videos of', len(lines), 'and', len(more), 'that came in by themselves')
 
 # Songs without ads, from archive.org. What is known about a recording does not change, so each is looked up once.
 # The licences a recording without ads may have. No NonCommercial or NoDerivatives ones: the app may earn money one day.
@@ -205,6 +208,37 @@ THEMES = [(t, re.compile(rf'\b({w})', re.I)) for t, w in [
     ('praise', 'prais|sing|song|worship|joy|glory|rejoice|magnif'), ('gospel', 'gospel|cross\\b|saved?\\b|salvation|incarnat|justif|savior|jesus|christ\\b'),
     ('faith', 'faith|believ|trust|pray|doubt'), ('wisdom', 'wis|bible|scripture|theolog|commandment|why|how|what|should')]]
 
+def uploads(channel, kind):
+    """YouTube's own feed of a channel's 15 newest Shorts (UUSH) or longer videos (UULF): { video: (title, date, description) }."""
+    A, M = '{http://www.w3.org/2005/Atom}', '{http://search.yahoo.com/mrss/}'
+    feed = ET.fromstring(get(f'https://www.youtube.com/feeds/videos.xml?playlist_id={kind}{channel}'))
+    return {e.findtext('{http://www.youtube.com/xml/schemas/2015}videoId'): (e.findtext(A + 'title') or '', (e.findtext(A + 'published') or '')[:10], e.findtext(f'.//{M}description') or '')
+            for e in feed.iter(A + 'entry')}
+
+def lengths(handle):
+    """The length in seconds of the videos on a channel's page, by video."""
+    page = get(f'https://www.youtube.com/@{handle}/videos').decode('utf-8', 'replace')
+    return {part[:11]: seconds(m[1]) for part in re.split(r'i\.ytimg\.com/vi/', page) if (m := re.search(r'"text":"(\d+:\d\d(?::\d\d)?)"', part[:6000]))}
+
+def published(row):
+    """The day a Short came out, from its own page. Stays out if YouTube does not tell."""
+    try: page = get('https://www.youtube.com/watch?v=' + row['video']).decode('utf-8', 'replace')
+    except OSError: return
+    day = re.search(r'"publishDate":\{"simpleText":"(\w{3} \d{1,2}, \d{4})"', page)
+    if day: row['date'] = datetime.datetime.strptime(day[1], '%b %d, %Y').date().isoformat()
+
+def trim(rows, most):
+    """Makes room when there are too many: those older than a year go first, the least watched of them before the others.
+    Without any, or as long as YouTube does not tell their age, the row may get a quarter longer. After that the oldest go."""
+    if len(rows) <= most: return rows
+    unknown = sorted((r for r in rows if 'date' not in r), key=lambda r: r.get('views', 0))[:len(rows) - most + 5]
+    with cf.ThreadPoolExecutor(2) as pool: list(pool.map(published, unknown))
+    aged = sorted((r for r in rows if r.get('date', '9') < YEAR), key=lambda r: r.get('views', 0))
+    out = {r['id'] for r in aged[:len(rows) - most]}
+    rows = [r for r in rows if r['id'] not in out]
+    return rows if len(rows) <= most * 1.25 else sorted(rows, key=lambda r: (r.get('date', YEAR), r.get('views', 0)), reverse=True)[:most]
+
+FOUND = {}  # the channels seen today: address on YouTube -> channel id
 def shorts_page(handle):
     """The newest Shorts of a channel and its most watched ones: two times { video: (title, views) }."""
     def read(address):
@@ -217,6 +251,7 @@ def shorts_page(handle):
         return found
     page = get(f'https://www.youtube.com/@{handle}/shorts').decode('utf-8', 'replace')
     channel = re.search(r'"externalId":"UC([\w-]{22})"', page)
+    if channel: FOUND[handle] = channel[1]
     try: top = read(get('https://www.youtube.com/playlist?list=UUPS' + channel[1]).decode('utf-8', 'replace')) if channel else {}  # YouTube's own list
     except OSError as e: top = {}; print('popular shorts', handle, repr(e))
     return read(page), top
@@ -265,10 +300,13 @@ def shorts():
             except (OSError, ValueError): return False   # not allowed in other apps, gone, or checked again tomorrow
         with cf.ThreadPoolExecutor(4) as pool: ok = [v for v, good in zip(new, pool.map(playable, new)) if good]
         add = [{'id': 's-' + v, 'theme': next((t for t, w in THEMES if w.search(found[v])), theme), 'video': v, 'title': found[v], 'source': name, 'tall': True} for v in ok]
+        try: dates = {v: day for v, (_, day, _) in uploads(FOUND[handle], 'UUSH').items()} if newest else {}
+        except (OSError, ET.ParseError, KeyError) as e: dates = {}; print('dates', name, repr(e))
         mine = add + kept
-        for r in mine: r['views'] = views.get(r['video'], r.get('views', 0))
-        first = [r for r in mine if r['video'] in [*top][:POPULAR]]
-        rows += first + [r for r in mine if r not in first][:PER_CHANNEL - len(first)]
+        for r in mine:
+            r['views'] = views.get(r['video'], r.get('views', 0))
+            if r['video'] in dates: r['date'] = dates[r['video']]
+        rows += trim(mine, PER_CHANNEL)
         print(f'{name}: {len(found)} suitable Shorts on the page, {len(add)} new')
     rows += humor(before)
     # YouTube tells the likes only one by one, so they are looked up for the most watched, and again on Sundays.
@@ -277,13 +315,49 @@ def shorts():
     print(sum('likes' in r for r in best), 'of the', len(best), 'most watched Shorts have their likes')
     save('shorts.json', rows)
 
+# Channels whose newest longer videos come in by themselves, next to the ones picked by hand in videos.txt.
+FRESH = ['desiringGod', 'ligonier', 'gospelinlife', 'thegospelcoalition', 'gracetoyou', 'truthforlife1', 'billygraham', 'bibleproject', 'PaulDavidTripp',
+         'CSLewisInstitute', 'spokengospel', 'gotquestions', 'uniontheology', 'LivingontheEdgewithChipIngram', 'timtimmons']
+AT_ONCE, MOST_FRESH = 6, 200
+PLAIN = re.compile(r'daily devotional|podcast|\blive\b|livestream|q ?& ?a|\bepisode\b|\bep\.? ?\d|trailer|teaser|book (tour|launch)|wrote a book|stories you shared|visual podcast|announc|update\b|chapel service|full service', re.I)
+def fresh(before):
+    """The newest videos of those channels, twice a week: at most one from each and AT_ONCE together, 1 to 25 minutes long."""
+    kept, today = [r for r in before if 'added' in r], datetime.date.today()
+    def still(r): return video(f"video {r['theme']} {'tall' if r.get('tall') else 'wide'} {r['video']}")[1]
+    with cf.ThreadPoolExecutor(6) as pool: kept = [r for r, row in zip(kept, pool.map(still, kept)) if row]
+    if kept and (today - max(datetime.date.fromisoformat(r['added']) for r in kept)).days < 3: return kept
+    have, new = {r['video'] for r in before}, []
+    names = [r['source'] for r in kept]
+    for handle in sorted((h for h in FRESH if h in FOUND), key=lambda h: names.count(SHORTS[h][0])):  # those with the fewest so far first
+        if len(new) == AT_ONCE: break
+        try: found, long = uploads(FOUND[handle], 'UULF'), lengths(handle)
+        except (OSError, ET.ParseError) as e: print('new videos', handle, repr(e)); continue
+        for v, (title, day, about) in found.items():
+            if v in have or day < YEAR or SEASON.search(title) or PROMO.search(title) or PLAIN.search(title) or not fits_short(title) or not fits('', about): continue
+            if not 60 <= long.get(v, 0) <= 1500: continue
+            theme = next((t for t, w in THEMES if w.search(title)), SHORTS[handle][1])
+            _, row, note = video(f'video {theme} wide {v}')
+            if row in (None, 'keep') or not clean(v): continue
+            new.append(row | {'source': SHORTS[handle][0], 'title': re.sub(r'\s*\|\s*GotQuestions\.org$', '', row['title']), 'date': day, 'added': today.isoformat()}); break
+    print(len(new), 'new videos:', [r['title'] for r in new])
+    return trim(new + kept, MOST_FRESH)
+
+def quotes():
+    """On the days without a new passage, the next short quote in line goes into the app."""
+    waiting = json.loads((HERE / 'next_quotes.json').read_text(encoding='utf-8'))
+    if datetime.date.today().weekday() not in (0, 2, 4) and waiting:
+        save('library.json', old('library.json') + [waiting[0] | {'added': datetime.date.today().isoformat()}])
+        save('../scripts/next_quotes.json', waiting[1:])
+        save('../scripts/quotes.json', old('../scripts/quotes.json') + [{k: v for k, v in waiting[0].items() if k not in ('id', 'kind')}])
+    print(len(waiting), 'quotes in line')
+
 def passages():
     """Three times a week, the next author passage in line goes into the app."""
     line = HERE / 'next_passages.json'
     waiting = json.loads(line.read_text(encoding='utf-8'))
     if datetime.date.today().weekday() in (0, 2, 4) and waiting:
-        save('passages.json', old('passages.json') + waiting[:1])
+        save('passages.json', old('passages.json') + [waiting[0] | {'added': datetime.date.today().isoformat()}])
         save('../scripts/next_passages.json', waiting[1:])
     print(len(waiting), 'author passages in line')
 
-shorts(); videos(); free_music(); podcasts(); passages()
+shorts(); videos(); free_music(); podcasts(); passages(); quotes()

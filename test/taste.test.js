@@ -163,3 +163,15 @@ test('what got a thumbs down is listed as hidden, stays there after a restart, a
   again.save(verse); again.vote(verse, -1); again.vote(verse, -1);
   assert.ok(again.kept['v-x']);  // still saved
 });
+test('new arrivals come up more often, for someone who has used Manna for a while', () => {
+  const taste = new Taste(), today = Taste.day(new Date());
+  const shorts = Array.from({ length: 200 }, (_, n) => ({ id: `s-${n}`, kind: 'short', theme: 'faith', source: `c${n % 20}`, ...(n < 5 ? { date: today } : { date: '2020-01-01' }) }));
+  shorts.slice(100).forEach(i => { taste.seen[i.id] = 1; });
+  let lists = 0;
+  for (let n = 0; n < 1000; n++) if (taste.shortlist(shorts, () => true).every(i => i.date === today)) lists++;
+  assert.ok(lists > 300 && lists < 500, `${lists}`);
+  const quotes = Array.from({ length: 50 }, (_, n) => ({ id: `q-${n}`, kind: 'author', theme: 'faith', source: 'x', ...(!n && { added: today }) }));
+  let first = 0;
+  for (let n = 0; n < 1000; n++) if (new Taste().pick(quotes).id === 'q-0') first++;
+  assert.ok(first > 40 && first < 120, `${first}`);
+});

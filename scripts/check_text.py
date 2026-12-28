@@ -36,7 +36,7 @@ if hashlib.sha256((DATA / 'kjv.txt').read_bytes()).hexdigest() != 'c632ef8507a23
 shipped = (DATA / 'bible.txt').read_text(encoding='utf-8').splitlines()
 if shipped != [f'{ref}\t{text}' for ref, text in official.items()]: bad.append(('bible.txt', 'differs from the official text'))
 
-for name in ('author_prayers.json', 'library.json', 'hymns.json', 'devotionals.json', 'passages.json', 'old_soul.json', '../scripts/next_passages.json'):
+for name in ('author_prayers.json', 'library.json', 'hymns.json', 'devotionals.json', 'passages.json', 'old_soul.json', '../scripts/next_passages.json', '../scripts/next_quotes.json'):
     for row in load(name):
         if not row.get('source') or 'this app' in row['source']: bad.append((name, row['id'], 'no source'))
 
@@ -54,7 +54,7 @@ for name, fit in KINDS.items():
             if key in row and not re.match(r'https://[\w.-]+/', row[key]): bad.append((name, row['id'], f'{key}: {row[key]}'))
 
 # Old books use names for people that hurt today. The words are not changed; a reading that has one is left out.
-for path in [DATA / 'devotionals.json', DATA / 'library.json', DATA / 'passages.json', DATA / 'author_prayers.json', DATA / 'hymns.json', *sorted((DATA / 'daily').glob('*.json'))]:
+for path in [DATA / 'devotionals.json', DATA / 'library.json', DATA.parent / 'scripts/next_quotes.json', DATA / 'passages.json', DATA / 'author_prayers.json', DATA / 'hymns.json', *sorted((DATA / 'daily').glob('*.json'))]:
     for row in json.loads(path.read_text(encoding='utf-8')):
         if re.search(r"negro|papist|popish|romanis[mt]", json.dumps(row), re.I): bad.append((path.name, row['id'], 'has a name that hurts'))
 

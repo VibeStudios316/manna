@@ -14,6 +14,8 @@ const KINDS = {
 const THEMES = ['hope', 'peace', 'faith', 'love', 'strength', 'courage', 'grace', 'forgiveness', 'gospel', 'wisdom', 'comfort', 'praise', 'gratitude', 'humor'];
 const SPEEDS = [1, 1.25, 1.5, 1.75, 2];
 const FIRST = 60;  // Shorts
+// New in Manna in the last two weeks. refresh.py gives Shorts the day they came out, and the rest the day it was added.
+const isNew = i => (i.kind === 'short' ? i.date : i.added) > Taste.day(new Date(), 14);
 // What a person can ask for more of. An item belongs to a topic by its theme, its kind, or the words in its title or text.
 const TOPICS = {
   peace: { name: 'Peace and anxiety', themes: ['peace'], words: /anxi|worry|worried|panic|\bpeace|calm|afraid|\bfear/i },
@@ -182,7 +184,7 @@ class Taste {
     const mine = new Set(list.map(i => i.id)), gap = Math.min(mine.size - 1, 60);
     const last = gap ? new Set(this.recent.filter(id => mine.has(id)).slice(-gap)) : new Set();
     list = list.filter(i => !last.has(i.id));
-    const item = Taste.draw(list, i => Math.exp(.45 * this.weight('theme:' + i.theme) + .5 * this.weight('source:' + i.source) + this.lean(i)) / (1 + (this.seen[i.id] || 0)) ** 1.5);
+    const item = Taste.draw(list, i => Math.exp(.45 * this.weight('theme:' + i.theme) + .5 * this.weight('source:' + i.source) + this.lean(i)) * (isNew(i) ? 4 : 1) / (1 + (this.seen[i.id] || 0)) ** 1.5);
     this.took(item);
     return item;
   }
@@ -196,6 +198,7 @@ class Taste {
     for (const test of [known, i => !this.channels.includes(i.source)]) if (list.some(test)) list = list.filter(test);
     // Someone new sees what most people watched and liked on YouTube first. After that, their own votes decide.
     if (shorts.filter(i => this.seen[i.id]).length < FIRST && list.some(i => i.views)) list = list.sort((a, b) => Taste.heat(b) * Math.exp(this.lean(b)) - Taste.heat(a) * Math.exp(this.lean(a))).slice(0, 5);
+    else if (list.some(isNew) && Math.random() < .4) list = list.filter(isNew);  // new ones come up soon, but not all in a row
     return list;
   }
   took(item) {
