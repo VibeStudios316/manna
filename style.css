@@ -205,23 +205,23 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 .player input { flex:1; height:44px; accent-color:var(--ink); }
 output { font-variant-numeric:tabular-nums; font-weight:600; }
 
-/* A floating bar in the style of Apple's Liquid Glass: what is behind it shows through, blurred, with light along the
+/* A floating bar in the style of Apple's Liquid Glass: what is behind it shows through and can be recognized, with light along the
    edges. --mark is the color of the symbols, --cut the lines inside a filled one, --tone the tint of the glass. */
-#tabs { --mark:var(--orb); --cut:var(--near); --tone:color-mix(in srgb, var(--near) 66%, transparent); --shine:#ffffff2e; --rim:#ffffff73; --lens:#ffffff38;
+#tabs { --mark:var(--orb); --cut:var(--near); --tone:color-mix(in srgb, var(--near) 34%, transparent); --halo:var(--near); --shine:#ffffff2e; --rim:#ffffff73; --lens:#ffffff38;
   position:fixed; z-index:4; left:50%; bottom:var(--gap); translate:-50% 0; width:min(420px, calc(100% - 24px)); height:var(--glass); padding:5px; border-radius:var(--glass); display:flex; color:var(--mark);
-  background:linear-gradient(var(--shine), #ffffff0d 45%, #ffffff1f), var(--tone); -webkit-backdrop-filter:blur(18px) saturate(1.8); backdrop-filter:blur(18px) saturate(1.8);
+  background:linear-gradient(var(--shine), #ffffff00 45%, #ffffff14), var(--tone); -webkit-backdrop-filter:blur(2px) saturate(1.6); backdrop-filter:blur(2px) saturate(1.6);
   box-shadow:inset 0 1px 1px var(--rim), inset 0 -1px 1px #ffffff33, inset 0 0 0 1px #ffffff1f, 0 8px 28px #0000003d; transition:color .3s; }
-#bible:not([hidden]) ~ #tabs { --mark:var(--pen); --cut:var(--paper); --tone:#fffaf0a6; --shine:#ffffffb3; --rim:#fff; --lens:#2d1a141f; }
-[data-mode=dark] #bible:not([hidden]) ~ #tabs { --tone:#463c38b3; --shine:#ffffff24; --rim:#ffffff59; --lens:#ffffff2e; }
+#bible:not([hidden]) ~ #tabs { --mark:var(--pen); --cut:var(--paper); --tone:#fffaf066; --halo:var(--paper); --shine:#ffffff66; --rim:#fff; --lens:#2d1a141f; }
+[data-mode=dark] #bible:not([hidden]) ~ #tabs { --tone:#463c3880; --shine:#ffffff24; --rim:#ffffff59; --lens:#ffffff2e; }
 /* The lens slides to the button that is open. */
 #tabs::before { content:""; position:absolute; inset:5px auto 5px 5px; width:calc((100% - 10px) / 5); border-radius:var(--glass); background:var(--lens); box-shadow:inset 0 1px 1px #ffffff59, inset 0 0 0 1px #ffffff14; translate:calc(var(--at, 0) * 100%) 0; transition:translate .35s cubic-bezier(.3, 1.3, .5, 1); }
 #tabs button { position:relative; flex:1; padding:0; display:grid; place-items:center; opacity:.9; transition:scale .15s; }
 #tabs button:active { scale:.88; }
-#tabs svg { width:27px; height:27px; }
+#tabs svg { width:27px; height:27px; filter:drop-shadow(0 0 2px var(--halo)) drop-shadow(0 0 5px var(--halo)); }  /* keeps the symbols clear over words */
 #tabs [aria-current] { opacity:1; }
 #tabs [aria-current] svg, [data-mode=dark] #tabs svg { fill:currentColor; }
 #tabs [aria-current] .in, [data-mode=dark] #tabs .in { stroke:var(--cut); }
-[data-mode=dark] #tabs button:not([aria-current]) { opacity:.65; }
+[data-mode=dark] #tabs button:not([aria-current]) { opacity:.8; }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { #tabs { --tone:var(--near); } #bible:not([hidden]) ~ #tabs { --tone:var(--paper); } }
 @media (prefers-reduced-transparency:reduce) { #tabs { --tone:var(--near); } #bible:not([hidden]) ~ #tabs, [data-mode=dark] #bible:not([hidden]) ~ #tabs { --tone:var(--paper); } }
 @media (max-height:640px) { :root { --gap:4px; --glass:52px; } }
