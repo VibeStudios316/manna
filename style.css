@@ -338,7 +338,8 @@ dialog .chips [aria-pressed=false] { background:var(--tint); color:inherit; }
 .how button { min-height:44px; padding:0 16px; border-radius:22px; background:var(--tint); font-size:16px; font-weight:600; }
 #chapter .on { outline:2px solid var(--pen); }
 #chapter .colored { color:#2d1a14; }
-#chapter .end { display:flex; flex-wrap:wrap; gap:10px; margin:28px 0 14px; }
+#chapter .end { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin:28px 0 14px; }
+#chapter .end + .end { margin-top:0; }
 #chapter .more, #picked .more { background:var(--pen); color:var(--paper); font-size:16px; }
 #chapter small { font-size:14px; }
 #picked { position:fixed; z-index:5; left:50%; bottom:calc(var(--dock) + 10px); translate:-50% 0; width:min(560px, calc(100% - 24px)); padding:12px 14px; border-radius:18px; background:var(--panel); color:#FFFAF0; box-shadow:0 6px 24px #0005; }
