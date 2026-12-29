@@ -42,8 +42,17 @@ MUSIC = {'Alan Jackson - Topic', 'Alison Krauss - Topic', 'Andrae Crouch - Topic
          'Life.Church Worship', 'Stillcreek', 'Stillcreek - Topic', 'Igniter Music - Topic', 'Olivia Dyer', 'Paul Zach',
          'Paul Zach - Topic', 'Grace Graber - Topic', 'Jimmy Clifton', 'Megan Woods', 'Ghost Ship', 'The Modern Post - Topic',
          'Cory Asbury', 'Housefires', 'NEEDTOBREATHE', 'Mission House', 'Jess Ray', 'Gable Price and Friends',
-         'Sidewalk Prophets', 'Brooke Ligertwood'}
-NAMES = {'United States Air Force Singing Sergeants - Topic': 'U.S. Air Force Band Singing Sergeants', 'USAF The Singing Sergeants - Topic': 'U.S. Air Force Band Singing Sergeants',
+         'Sidewalk Prophets', 'Brooke Ligertwood',
+         'Aaron Keyes - Topic', 'Anthony Evans - Topic', 'Billy and Cindy Foote - Topic', 'Brenton Brown - Topic',
+         'Brian Doerksen - Topic', 'Brooke Fraser - Topic', 'Casting Crowns - Topic', 'Chris August - Topic', 'Chris Tomlin - Topic',
+         'Graham Kendrick - Topic', 'HeartCry Worship - Topic', 'Hillsong Worship', 'Integrity Music', 'Integrity Worship',
+         'Jeremy Camp - Topic', 'Jesus Culture', 'Kutless - Topic', 'Lincoln Brewster - Topic', 'Maranatha! Music',
+         'Maranatha! Music - Topic', 'Matt Redman', 'Matt Redman - Topic', 'Michael W. Smith', 'Michael W. Smith - Topic',
+         'Passion - Topic', 'Paul Baloche - Topic', 'Reuben Morgan - Topic', 'Rick Founds - Topic', 'Robin Mark - Topic', 'Selah - Topic',
+         'Seventh Day Slumber - Topic', 'Steve Hindalong - Topic', 'Stuart Townend - Topic', 'Tim Hughes - Topic', 'Todd Agnew - Topic',
+         'Tommy Walker - Topic', 'Travis Cottrell - Topic', 'William Earl - Topic'}
+NAMES = {'Kari Jobe Carnes - Topic': 'Kari Jobe', 'FrancescaBattistelli': 'Francesca Battistelli', 'KathrynScottVEVO': 'Kathryn Scott',
+         'United States Air Force Singing Sergeants - Topic': 'U.S. Air Force Band Singing Sergeants', 'USAF The Singing Sergeants - Topic': 'U.S. Air Force Band Singing Sergeants',
          'The United States Air Force Band': 'U.S. Air Force Band', 'US Navy Band Sea Chanters Chorus - Topic': 'U.S. Navy Band Sea Chanters', 'United States Navy Band': 'U.S. Navy Band',
          'wheatoncollege': 'Wheaton College', 'LaityLodge': 'Laity Lodge', 'Regent College (Vancouver, BC)': 'Regent College',
          'mercymeVEVO': 'MercyMe', 'TimTimmonsVEVO': 'Tim Timmons', 'Tim Timmons': 'Tim Timmons', 'JeremyCampVEVO': 'Jeremy Camp', 'MatthewWestVEVO': 'Matthew West', 'SCChapmanVEVO': 'Steven Curtis Chapman',
@@ -371,4 +380,5 @@ def passages():
         save('../scripts/next_passages.json', waiting[1:])
     print(len(waiting), 'author passages in line')
 
-shorts(); videos(); free_music(); podcasts(); passages(); quotes()
+if __name__ == '__main__':
+    shorts(); videos(); free_music(); podcasts(); passages(); quotes()
