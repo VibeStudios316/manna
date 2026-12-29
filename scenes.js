@@ -173,7 +173,7 @@ function dayBackdrop(day, theme = look, time = partOfDay()) {
 
 // Draws a backdrop. shape is the width of the place it goes in, divided by the height.
 function drawScene(b, theme = look, shape = innerWidth / (innerHeight * .36)) {
-  if (Object.hasOwn(ART, b.place)) return `<div class="scene art" aria-hidden="true"><img src="data/art/${b.place}.webp" alt="" decoding="async" style="object-position:${ART[b.place].x}% ${ART[b.place].y ?? 50}%"${isDark() && ART[b.place].times !== 'night' ? ' class="dim"' : ''}></div>`;
+  if (theme === 'paintings') return `<div class="scene art" aria-hidden="true"><img src="data/art/${b.place}.webp" alt="" decoding="async" style="object-position:${ART[b.place].x}% ${ART[b.place].y ?? 50}%"${isDark() && ART[b.place].times !== 'night' ? ' class="dim"' : ''}></div>`;
   const c = sceneFor(b, theme), { place } = b, night = c.ink > '#888888';
   let seed = b.seed;
   const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;

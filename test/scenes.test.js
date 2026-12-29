@@ -31,3 +31,7 @@ test('every painting has its picture, and words can be read on its sky', () => {
 test('no painting comes back within five cards', () => {
   for (const time of parts) { const seen = []; for (let i = 0; i < 200; i++) { const b = backdrop(seen, 'paintings', time); assert.ok(!seen.slice(-4).some(u => u.place === b.place)); seen.push(b); } }
 });
+test('paintings show in their own theme only, also where a drawing has the same name', () => {
+  for (const [theme, { places }] of Object.entries(LOOKS)) for (const place of Array.isArray(places) ? places : Object.keys(places))
+    assert.equal(drawScene({ place, hue: Array.isArray(places) ? 0 : places[place][0], seed: 5, time: 'day' }, theme).includes('data/art/'), theme === 'paintings', `${theme} ${place}`);
+});

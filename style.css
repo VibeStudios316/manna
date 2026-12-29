@@ -514,6 +514,14 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 .card { box-shadow:0 1px var(--near); }
 .card.plain { box-shadow:0 1px var(--low); }
 
+/* The credit line of a ministry under its video, see CREDITS in app.js. Where a phone is too small for it, the video keeps the 200 pixels
+   YouTube asks for, and the line is on the Info page. */
+.card .credit { flex:none; max-width:440px; margin:-12px 0 0; font-size:11px; line-height:1.3; }
+.credit a { color:inherit; }
+.card .frame.tall.credited { height:min(100dvh - var(--rest) - 32px, (100vw - 32px) * 16 / 9); }
+.card:is(.video, .short) .credit { text-shadow:0 0 3px var(--low), 0 0 6px var(--low), 0 0 12px var(--low); }
+@media (max-height:640px) { .card .credit { display:none; } .card .frame.tall.credited { height:min(100dvh - var(--rest), (100vw - 32px) * 16 / 9); } }
+
 /* A painting fills the lower half of a card and fades into the colour of its own sky. */
 .scene.art { bottom:0; height:52%; overflow:hidden; -webkit-mask-image:linear-gradient(transparent, #000 32%); mask-image:linear-gradient(transparent, #000 32%); }
 .art img { display:block; width:100%; height:100%; object-fit:cover; }

@@ -84,6 +84,9 @@ const singer = i => i.kind === 'music' && !i.live ? `<button type="button" class
 const penName = i => i.kind === 'hymn' ? i.source.split(', ')[0] : i.source;
 const writings = name => items.filter(i => (i.kind === 'author' || i.kind === 'prayer' && !isBible(i) || i.kind === 'hymn' || i.kind === 'gospel' && i.type === 'quote') && penName(i) === name && !(taste.votes[i.id]?.v < 0));
 const writer = i => `<button type="button" class="artist" data-do="author" aria-haspopup="dialog" aria-label="${esc(penName(i))}. Everything by this author">${esc(penName(i))}</button>${esc(i.source.slice(penName(i).length))}`;
+// What a ministry asks to stand wherever its videos do, word for word. BibleProject: help.bibleproject.com, "I'm building an app. Can I use your content in it?"
+const CREDITS = { BibleProject: 'BibleProject is the author and owner of this content. To find more BibleProject resources, visit <a target="_blank" rel="noopener" href="https://bibleproject.com/">bibleproject.com</a>.' };
+const credit = i => Object.hasOwn(CREDITS, i.source) ? `<p class="credit">${CREDITS[i.source]}</p>` : '';
 const infoButton = `<button type="button" class="info" data-do="info">${icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.1"/>')}Info</button>`;
 const BODY = {
   verse: i => `<blockquote class="big ${size(i.text)}">${esc(i.text)}</blockquote>${refButton(i.ref)}${fromVersion(i)}`,
@@ -96,7 +99,7 @@ const BODY = {
   podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${singer(i)}<span>${i.year ? `Recorded in ${i.year}` : i.kind === 'music' ? 'No ads' : played.left(i.id) || mins(i.seconds)}</span></p><div class="from">${infoButton}${laterButton(i)}${i.kind === 'music' ? songButton(i) : ''}</div>${PREVIEW
     ? `<a class="more" target="_blank" rel="noopener" href="${esc(i.audio)}">Listen</a>`
     : `<div class="player"><button type="button" data-do="play" aria-label="Play">${icon(PLAY)}</button><input type="range" min="0" max="1000" value="${Math.round(1000 * played.part(i.id))}" aria-label="Position"><output>${played.at(i.id) ? clock(played.at(i.id)) : mins(i.seconds)}</output></div>`}`,
-  video: (i, b) => `<div class="frame${i.tall ? ' tall' : ''}${taste.autoplay && !PREVIEW && !tube.small ? ' auto' : ''}">${poster(i, b)}</div><h2 class="small">${esc(i.title)}</h2><div class="from"><p class="by">${singer(i)}</p>${infoButton}${laterButton(i)}${i.kind === 'music' ? songButton(i) : ''}</div>`,
+  video: (i, b) => `<div class="frame${i.tall ? ' tall' : ''}${credit(i) && ' credited'}${taste.autoplay && !PREVIEW && !tube.small ? ' auto' : ''}">${poster(i, b)}</div><h2 class="small">${esc(i.title)}</h2><div class="from"><p class="by">${singer(i)}</p>${infoButton}${laterButton(i)}${i.kind === 'music' ? songButton(i) : ''}</div>${credit(i)}`,
 };
 // In the Devotionals section every card also leads to the list of authors.
 const choices = button => only === 'devotional' ? `<div class="from">${button}<button type="button" class="info" data-do="books">Choose authors</button></div>` : button;
@@ -1543,7 +1546,7 @@ function infoPage(i) {
   const series = seriesOf(i);
   const link = (url, open) => `<p class="link">${esc(url)}</p><p class="tries"><a class="more" target="_blank" rel="noopener" href="${esc(url)}">${open}</a><button type="button" class="more" data-copy="${esc(url)}">Copy link</button></p>`;
   const date = i.date && new Date(i.date + 'T12:00').toLocaleDateString('en-US', { dateStyle: 'long' });
-  open(`<h2>${esc(i.title)}</h2><p class="by">${singer(i)}<span>${esc([i.live ? 'Live radio' : KINDS[i.kind].one, date, i.live ? '' : mins(i.seconds)].filter(Boolean).join(', '))}</span></p>
+  open(`<h2>${esc(i.title)}</h2><p class="by">${singer(i)}<span>${esc([i.live ? 'Live radio' : KINDS[i.kind].one, date, i.live ? '' : mins(i.seconds)].filter(Boolean).join(', '))}</span></p>${credit(i)}
     ${series ? `<h3>All parts of ${esc(series.name)}</h3><ul id="parts" data-of="${esc(i.id)}"><li>Loading…</li></ul>` : ''}
     ${isVideo(i) ? link(watch(i), 'Open in YouTube') : i.live ? `<p>Plays the station’s own live stream.</p>${link(i.link, 'Open the station’s site')}` : i.kind === 'music' ? `<p>${i.year ? `Recorded in ${i.year}. It is in the public domain and comes from the <a target="_blank" rel="noopener" href="${esc(i.from)}">National Jukebox of the Library of Congress</a>.` : licence(i)}</p>${link(i.link, 'Open the page')}`
       : `${i.link ? `<h3>Episode page</h3>${link(i.link, 'Open the page')}<h3>Audio file</h3>` : ''}${link(i.audio, 'Open the audio')}`}`);
