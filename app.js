@@ -1592,6 +1592,10 @@ $('page').addEventListener('click', e => {
   if (b.disabled) row.querySelector('[data-move]:not(:disabled)')?.focus();
   keepSections();
 });
+// A small picture of a video, a Short or a song from YouTube, for the lists. This size of picture has no black bars above and
+// below; a Short stands upright in the middle of it, and style.css shows just that part.
+const small = i => i.video && !PREVIEW ? `<img class="pic${i.kind === 'short' || i.tall ? ' tall' : ''}" alt="" loading="lazy" src="https://i.ytimg.com/vi/${encodeURIComponent(i.video)}/mqdefault.jpg">` : '';
+for (const what of ['load', 'error']) $('page').addEventListener(what, e => { if (e.target.matches?.('img.pic') && e.target.naturalWidth <= 120) e.target.remove(); }, true);
 const nameOf = i => clip(i.title || i.quote || i.text || i.part || i.verses?.[0] || i.ref, 90);
 const savedTabs = on => `<div class="two">${['Saved', 'Later', 'Playlist', 'History'].map(t => `<button type="button" data-list="${t}" ${t === on ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</div>`;
 const hiddenCards = () => taste.down.map(id => all.get(id)).filter(Boolean);
@@ -1604,18 +1608,18 @@ function hiddenPage() {
 }
 function savedPage() {
   const list = taste.saved.map(id => all.get(id)).filter(Boolean);
-  open(`${savedTabs('Saved')}${list.length ? `<ul>${list.map(i => `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc(i.ref || i.source)}</small></button></li>`).join('')}</ul>` : '<p>Tap the heart on anything in the feed and it will be kept here.</p>'}`);
+  open(`${savedTabs('Saved')}${list.length ? `<ul>${list.map(i => `<li><button type="button" data-open="${esc(i.id)}">${small(i)}<small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc(i.ref || i.source)}</small></button></li>`).join('')}</ul>` : '<p>Tap the heart on anything in the feed and it will be kept here.</p>'}`);
 }
 // What was put aside to watch or hear another time. It stays until it is taken off.
 function laterPage() {
   const list = taste.later.map(id => all.get(id)).filter(Boolean);
-  open(`${savedTabs('Later')}${list.length ? `<ul class="later-list">${list.map(i => `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc([i.source, i.audio && (played.left(i.id) || mins(i.seconds))].filter(Boolean).join(', '))}</small></button><button type="button" data-done="${esc(i.id)}" aria-label="Remove ${esc(nameOf(i))}">${icon('<path d="M6 6l12 12M18 6 6 18"/>')}</button></li>`).join('')}</ul>` : '<p>Tap Later on a video, Short or podcast and it will wait for you here.</p>'}`);
+  open(`${savedTabs('Later')}${list.length ? `<ul class="later-list">${list.map(i => `<li><button type="button" data-open="${esc(i.id)}">${small(i)}<small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc([i.source, i.audio && (played.left(i.id) || mins(i.seconds))].filter(Boolean).join(', '))}</small></button><button type="button" data-done="${esc(i.id)}" aria-label="Remove ${esc(nameOf(i))}">${icon('<path d="M6 6l12 12M18 6 6 18"/>')}</button></li>`).join('')}</ul>` : '<p>Tap Later on a video, Short or podcast and it will wait for you here.</p>'}`);
 }
 // My playlist, in the order it plays.
 function playlistPage() {
   const list = taste.playlist.map(id => all.get(id)).filter(Boolean), arrow = (i, to) => `<button type="button" data-song="${to}" aria-label="Move ${esc(nameOf(i))} ${to}">${icon(to === 'up' ? '<path d="m6 15 6-6 6 6"/>' : '<path d="m6 9 6 6 6-6"/>')}</button>`;
   open(`${savedTabs('Playlist')}${list.length ? `<button type="button" class="more" id="play-list">Play my playlist</button><ul id="songs" class="sections">${list.map((i, n) => `<li data-id="${esc(i.id)}">
-      ${arrow(i, 'up')}${arrow(i, 'down')}<span>${esc(nameOf(i))}<small>${esc(i.source)}</small></span><button type="button" data-song="off" aria-label="Take ${esc(nameOf(i))} off the playlist">${icon('<path d="M6 6l12 12M18 6 6 18"/>')}</button></li>`).join('')}</ul>` : '<p>Tap Playlist on a song in Music and it will be kept here. You can then put the songs in your own order.</p>'}`);
+      ${arrow(i, 'up')}${arrow(i, 'down')}<span>${small(i)}${esc(nameOf(i))}<small>${esc(i.source)}</small></span><button type="button" data-song="off" aria-label="Take ${esc(nameOf(i))} off the playlist">${icon('<path d="M6 6l12 12M18 6 6 18"/>')}</button></li>`).join('')}</ul>` : '<p>Tap Playlist on a song in Music and it will be kept here. You can then put the songs in your own order.</p>'}`);
   songEnds();
 }
 function songEnds() { const rows = [...document.querySelectorAll('#songs li')]; for (const b of document.querySelectorAll('#songs [data-song]')) b.disabled = b.dataset.song === 'up' && b.closest('li') === rows[0] || b.dataset.song === 'down' && b.closest('li') === rows.at(-1); }
@@ -1638,7 +1642,7 @@ function historyPage() {
   keepPlace();
   const row = ({ item: i, long }) => {
     const part = played.part(i.id);
-    return `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc([i.source, i.live ? 'Live radio' : played.left(i.id) || i.audio && mins(long || i.seconds)].filter(Boolean).join(', '))}</small>${part ? `<i class="part"><b style="width:${100 * part}%"></b></i>` : ''}</button></li>`;
+    return `<li><button type="button" data-open="${esc(i.id)}">${small(i)}<small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc([i.source, i.live ? 'Live radio' : played.left(i.id) || i.audio && mins(long || i.seconds)].filter(Boolean).join(', '))}</small>${part ? `<i class="part"><b style="width:${100 * part}%"></b></i>` : ''}</button></li>`;
   };
   const unfinished = played.list.filter(e => played.at(e.item.id)).slice(0, 5), rest = played.list.filter(e => !unfinished.includes(e));
   const days = new Map();

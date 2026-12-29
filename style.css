@@ -586,3 +586,11 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
   #name svg { display:none; }
   #menu { left:auto; right:24px; }
 }
+/* The small picture in Saved, Later, Playlist and History. */
+#page :is([data-open], #songs span):has(.pic) { position:relative; padding-right:92px; min-height:77px; }
+#page :is([data-open], #songs span):has(.pic.tall) { padding-right:52px; min-height:103px; }
+#page .pic { position:absolute; right:0; top:16px; width:80px; height:45px; border-radius:8px; object-fit:cover; background:var(--line); }
+#page .pic.tall { width:40px; height:71px; }
+#page #songs .pic { top:50%; width:64px; height:36px; translate:0 -50%; }
+#page #songs span:has(.pic) { padding-right:74px; min-height:0; }
+@media (max-width:359px) { #page #songs span:has(.pic) { padding-right:0; } #page #songs .pic { display:none; } }
