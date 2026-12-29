@@ -30,7 +30,8 @@ DISPUTED = re.compile('|'.join([
     r"tik.?tok|youtuber|celebrit|demi lovato|laughably|\bwrong\b.*(pastor|church)|(pastor|church).*\bwrong\b|\bjews?\b|jewish|cheeses|jesse lee|venom|crown of thorns|problem with (christians|modern)|ark of the covenant|\bwars?\b|heretic|heresy|hebrew israel",
     r"\bai\b|chatgpt|trivia|guess|comic con|dr\. doom|batman|superman|\bthor\b|freddy|the chosen|challenge|bloopers|laughing|unboxing|my new book|chapter was|introducing|promo|nashvill|subscribe|my jacket|thrifting|went to|bestie"]), re.I)
 # Left out by hand after reading every title on 2026-12-27.
-OUT = {'s-FOYy6oYKCNo', 's-ZfJRPMCFMhc', 's-_cs0kGPM6_4', 's-gCgRKHi2I_4', 's-qo1PeyQoWdo',  # incest, Ham and Noah, mockery, quarrels
+OUT = {'s-T23M0WwIjo4',  # the owner had it taken out because of its picture
+       's-FOYy6oYKCNo', 's-ZfJRPMCFMhc', 's-_cs0kGPM6_4', 's-gCgRKHi2I_4', 's-qo1PeyQoWdo',  # incest, Ham and Noah, mockery, quarrels
        's-JHMR822FLvE', 's-p-ZZBimMUek', 's-y4qWcxaI4ik', 's-cA-yyqajUAg', 's-dVu4mCYHZyo', 's-rmtrp9V7Y1k'}  # adverts and jokes
 
 def fits(title, about=''):
