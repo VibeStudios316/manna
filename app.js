@@ -262,8 +262,8 @@ $('adfree').onclick = () => {
   if (taste.adfree) closeSong();
   genres(); restart();
 };
-// The first cards of someone new show what there is: something to read at once, then the most popular Shorts in between.
-const MIX = ['verse', 'short', 'author', 'short', 'prayer', 'video', 'short', 'verse', 'podcast'], fresh = !Object.keys(taste.seen).length;
+// The first cards of someone new show what there is: something to read at once, then mostly the most popular Shorts.
+const MIX = ['verse', 'short', 'short', 'author', 'short', 'short', 'prayer', 'short', 'short', 'verse'], fresh = !Object.keys(taste.seen).length;
 function more(n = 8) {
   if (only === 'devotional') {  // these come to an end, and the last card says so
     if (cards.at(-1)?.item === END) return;
@@ -288,7 +288,7 @@ function more(n = 8) {
     const list = read?.length ? read : !only || only === 'short' ? [...others, ...taste.shortlist(shorts, known)] : others, kind = !only && !theme && fresh && MIX[cards.length];
     // Several kinds of music take turns, so that a small one, such as Radio, is not lost among the large ones.
     const tune = only === 'music' && tunes.size > 1 && [...tunes][cards.length % tunes.size];
-    const asked = tune ? list.filter(i => (tune === 'mine' ? taste.playlist.includes(i.id) : i.genre?.includes(tune)) && !cards.slice(-tunes.size * 3).some(c => c.item === i)) : kind ? list.filter(i => i.kind === kind && taste.topic(i)) : [], i = asked.length && taste.pick(asked, only || kind) || taste.pick(list, only || kind);
+    const asked = tune ? list.filter(i => (tune === 'mine' ? taste.playlist.includes(i.id) : i.genre?.includes(tune)) && !cards.slice(-tunes.size * 3).some(c => c.item === i)) : kind ? list.filter(i => i.kind === kind && taste.topic(i)) : [], i = asked.length && taste.pick(asked, only || kind) || taste.pick(list, only || kind, only || theme ? 0 : taste.lead());
     if (i) add(i);
   }
   measure();
@@ -299,7 +299,7 @@ function rethink() {
   lastBgs = cards.slice(0, keep).slice(-6).map(c => c.bg);
   for (const c of cards.splice(keep)) { near.unobserve(c.el); here.unobserve(c.el); c.el.remove(); }
   const last = cards.at(-1);
-  if (last) taste.lastKind = last.item.kind;
+  if (last) { taste.lastKind = last.item.kind; taste.row = cards.length - 1 - cards.findLastIndex(c => c.item.kind !== taste.lastKind); }
   taste.recent = cards.map(c => c.item.id).slice(-600);
   more();
 }

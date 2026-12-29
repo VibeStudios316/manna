@@ -24,6 +24,19 @@ test('thumbs up brings more and thumbs down brings less', () => {
   assert.ok(up > plain * 1.5, `${up} vs ${plain}`);
   assert.ok(down < plain * .5, `${down} vs ${plain}`);
 });
+test('For you is mostly Shorts until other things are liked, and never only Shorts', () => {
+  const deal = t => { let k = 0, row = 0, longest = 0; for (let n = 0; n < 2000; n++) { const s = t.pick(items, undefined, t.lead()).kind === 'short'; k += s; row = s ? row + 1 : 0; longest = Math.max(longest, row); } return [k / 2000, longest]; };
+  const t = new Taste(null), others = items.filter(i => i.kind !== 'short'), [start, longest] = deal(t);
+  assert.ok(start > .6 && start < .75, `${start}`); assert.ok(longest < 9, `${longest}`);
+  others.filter(i => i.kind === 'verse').slice(0, 3).forEach(i => t.vote(i, 1));
+  const [some] = deal(t);
+  assert.ok(some < start - .15, `${some} vs ${start}`);
+  others.filter(i => i.kind === 'prayer').slice(0, 3).forEach(i => t.vote(i, 1));
+  const [few] = deal(t);
+  assert.ok(few > .08 && few < .3, `${few}`);
+  items.filter(i => i.kind === 'short').slice(0, 6).forEach(i => t.vote(i, 1));
+  assert.ok(deal(t)[0] > .6);
+});
 test('a disliked item does not come back, and voting twice undoes the vote', () => {
   const t = new Taste(null), x = items[0];
   t.vote(x, -1);

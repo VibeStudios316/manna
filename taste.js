@@ -67,7 +67,7 @@ class Taste {
     this.speed = SPEEDS.includes(saved.speed) ? saved.speed : 1;  // of podcasts
     this.recent = [];
     this.channels = [];  // of the last few Shorts
-    this.lastKind = '';
+    this.lastKind = ''; this.row = 0;  // how many of that kind came one after another
     this.weigh();
   }
   keep() {
@@ -182,14 +182,15 @@ class Taste {
   reset() { this.votes = {}; this.watched = {}; this.blocked = []; this.choose([]); this.weigh(); this.prune(); this.keep(); }
 
   // Disliked items never come back. Everything else can, but items seen least come first, so the feed cannot run out.
-  pick(items, only) {
+  // lead: how much Shorts lead the feed, see lead().
+  pick(items, only, lead = 0) {
     let pool = items.filter(i => this.votes[i.id]?.v !== -1 && !this.skip.includes(i.id) && (!only || i.kind === only));
     const open = pool.filter(i => !this.hides(i));
     if (open.length) pool = open;  // someone who hid every channel still gets something
     if (!pool.length) return null;
     const by = {};
     for (const i of pool) (by[i.kind] ||= []).push(i);
-    const kind = Taste.draw(Object.keys(by), k => KINDS[k].base * Math.exp(.35 * this.weight('kind:' + k) + (this.topics.some(t => TOPICS[t]?.kinds?.includes(k)) ? .8 : 0)) * (k === this.lastKind ? .25 : 1));
+    const kind = Taste.draw(Object.keys(by), k => (KINDS[k].base + (k === 'short' ? 35 * lead : 0)) * Math.exp(.35 * this.weight('kind:' + k) + (this.topics.some(t => TOPICS[t]?.kinds?.includes(k)) ? .8 : 0)) * (k !== this.lastKind ? 1 : k !== 'short' || this.row > 3 ? .25 * (1 - lead * .9) : Math.max(.25, lead)));
     let list = by[kind];
     const mine = new Set(list.map(i => i.id)), gap = Math.min(mine.size - 1, 60);
     const last = gap ? new Set(this.recent.filter(id => mine.has(id)).slice(-gap)) : new Set();
@@ -197,6 +198,11 @@ class Taste {
     const item = Taste.draw(list, i => Math.exp(.45 * this.weight('theme:' + i.theme) + .5 * this.weight('source:' + i.source) + this.lean(i)) * (isNew(i) ? 4 : 1) / (1 + (this.seen[i.id] || 0)) ** 1.5);
     this.took(item);
     return item;
+  }
+  // For you is mostly Shorts (1) until the person likes or saves other things more, about six times. After that they stay a smaller part.
+  lead() {
+    const others = Object.keys(KINDS).filter(k => k !== 'short').reduce((n, k) => n + Math.max(0, this.w['kind:' + k] || 0), 0) + this.saved.filter(id => this.kept[id] && this.kept[id].kind !== 'short').length;
+    return Math.max(.15, Math.min(1, 1 - (others - (this.w['kind:short'] || 0)) / 6));
   }
   // The Shorts that may come next: those seen least, so that none returns before the others have had their turn.
   // Among them the ones known to have the right length go first, and the last few channels wait.
@@ -213,6 +219,7 @@ class Taste {
   }
   took(item) {
     if (item.kind === 'short') this.channels = [...this.channels, item.source].slice(-4);
+    this.row = item.kind === this.lastKind ? this.row + 1 : 1;
     this.lastKind = item.kind;
     this.recent.push(item.id);
     if (this.recent.length > 600) this.recent.shift();
