@@ -1,646 +1,112 @@
 [
- {
-  "theme": "hope",
-  "text": "If I find in myself a desire which no experience in this world can satisfy, the most probable explanation is that I was made for another world.",
-  "source": "C.S. Lewis",
-  "ref": "Mere Christianity"
- },
- {
-  "theme": "faith",
-  "text": "I believe in Christianity as I believe that the Sun has risen, not only because I see it, but because by it I see everything else.",
-  "source": "C.S. Lewis",
-  "ref": "Is Theology Poetry?"
- },
- {
-  "theme": "comfort",
-  "text": "God whispers to us in our pleasures, speaks in our conscience, but shouts in our pains: it is His megaphone to rouse a deaf world.",
-  "source": "C.S. Lewis",
-  "ref": "The Problem of Pain"
- },
- {
-  "theme": "praise",
-  "text": "We are far too easily pleased.",
-  "source": "C.S. Lewis",
-  "ref": "The Weight of Glory"
- },
- {
-  "theme": "love",
-  "text": "There are no ordinary people. You have never talked to a mere mortal.",
-  "source": "C.S. Lewis",
-  "ref": "The Weight of Glory"
- },
- {
-  "theme": "wisdom",
-  "text": "A proud man is always looking down on things and people: and, of course, as long as you are looking down, you cannot see something that is above you.",
-  "source": "C.S. Lewis",
-  "ref": "Mere Christianity"
- },
- {
-  "theme": "hope",
-  "text": "Aim at Heaven and you will get earth “thrown in”: aim at earth and you will get neither.",
-  "source": "C.S. Lewis",
-  "ref": "Mere Christianity"
- },
- {
-  "theme": "gospel",
-  "text": "The cross is the only way of salvation. And the cross gives a new purpose to life.",
-  "source": "Billy Graham",
-  "ref": "The Billy Graham Library"
- },
- {
-  "theme": "love",
-  "text": "The cross shows us the seriousness of our sin—but it also shows us the immeasurable love of God.",
-  "source": "Billy Graham",
-  "ref": "The Billy Graham Library"
- },
- {
-  "theme": "grace",
-  "text": "The ground is level at the foot of the cross.",
-  "source": "Billy Graham",
-  "ref": "The Billy Graham Library"
- },
- {
-  "theme": "gospel",
-  "text": "Once you have been to the cross, you will never be the same.",
-  "source": "Billy Graham",
-  "ref": "The Billy Graham Library"
- },
- {
-  "theme": "love",
-  "text": "God proved His love on the Cross. When Christ hung, and bled, and died, it was God saying to the world, “I love you.”",
-  "source": "Billy Graham",
-  "ref": "The Billy Graham Library"
- },
- {
-  "theme": "forgiveness",
-  "text": "Sin’s masterpiece of shame and hate became God’s masterpiece of mercy and forgiveness.",
-  "source": "Billy Graham",
-  "ref": "The Billy Graham Library"
- },
- {
-  "theme": "hope",
-  "text": "An unopened grave would never have opened heaven.",
-  "source": "Billy Graham",
-  "ref": "The Billy Graham Library"
- },
- {
-  "theme": "comfort",
-  "text": "In my travels, I have found that those who keep heaven in view remain serene and cheerful in the darkest day.",
-  "source": "Billy Graham",
-  "ref": "Hope for the Troubled Heart"
- },
- {
-  "theme": "gratitude",
-  "text": "Life is short, and every day is a gift from God.",
-  "source": "Billy Graham",
-  "ref": "Just As I Am"
- },
- {
-  "theme": "praise",
-  "text": "What comes into our minds when we think about God is the most important thing about us.",
-  "source": "A.W. Tozer",
-  "ref": "The Knowledge of the Holy"
- },
- {
-  "theme": "courage",
-  "text": "He is no fool who gives what he cannot keep to gain that which he cannot lose.",
-  "source": "Jim Elliot",
-  "ref": "Journal, October 28, 1949"
- },
- {
-  "theme": "comfort",
-  "text": "There is no pit so deep, that God’s love is not deeper still.",
-  "source": "Corrie ten Boom",
-  "ref": "The Hiding Place"
- },
- {
-  "theme": "wisdom",
-  "text": "What is the best thing in life, bringing more joy, delight and contentment than anything else? Knowledge of God.",
-  "source": "J.I. Packer",
-  "ref": "Knowing God"
- },
- {
-  "theme": "grace",
-  "text": "All my knowledge of him depends on his sustained initiative in knowing me.",
-  "source": "J.I. Packer",
-  "ref": "Knowing God"
- },
- {
-  "theme": "gospel",
-  "text": "Nothing is more central or basic than union and communion with Christ.",
-  "source": "John Murray",
-  "ref": "Redemption Accomplished and Applied"
- },
- {
-  "theme": "grace",
-  "text": "Union with Christ is really the central truth of the whole doctrine of salvation not only in its application but also in its once-for-all accomplishment in the finished work of Christ.",
-  "source": "John Murray",
-  "ref": "Redemption Accomplished and Applied"
- },
- {
-  "theme": "love",
-  "text": "He loves because love is one of His perfections, in perfect harmony with all His other perfections.",
-  "source": "D.A. Carson",
-  "ref": "The Difficult Doctrine of the Love of God"
- },
- {
-  "theme": "wisdom",
-  "text": "When a man truly sees himself, he knows nobody can say anything about him that is too bad.",
-  "source": "Martyn Lloyd-Jones",
-  "ref": "Studies in the Sermon on the Mount"
- },
- {
-  "theme": "wisdom",
-  "text": "The man who is truly meek is the one who is amazed that God and man can think of him as well as they do …",
-  "source": "Martyn Lloyd-Jones",
-  "ref": "Studies in the Sermon on the Mount"
- },
- {
-  "theme": "gospel",
-  "text": "The mission of Jesus brought not a new teaching but a new event.",
-  "source": "George Eldon Ladd",
-  "ref": "A Theology of the New Testament"
- },
- {
-  "theme": "forgiveness",
-  "text": "Jesus did not promise the forgiveness of sins; he bestowed it.",
-  "source": "George Eldon Ladd",
-  "ref": "A Theology of the New Testament"
- },
- {
-  "theme": "hope",
-  "text": "This was no new theology or new idea or new promise; it was a new event in history.",
-  "source": "George Eldon Ladd",
-  "ref": "The Presence of the Future"
- },
- {
-  "theme": "faith",
-  "text": "The gospel is true, but it is the Holy Spirit who makes it vivid to the soul.",
-  "source": "Milton Vincent",
-  "ref": "A Gospel Primer for Christians"
- },
- {
-  "theme": "wisdom",
-  "text": "Pride wilts in the atmosphere of the gospel; and the more pride is mortified within me, the less frequent are my moments of sinful contention with God and with others.",
-  "source": "Milton Vincent",
-  "ref": "A Gospel Primer for Christians"
- },
- {
-  "theme": "courage",
-  "text": "Preaching the gospel to myself each day nourishes within me a holy brazenness to believe what God says, enjoy what He offers, and do what He commands.",
-  "source": "Milton Vincent",
-  "ref": "A Gospel Primer for Christians"
- },
- {
-  "theme": "faith",
-  "text": "Every time I deliberately disobey a command of God, it is because I am in that moment doubtful as to God’s true intentions in giving me that command. Does He really have my best interests at heart?",
-  "source": "Milton Vincent",
-  "ref": "A Gospel Primer for Christians"
- },
- {
-  "theme": "gospel",
-  "text": "Doing right is not always easy, but it is never more easy than when one is breathing deeply the atmosphere of the gospel.",
-  "source": "Milton Vincent",
-  "ref": "A Gospel Primer for Christians"
- },
- {
-  "theme": "gospel",
-  "text": "Re-preaching the gospel and then showing how it applied to life was Paul’s choice method for ministering to believers, thereby providing a divinely inspired pattern for me to follow when ministering to myself and to other believers.",
-  "source": "Milton Vincent",
-  "ref": "A Gospel Primer for Christians"
- },
- {
-  "theme": "wisdom",
-  "text": "Compared to greater endeavors, self-love is mundane and tiresome. Consequently, the more thoroughly I can be done with such tedium, the freer my soul will be to soar at its God-intended heights.",
-  "source": "Milton Vincent",
-  "ref": "A Gospel Primer for Christians"
- },
- {
-  "theme": "grace",
-  "text": "The more I exult in the reality of my justification in Christ, the more I position myself to experience the full governing force of its sanctifying power in my life.",
-  "source": "Milton Vincent",
-  "ref": "A Gospel Primer for Christians"
- },
- {
-  "theme": "gratitude",
-  "text": "All that I am and all that I have I owe to Him and to His goodness.",
-  "source": "Milton Vincent",
-  "ref": "A Gospel Primer for Christians"
- },
- {
-  "theme": "praise",
-  "text": "As I meditate on the gospel each day, I find my thoughts inevitably traveling from the gifts I’ve received to the Giver of those gifts; and the more my thoughts are directed to Him, the more I experience the essence of eternal life.",
-  "source": "Milton Vincent",
-  "ref": "A Gospel Primer for Christians"
- },
- {
-  "theme": "gospel",
-  "text": "Nothing suffocates my pride more than daily reminders regarding the glory of my God, the gravity of my sins, and the crucifixion of God’s own Son in my place.",
-  "source": "Milton Vincent",
-  "ref": "A Gospel Primer for Christians"
- },
- {
-  "theme": "hope",
-  "text": "I realize instead that the gospel makes genuinely good news out of every other aspect of my life, including my severest trials.",
-  "source": "Milton Vincent",
-  "ref": "A Gospel Primer for Christians"
- },
- {
-  "theme": "comfort",
-  "text": "On my worst days of sin and failure, the gospel encourages me with God’s unrelenting grace toward me.",
-  "source": "Milton Vincent",
-  "ref": "A Gospel Primer for Christians"
- },
- {
-  "theme": "forgiveness",
-  "text": "Nonetheless, when I remind myself of my sins against God and of His forgiving and generous grace toward me, I give the gospel an opportunity to reshape my perspective and to put me in a frame of mind wherein I actually desire to give this same grace to those who have wronged me.",
-  "source": "Milton Vincent",
-  "ref": "A Gospel Primer for Christians"
- },
- {
-  "theme": "grace",
-  "text": "The righteousness of God, credited to me through Christ, is not merely something I rest in, but it is also the premier saving reality by which God governs me.",
-  "source": "Milton Vincent",
-  "ref": "A Gospel Primer for Christians"
- },
- {
-  "theme": "love",
-  "text": "What if God designed marriage to make us holy more than to make us happy?",
-  "source": "Gary Thomas",
-  "ref": "Sacred Marriage"
- },
- {
-  "theme": "love",
-  "text": "Christian love must be chased after, aspired to, and practiced.",
-  "source": "Gary Thomas",
-  "ref": "Sacred Marriage"
- },
- {
-  "theme": "wisdom",
-  "text": "You won’t find happiness at the end of a road named selfishness.",
-  "source": "Gary Thomas",
-  "ref": "Sacred Marriage"
- },
- {
-  "theme": "grace",
-  "text": "Giving respect is an obligation, not a favor; it is an act of maturity, birthed in a profound understanding of God’s good grace.",
-  "source": "Gary Thomas",
-  "ref": "Sacred Marriage"
- },
- {
-  "theme": "peace",
-  "text": "I’ve found that obedience to God creates quiet fulfillment in the present.",
-  "source": "Gary Thomas",
-  "ref": "Sacred Marriage"
- },
- {
-  "theme": "gratitude",
-  "text": "Contempt is conceived with expectations. Respect is conceived with expressions of gratitude.",
-  "source": "Gary Thomas",
-  "ref": "Sacred Marriage"
- },
- {
-  "theme": "wisdom",
-  "text": "The mark of a spiritual man or woman is a listening heart, not a lecturing tongue.",
-  "source": "Gary Thomas",
-  "ref": "Thirsting for God"
- },
- {
-  "theme": "forgiveness",
-  "text": "We conceal, but God wants to heal, and to do that, He must first expose.",
-  "source": "Gary Thomas",
-  "ref": "Thirsting for God"
- },
- {
-  "theme": "strength",
-  "text": "Finding fulfillment in God is the most powerful antidote to any sin.",
-  "source": "Gary Thomas",
-  "ref": "Sacred Pathways"
- },
- {
-  "theme": "hope",
-  "text": "Our battle is today. Because of God’s grace, yesterday doesn’t count. Because of God’s hope, worry about tomorrow is inappropriate.",
-  "source": "Gary Thomas",
-  "ref": "Every Body Matters"
- },
- {
-  "theme": "faith",
-  "text": "We are told to seek first the kingdom of God, not seek first marriage.",
-  "source": "Gary Thomas",
-  "ref": "The Sacred Search"
- },
- {
-  "theme": "love",
-  "text": "A good marriage isn’t something you find; it’s something you make.",
-  "source": "Gary Thomas",
-  "ref": "A Lifelong Love"
- },
- {
-  "theme": "comfort",
-  "text": "When we focus on what we can do, it’s amazing how little time we have left to become consumed by our disappointments.",
-  "source": "Gary Thomas",
-  "ref": "Devotions for a Sacred Marriage"
- },
- {
-  "theme": "peace",
-  "text": "If you simplify your life, quit chasing the wind, and be quiet before Him, He’ll show up.",
-  "source": "Chip Ingram",
-  "ref": "Spiritual Simplicity"
- },
- {
-  "theme": "love",
-  "text": "Love sticks around even when it has a lot to put up with.",
-  "source": "Chip Ingram",
-  "ref": "Spiritual Simplicity"
- },
- {
-  "theme": "hope",
-  "text": "Hopeless situations are never hopeless to God.",
-  "source": "Chip Ingram",
-  "ref": "Spiritual Simplicity"
- },
- {
-  "theme": "love",
-  "text": "Walking in love means giving the other person what he or she needs the most when it is least deserved, because that’s exactly how God has treated you.",
-  "source": "Chip Ingram",
-  "ref": "Love, Sex, and Lasting Relationships"
- },
- {
-  "theme": "faith",
-  "text": "Your priority in life should be a relationship with Christ, not an agenda for him.",
-  "source": "Chip Ingram",
-  "ref": "Good to Great in God’s Eyes"
- },
- {
-  "theme": "love",
-  "text": "Love was the early Christians’ marketing plan and their business card was joy.",
-  "source": "Chip Ingram",
-  "ref": "Good to Great in God’s Eyes"
- },
- {
-  "theme": "peace",
-  "text": "Whenever anxiety knocks on the door of your heart, answer it with prayer.",
-  "source": "Chip Ingram",
-  "ref": "I Choose Peace"
- },
- {
-  "theme": "courage",
-  "text": "As believers in Christ, we do not fight for victory; we fight from victory.",
-  "source": "Chip Ingram",
-  "ref": "The Invisible War"
- },
- {
-  "theme": "gospel",
-  "text": "If we want to see God as he longs for us to see him, we must look at Jesus very closely.",
-  "source": "Chip Ingram",
-  "ref": "God: As He Longs for You to See Him"
- },
- {
-  "theme": "gratitude",
-  "text": "Generosity is not so much a virtuous act as it is a virtuous response.",
-  "source": "Chip Ingram",
-  "ref": "The Genius of Generosity"
- },
- {
-  "theme": "wisdom",
-  "text": "What most of us do not realize is that we are being transformed in our thinking all the time—either by the world’s value system or by the truth of God’s Word.",
-  "source": "Chip Ingram",
-  "ref": "True Spirituality"
- },
- {
-  "theme": "praise",
-  "text": "Worship does not satisfy our hunger for God—it whets our appetite.",
-  "source": "Eugene Peterson",
-  "ref": "A Long Obedience in the Same Direction"
- },
- {
-  "theme": "hope",
-  "text": "The basic conviction of a Christian is that God intends good for us and that he will get his way in us.",
-  "source": "Eugene Peterson",
-  "ref": "A Long Obedience in the Same Direction"
- },
- {
-  "theme": "gratitude",
-  "text": "Joy is not a requirement of Christian discipleship, it is a consequence. It is not what we have to acquire in order to experience life in Christ; it is what comes to us when we are walking in the way of faith and obedience.",
-  "source": "Eugene Peterson",
-  "ref": "A Long Obedience in the Same Direction"
- },
- {
-  "theme": "strength",
-  "text": "There is a great market for religious experience in our world; there is little enthusiasm for the patient acquisition of virtue, little inclination to sign up for a long apprenticeship in what earlier generations of Christians called holiness.",
-  "source": "Eugene Peterson",
-  "ref": "A Long Obedience in the Same Direction"
- },
- {
-  "theme": "peace",
-  "text": "I will not try to run my own life or the lives of others; that is God’s business.",
-  "source": "Eugene Peterson",
-  "ref": "A Long Obedience in the Same Direction"
- },
- {
-  "theme": "gratitude",
-  "text": "We can decide to live in response to the abundance of God and not under the dictatorship of our own poor needs.",
-  "source": "Eugene Peterson",
-  "ref": "A Long Obedience in the Same Direction"
- },
- {
-  "theme": "praise",
-  "text": "Worship is an act that develops feelings for God, not a feeling for God that is expressed in an act of worship.",
-  "source": "Eugene Peterson",
-  "ref": "A Long Obedience in the Same Direction"
- },
- {
-  "theme": "faith",
-  "text": "Prayer gets us in on what God is doing.",
-  "source": "Eugene Peterson",
-  "ref": "Tell It Slant"
- },
- {
-  "theme": "grace",
-  "text": "The church is the primary arena in which we learn that glory does not consist in what we do for God but in what God does for us.",
-  "source": "Eugene Peterson",
-  "ref": "Tell It Slant"
- },
- {
-  "theme": "love",
-  "text": "God’s great love and purposes for us are all worked out in messes in our kitchens and backyards, in storms and sins, blue skies, the daily work and dreams of our common lives.",
-  "source": "Eugene Peterson",
-  "ref": "Christ Plays in Ten Thousand Places"
- },
- {
-  "theme": "wisdom",
-  "text": "Maturity cannot be hurried, programmed, or tinkered with. There are no steroids available for growing up in Christ more quickly.",
-  "source": "Eugene Peterson",
-  "ref": "Practice Resurrection"
- },
- {
-  "theme": "gospel",
-  "text": "Real life, the real world, is a vast theater of salvation, directed by our wise and totally involved God.",
-  "source": "Eugene Peterson",
-  "ref": "The Jesus Way"
- },
- {
-  "theme": "courage",
-  "text": "We underestimate God and we overestimate evil. We don’t see what God is doing and conclude that he is doing nothing.",
-  "source": "Eugene Peterson",
-  "ref": "Run with the Horses"
- },
- {
-  "theme": "hope",
-  "text": "Only where graves are is there resurrection.",
-  "source": "Eugene Peterson",
-  "ref": "The Pastor"
- },
- {
-  "theme": "faith",
-  "text": "The ultimate philosophical truth is this: Without Christ, all is vanity even when it’s easy; with Him, all is well even when it’s hard.",
-  "source": "Robert J. Morgan",
-  "ref": "All to Jesus"
- },
- {
-  "theme": "faith",
-  "text": "The simple act of trusting God can be defined as acting as if God were going to keep His promises, however bleak the current circumstances may appear.",
-  "source": "Robert J. Morgan",
-  "ref": "Mastering Life Before It’s Too Late"
- },
- {
-  "theme": "faith",
-  "text": "Faith has a cumulative quality to it. We amass and garner it. We grow it and lay it in store for future times. Our faith grows stronger through the seasons of life.",
-  "source": "Robert J. Morgan",
-  "ref": "The Red Sea Rules"
- },
- {
-  "theme": "strength",
-  "text": "The next time you’re overwhelmed, instead of asking, “How can I get out of this mess?” try asking, “How can God be glorified in this situation?” One’s perspective is entirely changed by the spiritual realities behind that approach. It’s like switching on floodlights in a dark stadium.",
-  "source": "Robert J. Morgan",
-  "ref": "The Red Sea Rules"
- },
- {
-  "theme": "forgiveness",
-  "text": "Because Jesus was forsaken, we are forgiven. Because He was beaten, we are healed. Because He was thirsty, we’re awash in the water of life. Because He died, we have an eternal home. No matter how deep our regrets, how searing our conscience, how messy our past, we start each day with a clean slate. All our failures are washed away in His blood.",
-  "source": "Robert J. Morgan",
-  "ref": "The Lord Is My Shepherd"
- },
- {
-  "theme": "hope",
-  "text": "The Lord Jesus Christ is Alpha and Omega, the Beginning and the End, the First and the Last. He knows the end from the beginning, and sometimes so-called delays occur in life because God is aligning circumstances for our benefit. We have to wait on Him and trust Him, knowing His timing is as perfect as He is.",
-  "source": "Robert J. Morgan",
-  "ref": "Prayers and Promises for Worried Parents"
- },
- {
-  "theme": "gratitude",
-  "text": "Cheerful people find joy in little things, splendor in the ordinary, elegance in the everyday, and gladness in the greatness and smallness of creation.",
-  "source": "Robert J. Morgan",
-  "ref": "Mastering Life Before It’s Too Late"
- },
- {
-  "theme": "strength",
-  "text": "Just for today we can be pleasantly productive. Just for today we can be faithful. Just for today we can resist temptation. Just for today we can choose to be joyful and to live for Jesus. Just for today we can be about the Father’s business.",
-  "source": "Robert J. Morgan",
-  "ref": "Mastering Life Before It’s Too Late"
- },
- {
-  "theme": "hope",
-  "text": "Don’t be hostage to the past. Never get stuck in the desert.",
-  "source": "Robert J. Morgan",
-  "ref": "The Jordan River Rules"
- },
- {
-  "theme": "forgiveness",
-  "text": "Forgiveness is not a feeling; it is a commitment. It is a choice to show mercy, not to hold the offense up against the offender. Forgiveness is an expression of love.",
-  "source": "Gary Chapman",
-  "ref": "The Five Love Languages"
- },
- {
-  "theme": "love",
-  "text": "Love is something you do for someone else, not something you do for yourself.",
-  "source": "Gary Chapman",
-  "ref": "The Five Love Languages for Singles"
- },
- {
-  "theme": "love",
-  "text": "Love doesn’t erase the past, but it makes the future different.",
-  "source": "Gary Chapman",
-  "ref": "The Five Love Languages for Singles"
- },
- {
-  "theme": "love",
-  "text": "All of us blossom when we feel loved and wither when we do not feel loved.",
-  "source": "Gary Chapman",
-  "ref": "The Five Love Languages for Singles"
- },
- {
-  "theme": "forgiveness",
-  "text": "The best thing we can do with the failures of the past is to let them be history.",
-  "source": "Gary Chapman",
-  "ref": "The Five Love Languages"
- },
- {
-  "theme": "forgiveness",
-  "text": "I am amazed by how many individuals mess up every new day with yesterday. They insist on bringing into today the failures of yesterday and in so doing, they pollute a potentially wonderful day.",
-  "source": "Gary Chapman",
-  "ref": "The Five Love Languages"
- },
- {
-  "theme": "love",
-  "text": "When I sit with my wife and give her twenty minutes of my undivided attention and she does the same for me, we are giving each other twenty minutes of life. We will never have those twenty minutes again; we are giving our lives to each other. It is a powerful emotional communicator of love.",
-  "source": "Gary Chapman",
-  "ref": "The Five Love Languages"
- },
- {
-  "theme": "love",
-  "text": "I would encourage you to make your own investigation of the one whom, as He died, prayed for those who killed Him: ‘Father forgive them for they know not what they do.’ That is love’s ultimate expression.",
-  "source": "Gary Chapman",
-  "ref": "The Five Love Languages"
- },
- {
-  "theme": "peace",
-  "text": "We need not agree on everything, but we must find a way to handle our differences so that they do not become divisive.",
-  "source": "Gary Chapman",
-  "ref": "The Five Love Languages"
- },
- {
-  "theme": "courage",
-  "text": "Most of us have more potential than we will ever develop. What holds us back is often a lack of courage.",
-  "source": "Gary Chapman",
-  "ref": "The Five Love Languages"
- },
- {
-  "theme": "faith",
-  "text": "We need Jesus like we need oxygen. Like we need water. Like the branch needs the vine. Jesus is not merely a figure for devotions. He is the missing essence of your existence. Whether we know it or not, we are desperate for Jesus.",
-  "source": "John Eldredge",
-  "ref": "Beautiful Outlaw"
- },
- {
-  "theme": "faith",
-  "text": "Worship is the act of the abandoned heart adoring its God.",
-  "source": "John Eldredge",
-  "ref": "The Journey of Desire"
- },
- {
-  "theme": "love",
-  "text": "Marriage is the sanctuary of the heart. You have been entrusted with the heart of another human being. Whatever else your life’s great mission will entail, loving and defending this heart next to you is part of your great quest.",
-  "source": "John Eldredge",
-  "ref": "Love and War"
- },
- {
-  "theme": "love",
-  "text": "It is not love to ignore your spouse’s sin, or brokenness, or immaturity.",
-  "source": "John Eldredge",
-  "ref": "Love and War"
- },
- {
-  "theme": "love",
-  "text": "The balancing act we parents attempt is convincing our children: 1. You are loved more than you can imagine. 2. The world does not revolve around you.",
-  "source": "John Eldredge",
-  "ref": "Love and War"
- },
- {
-  "theme": "wisdom",
-  "text": "The true story of every person in this world is not the story you see, the external story. The true story of each person is the journey of his or her heart.",
-  "source": "John Eldredge",
-  "ref": "The Sacred Romance, with Brent Curtis"
- },
-  {"theme": "gratitude", "text": "Life is really hard, and we can walk with gratitude.", "source": "Tim Timmons", "ref": "Interview, Point Loma Nazarene University, 2026"},
-  {"theme": "wisdom", "text": "My goal with everything that we do is to invite Jesus’ people to wake up and join Him instead of working for Him.", "source": "Tim Timmons", "ref": "Interview, Point Loma Nazarene University, 2026"}
+{"theme": "hope", "text": "If I find in myself a desire which no experience in this world can satisfy, the most probable explanation is that I was made for another world.", "source": "C.S. Lewis", "ref": "Mere Christianity"},
+{"theme": "faith", "text": "I believe in Christianity as I believe that the Sun has risen, not only because I see it, but because by it I see everything else.", "source": "C.S. Lewis", "ref": "Is Theology Poetry?"},
+{"theme": "comfort", "text": "God whispers to us in our pleasures, speaks in our conscience, but shouts in our pains: it is His megaphone to rouse a deaf world.", "source": "C.S. Lewis", "ref": "The Problem of Pain"},
+{"theme": "praise", "text": "We are far too easily pleased.", "source": "C.S. Lewis", "ref": "The Weight of Glory"},
+{"theme": "love", "text": "There are no ordinary people. You have never talked to a mere mortal.", "source": "C.S. Lewis", "ref": "The Weight of Glory"},
+{"theme": "wisdom", "text": "A proud man is always looking down on things and people: and, of course, as long as you are looking down, you cannot see something that is above you.", "source": "C.S. Lewis", "ref": "Mere Christianity"},
+{"theme": "hope", "text": "Aim at Heaven and you will get earth “thrown in”: aim at earth and you will get neither.", "source": "C.S. Lewis", "ref": "Mere Christianity"},
+{"theme": "gospel", "text": "The cross is the only way of salvation. And the cross gives a new purpose to life.", "source": "Billy Graham", "ref": "The Billy Graham Library"},
+{"theme": "love", "text": "The cross shows us the seriousness of our sin—but it also shows us the immeasurable love of God.", "source": "Billy Graham", "ref": "The Billy Graham Library"},
+{"theme": "grace", "text": "The ground is level at the foot of the cross.", "source": "Billy Graham", "ref": "The Billy Graham Library"},
+{"theme": "gospel", "text": "Once you have been to the cross, you will never be the same.", "source": "Billy Graham", "ref": "The Billy Graham Library"},
+{"theme": "love", "text": "God proved His love on the Cross. When Christ hung, and bled, and died, it was God saying to the world, “I love you.”", "source": "Billy Graham", "ref": "The Billy Graham Library"},
+{"theme": "forgiveness", "text": "Sin’s masterpiece of shame and hate became God’s masterpiece of mercy and forgiveness.", "source": "Billy Graham", "ref": "The Billy Graham Library"},
+{"theme": "hope", "text": "An unopened grave would never have opened heaven.", "source": "Billy Graham", "ref": "The Billy Graham Library"},
+{"theme": "comfort", "text": "In my travels, I have found that those who keep heaven in view remain serene and cheerful in the darkest day.", "source": "Billy Graham", "ref": "Hope for the Troubled Heart"},
+{"theme": "gratitude", "text": "Life is short, and every day is a gift from God.", "source": "Billy Graham", "ref": "Just As I Am"},
+{"theme": "praise", "text": "What comes into our minds when we think about God is the most important thing about us.", "source": "A.W. Tozer", "ref": "The Knowledge of the Holy"},
+{"theme": "courage", "text": "He is no fool who gives what he cannot keep to gain that which he cannot lose.", "source": "Jim Elliot", "ref": "Journal, October 28, 1949"},
+{"theme": "comfort", "text": "There is no pit so deep, that God’s love is not deeper still.", "source": "Corrie ten Boom", "ref": "The Hiding Place"},
+{"theme": "wisdom", "text": "What is the best thing in life, bringing more joy, delight and contentment than anything else? Knowledge of God.", "source": "J.I. Packer", "ref": "Knowing God"},
+{"theme": "grace", "text": "All my knowledge of him depends on his sustained initiative in knowing me.", "source": "J.I. Packer", "ref": "Knowing God"},
+{"theme": "gospel", "text": "Nothing is more central or basic than union and communion with Christ.", "source": "John Murray", "ref": "Redemption Accomplished and Applied"},
+{"theme": "grace", "text": "Union with Christ is really the central truth of the whole doctrine of salvation not only in its application but also in its once-for-all accomplishment in the finished work of Christ.", "source": "John Murray", "ref": "Redemption Accomplished and Applied"},
+{"theme": "love", "text": "He loves because love is one of His perfections, in perfect harmony with all His other perfections.", "source": "D.A. Carson", "ref": "The Difficult Doctrine of the Love of God"},
+{"theme": "wisdom", "text": "When a man truly sees himself, he knows nobody can say anything about him that is too bad.", "source": "Martyn Lloyd-Jones", "ref": "Studies in the Sermon on the Mount"},
+{"theme": "wisdom", "text": "The man who is truly meek is the one who is amazed that God and man can think of him as well as they do …", "source": "Martyn Lloyd-Jones", "ref": "Studies in the Sermon on the Mount"},
+{"theme": "gospel", "text": "The mission of Jesus brought not a new teaching but a new event.", "source": "George Eldon Ladd", "ref": "A Theology of the New Testament"},
+{"theme": "forgiveness", "text": "Jesus did not promise the forgiveness of sins; he bestowed it.", "source": "George Eldon Ladd", "ref": "A Theology of the New Testament"},
+{"theme": "hope", "text": "This was no new theology or new idea or new promise; it was a new event in history.", "source": "George Eldon Ladd", "ref": "The Presence of the Future"},
+{"theme": "faith", "text": "The gospel is true, but it is the Holy Spirit who makes it vivid to the soul.", "source": "Milton Vincent", "ref": "A Gospel Primer for Christians"},
+{"theme": "wisdom", "text": "Pride wilts in the atmosphere of the gospel; and the more pride is mortified within me, the less frequent are my moments of sinful contention with God and with others.", "source": "Milton Vincent", "ref": "A Gospel Primer for Christians"},
+{"theme": "courage", "text": "Preaching the gospel to myself each day nourishes within me a holy brazenness to believe what God says, enjoy what He offers, and do what He commands.", "source": "Milton Vincent", "ref": "A Gospel Primer for Christians"},
+{"theme": "faith", "text": "Every time I deliberately disobey a command of God, it is because I am in that moment doubtful as to God’s true intentions in giving me that command. Does He really have my best interests at heart?", "source": "Milton Vincent", "ref": "A Gospel Primer for Christians"},
+{"theme": "gospel", "text": "Doing right is not always easy, but it is never more easy than when one is breathing deeply the atmosphere of the gospel.", "source": "Milton Vincent", "ref": "A Gospel Primer for Christians"},
+{"theme": "gospel", "text": "Re-preaching the gospel and then showing how it applied to life was Paul’s choice method for ministering to believers, thereby providing a divinely inspired pattern for me to follow when ministering to myself and to other believers.", "source": "Milton Vincent", "ref": "A Gospel Primer for Christians"},
+{"theme": "wisdom", "text": "Compared to greater endeavors, self-love is mundane and tiresome. Consequently, the more thoroughly I can be done with such tedium, the freer my soul will be to soar at its God-intended heights.", "source": "Milton Vincent", "ref": "A Gospel Primer for Christians"},
+{"theme": "grace", "text": "The more I exult in the reality of my justification in Christ, the more I position myself to experience the full governing force of its sanctifying power in my life.", "source": "Milton Vincent", "ref": "A Gospel Primer for Christians"},
+{"theme": "gratitude", "text": "All that I am and all that I have I owe to Him and to His goodness.", "source": "Milton Vincent", "ref": "A Gospel Primer for Christians"},
+{"theme": "praise", "text": "As I meditate on the gospel each day, I find my thoughts inevitably traveling from the gifts I’ve received to the Giver of those gifts; and the more my thoughts are directed to Him, the more I experience the essence of eternal life.", "source": "Milton Vincent", "ref": "A Gospel Primer for Christians"},
+{"theme": "gospel", "text": "Nothing suffocates my pride more than daily reminders regarding the glory of my God, the gravity of my sins, and the crucifixion of God’s own Son in my place.", "source": "Milton Vincent", "ref": "A Gospel Primer for Christians"},
+{"theme": "hope", "text": "I realize instead that the gospel makes genuinely good news out of every other aspect of my life, including my severest trials.", "source": "Milton Vincent", "ref": "A Gospel Primer for Christians"},
+{"theme": "comfort", "text": "On my worst days of sin and failure, the gospel encourages me with God’s unrelenting grace toward me.", "source": "Milton Vincent", "ref": "A Gospel Primer for Christians"},
+{"theme": "forgiveness", "text": "Nonetheless, when I remind myself of my sins against God and of His forgiving and generous grace toward me, I give the gospel an opportunity to reshape my perspective and to put me in a frame of mind wherein I actually desire to give this same grace to those who have wronged me.", "source": "Milton Vincent", "ref": "A Gospel Primer for Christians"},
+{"theme": "grace", "text": "The righteousness of God, credited to me through Christ, is not merely something I rest in, but it is also the premier saving reality by which God governs me.", "source": "Milton Vincent", "ref": "A Gospel Primer for Christians"},
+{"theme": "love", "text": "What if God designed marriage to make us holy more than to make us happy?", "source": "Gary Thomas", "ref": "Sacred Marriage"},
+{"theme": "love", "text": "Christian love must be chased after, aspired to, and practiced.", "source": "Gary Thomas", "ref": "Sacred Marriage"},
+{"theme": "wisdom", "text": "You won’t find happiness at the end of a road named selfishness.", "source": "Gary Thomas", "ref": "Sacred Marriage"},
+{"theme": "grace", "text": "Giving respect is an obligation, not a favor; it is an act of maturity, birthed in a profound understanding of God’s good grace.", "source": "Gary Thomas", "ref": "Sacred Marriage"},
+{"theme": "peace", "text": "I’ve found that obedience to God creates quiet fulfillment in the present.", "source": "Gary Thomas", "ref": "Sacred Marriage"},
+{"theme": "gratitude", "text": "Contempt is conceived with expectations. Respect is conceived with expressions of gratitude.", "source": "Gary Thomas", "ref": "Sacred Marriage"},
+{"theme": "wisdom", "text": "The mark of a spiritual man or woman is a listening heart, not a lecturing tongue.", "source": "Gary Thomas", "ref": "Thirsting for God"},
+{"theme": "forgiveness", "text": "We conceal, but God wants to heal, and to do that, He must first expose.", "source": "Gary Thomas", "ref": "Thirsting for God"},
+{"theme": "strength", "text": "Finding fulfillment in God is the most powerful antidote to any sin.", "source": "Gary Thomas", "ref": "Sacred Pathways"},
+{"theme": "hope", "text": "Our battle is today. Because of God’s grace, yesterday doesn’t count. Because of God’s hope, worry about tomorrow is inappropriate.", "source": "Gary Thomas", "ref": "Every Body Matters"},
+{"theme": "faith", "text": "We are told to seek first the kingdom of God, not seek first marriage.", "source": "Gary Thomas", "ref": "The Sacred Search"},
+{"theme": "love", "text": "A good marriage isn’t something you find; it’s something you make.", "source": "Gary Thomas", "ref": "A Lifelong Love"},
+{"theme": "comfort", "text": "When we focus on what we can do, it’s amazing how little time we have left to become consumed by our disappointments.", "source": "Gary Thomas", "ref": "Devotions for a Sacred Marriage"},
+{"theme": "peace", "text": "If you simplify your life, quit chasing the wind, and be quiet before Him, He’ll show up.", "source": "Chip Ingram", "ref": "Spiritual Simplicity"},
+{"theme": "love", "text": "Love sticks around even when it has a lot to put up with.", "source": "Chip Ingram", "ref": "Spiritual Simplicity"},
+{"theme": "hope", "text": "Hopeless situations are never hopeless to God.", "source": "Chip Ingram", "ref": "Spiritual Simplicity"},
+{"theme": "love", "text": "Walking in love means giving the other person what he or she needs the most when it is least deserved, because that’s exactly how God has treated you.", "source": "Chip Ingram", "ref": "Love, Sex, and Lasting Relationships"},
+{"theme": "faith", "text": "Your priority in life should be a relationship with Christ, not an agenda for him.", "source": "Chip Ingram", "ref": "Good to Great in God’s Eyes"},
+{"theme": "love", "text": "Love was the early Christians’ marketing plan and their business card was joy.", "source": "Chip Ingram", "ref": "Good to Great in God’s Eyes"},
+{"theme": "peace", "text": "Whenever anxiety knocks on the door of your heart, answer it with prayer.", "source": "Chip Ingram", "ref": "I Choose Peace"},
+{"theme": "courage", "text": "As believers in Christ, we do not fight for victory; we fight from victory.", "source": "Chip Ingram", "ref": "The Invisible War"},
+{"theme": "gospel", "text": "If we want to see God as he longs for us to see him, we must look at Jesus very closely.", "source": "Chip Ingram", "ref": "God: As He Longs for You to See Him"},
+{"theme": "gratitude", "text": "Generosity is not so much a virtuous act as it is a virtuous response.", "source": "Chip Ingram", "ref": "The Genius of Generosity"},
+{"theme": "wisdom", "text": "What most of us do not realize is that we are being transformed in our thinking all the time—either by the world’s value system or by the truth of God’s Word.", "source": "Chip Ingram", "ref": "True Spirituality"},
+{"theme": "praise", "text": "Worship does not satisfy our hunger for God—it whets our appetite.", "source": "Eugene Peterson", "ref": "A Long Obedience in the Same Direction"},
+{"theme": "hope", "text": "The basic conviction of a Christian is that God intends good for us and that he will get his way in us.", "source": "Eugene Peterson", "ref": "A Long Obedience in the Same Direction"},
+{"theme": "gratitude", "text": "Joy is not a requirement of Christian discipleship, it is a consequence. It is not what we have to acquire in order to experience life in Christ; it is what comes to us when we are walking in the way of faith and obedience.", "source": "Eugene Peterson", "ref": "A Long Obedience in the Same Direction"},
+{"theme": "strength", "text": "There is a great market for religious experience in our world; there is little enthusiasm for the patient acquisition of virtue, little inclination to sign up for a long apprenticeship in what earlier generations of Christians called holiness.", "source": "Eugene Peterson", "ref": "A Long Obedience in the Same Direction"},
+{"theme": "peace", "text": "I will not try to run my own life or the lives of others; that is God’s business.", "source": "Eugene Peterson", "ref": "A Long Obedience in the Same Direction"},
+{"theme": "gratitude", "text": "We can decide to live in response to the abundance of God and not under the dictatorship of our own poor needs.", "source": "Eugene Peterson", "ref": "A Long Obedience in the Same Direction"},
+{"theme": "praise", "text": "Worship is an act that develops feelings for God, not a feeling for God that is expressed in an act of worship.", "source": "Eugene Peterson", "ref": "A Long Obedience in the Same Direction"},
+{"theme": "faith", "text": "Prayer gets us in on what God is doing.", "source": "Eugene Peterson", "ref": "Tell It Slant"},
+{"theme": "grace", "text": "The church is the primary arena in which we learn that glory does not consist in what we do for God but in what God does for us.", "source": "Eugene Peterson", "ref": "Tell It Slant"},
+{"theme": "love", "text": "God’s great love and purposes for us are all worked out in messes in our kitchens and backyards, in storms and sins, blue skies, the daily work and dreams of our common lives.", "source": "Eugene Peterson", "ref": "Christ Plays in Ten Thousand Places"},
+{"theme": "wisdom", "text": "Maturity cannot be hurried, programmed, or tinkered with. There are no steroids available for growing up in Christ more quickly.", "source": "Eugene Peterson", "ref": "Practice Resurrection"},
+{"theme": "gospel", "text": "Real life, the real world, is a vast theater of salvation, directed by our wise and totally involved God.", "source": "Eugene Peterson", "ref": "The Jesus Way"},
+{"theme": "courage", "text": "We underestimate God and we overestimate evil. We don’t see what God is doing and conclude that he is doing nothing.", "source": "Eugene Peterson", "ref": "Run with the Horses"},
+{"theme": "hope", "text": "Only where graves are is there resurrection.", "source": "Eugene Peterson", "ref": "The Pastor"},
+{"theme": "faith", "text": "The ultimate philosophical truth is this: Without Christ, all is vanity even when it’s easy; with Him, all is well even when it’s hard.", "source": "Robert J. Morgan", "ref": "All to Jesus"},
+{"theme": "faith", "text": "The simple act of trusting God can be defined as acting as if God were going to keep His promises, however bleak the current circumstances may appear.", "source": "Robert J. Morgan", "ref": "Mastering Life Before It’s Too Late"},
+{"theme": "faith", "text": "Faith has a cumulative quality to it. We amass and garner it. We grow it and lay it in store for future times. Our faith grows stronger through the seasons of life.", "source": "Robert J. Morgan", "ref": "The Red Sea Rules"},
+{"theme": "strength", "text": "The next time you’re overwhelmed, instead of asking, “How can I get out of this mess?” try asking, “How can God be glorified in this situation?” One’s perspective is entirely changed by the spiritual realities behind that approach. It’s like switching on floodlights in a dark stadium.", "source": "Robert J. Morgan", "ref": "The Red Sea Rules"},
+{"theme": "forgiveness", "text": "Because Jesus was forsaken, we are forgiven. Because He was beaten, we are healed. Because He was thirsty, we’re awash in the water of life. Because He died, we have an eternal home. No matter how deep our regrets, how searing our conscience, how messy our past, we start each day with a clean slate. All our failures are washed away in His blood.", "source": "Robert J. Morgan", "ref": "The Lord Is My Shepherd"},
+{"theme": "hope", "text": "The Lord Jesus Christ is Alpha and Omega, the Beginning and the End, the First and the Last. He knows the end from the beginning, and sometimes so-called delays occur in life because God is aligning circumstances for our benefit. We have to wait on Him and trust Him, knowing His timing is as perfect as He is.", "source": "Robert J. Morgan", "ref": "Prayers and Promises for Worried Parents"},
+{"theme": "gratitude", "text": "Cheerful people find joy in little things, splendor in the ordinary, elegance in the everyday, and gladness in the greatness and smallness of creation.", "source": "Robert J. Morgan", "ref": "Mastering Life Before It’s Too Late"},
+{"theme": "strength", "text": "Just for today we can be pleasantly productive. Just for today we can be faithful. Just for today we can resist temptation. Just for today we can choose to be joyful and to live for Jesus. Just for today we can be about the Father’s business.", "source": "Robert J. Morgan", "ref": "Mastering Life Before It’s Too Late"},
+{"theme": "hope", "text": "Don’t be hostage to the past. Never get stuck in the desert.", "source": "Robert J. Morgan", "ref": "The Jordan River Rules"},
+{"theme": "forgiveness", "text": "Forgiveness is not a feeling; it is a commitment. It is a choice to show mercy, not to hold the offense up against the offender. Forgiveness is an expression of love.", "source": "Gary Chapman", "ref": "The Five Love Languages"},
+{"theme": "love", "text": "Love is something you do for someone else, not something you do for yourself.", "source": "Gary Chapman", "ref": "The Five Love Languages for Singles"},
+{"theme": "love", "text": "Love doesn’t erase the past, but it makes the future different.", "source": "Gary Chapman", "ref": "The Five Love Languages for Singles"},
+{"theme": "love", "text": "All of us blossom when we feel loved and wither when we do not feel loved.", "source": "Gary Chapman", "ref": "The Five Love Languages for Singles"},
+{"theme": "forgiveness", "text": "The best thing we can do with the failures of the past is to let them be history.", "source": "Gary Chapman", "ref": "The Five Love Languages"},
+{"theme": "forgiveness", "text": "I am amazed by how many individuals mess up every new day with yesterday. They insist on bringing into today the failures of yesterday and in so doing, they pollute a potentially wonderful day.", "source": "Gary Chapman", "ref": "The Five Love Languages"},
+{"theme": "love", "text": "When I sit with my wife and give her twenty minutes of my undivided attention and she does the same for me, we are giving each other twenty minutes of life. We will never have those twenty minutes again; we are giving our lives to each other. It is a powerful emotional communicator of love.", "source": "Gary Chapman", "ref": "The Five Love Languages"},
+{"theme": "love", "text": "I would encourage you to make your own investigation of the one whom, as He died, prayed for those who killed Him: ‘Father forgive them for they know not what they do.’ That is love’s ultimate expression.", "source": "Gary Chapman", "ref": "The Five Love Languages"},
+{"theme": "peace", "text": "We need not agree on everything, but we must find a way to handle our differences so that they do not become divisive.", "source": "Gary Chapman", "ref": "The Five Love Languages"},
+{"theme": "courage", "text": "Most of us have more potential than we will ever develop. What holds us back is often a lack of courage.", "source": "Gary Chapman", "ref": "The Five Love Languages"},
+{"theme": "faith", "text": "We need Jesus like we need oxygen. Like we need water. Like the branch needs the vine. Jesus is not merely a figure for devotions. He is the missing essence of your existence. Whether we know it or not, we are desperate for Jesus.", "source": "John Eldredge", "ref": "Beautiful Outlaw"},
+{"theme": "faith", "text": "Worship is the act of the abandoned heart adoring its God.", "source": "John Eldredge", "ref": "The Journey of Desire"},
+{"theme": "love", "text": "Marriage is the sanctuary of the heart. You have been entrusted with the heart of another human being. Whatever else your life’s great mission will entail, loving and defending this heart next to you is part of your great quest.", "source": "John Eldredge", "ref": "Love and War"},
+{"theme": "love", "text": "It is not love to ignore your spouse’s sin, or brokenness, or immaturity.", "source": "John Eldredge", "ref": "Love and War"},
+{"theme": "love", "text": "The balancing act we parents attempt is convincing our children: 1. You are loved more than you can imagine. 2. The world does not revolve around you.", "source": "John Eldredge", "ref": "Love and War"},
+{"theme": "wisdom", "text": "The true story of every person in this world is not the story you see, the external story. The true story of each person is the journey of his or her heart.", "source": "John Eldredge", "ref": "The Sacred Romance, with Brent Curtis"},
+{"theme": "gratitude", "text": "Life is really hard, and we can walk with gratitude.", "source": "Tim Timmons", "ref": "Interview, Point Loma Nazarene University, 2026"},
+{"theme": "wisdom", "text": "My goal with everything that we do is to invite Jesus’ people to wake up and join Him instead of working for Him.", "source": "Tim Timmons", "ref": "Interview, Point Loma Nazarene University, 2026"},
+{"theme": "faith", "text": "If you commune with Christ you cannot be unbelieving.", "source": "Charles Spurgeon", "ref": "Gleanings Among the Sheaves"}
 ]
