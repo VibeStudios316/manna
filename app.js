@@ -1661,10 +1661,12 @@ function profilePage() {
   const part = (t, p) => rows(p) ? `<h3>${t}</h3><ul class="bars">${rows(p)}</ul>` : '';
   const any = Object.keys(taste.w).length;
   const { current, longest, total } = taste.streak(), days = n => `${n} ${n === 1 ? 'day' : 'days'}`;
-  const week = [6, 5, 4, 3, 2, 1, 0].map(n => {
-    const d = new Date(); d.setHours(12); d.setDate(d.getDate() - n);
-    const used = taste.days.includes(Taste.day(d));
-    return `<li class="${used ? 'used' : ''}" aria-label="${d.toLocaleDateString('en', { weekday: 'long' })}, ${used ? 'used' : 'not used'}"><i>${used ? icon('<path d="m6 12.500 4 4 8-9"/>') : ''}</i>${d.toLocaleDateString('en', { weekday: 'short' })}</li>`;
+  // The week looks ahead: at most four days that were used, then the days to come. A missed day is never shown.
+  const opened = taste.days.includes(Taste.day(new Date())), from = (opened ? 1 : 0) - Math.min(current, opened ? 4 : 3);
+  const week = [0, 1, 2, 3, 4, 5, 6].map(k => {
+    const n = from + k, d = new Date(); d.setHours(12); d.setDate(d.getDate() + n);
+    const used = n < 0 || n === 0 && opened;
+    return `<li class="${used ? 'used' : ''}${n ? '' : ' today'}" aria-label="${n ? d.toLocaleDateString('en', { weekday: 'long' }) : 'Today'}, ${used ? 'used' : 'still to come'}"><i>${used ? icon('<path d="m6 12.500 4 4 8-9"/>') : ''}</i>${d.toLocaleDateString('en', { weekday: 'short' })}</li>`;
   }).join('');
   open(`<h1>Profile</h1><section class="streak"><p><b>${current}</b> ${current === 1 ? 'day' : 'days'} in a row</p><ul>${week}</ul><p>Longest streak: ${days(longest)}<br>Days with Manna: ${total}</p></section>
     <h2>My likes</h2>${any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}` : '<p>Nothing yet. Give a few cards a thumbs up or down and your likes will show here.</p>'}
