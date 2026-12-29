@@ -2542,14 +2542,10 @@ $('picked').addEventListener('click', e => {
   }
   keepReader(); pick();
 });
-// What others said about the verses picked. scripts/build_comments.py makes the files, one for each book (for each psalm, with Spurgeon).
+// What two old writers said about the verses picked. scripts/build_comments.py makes the files, one for each book (for each psalm, with Spurgeon).
 const VOICES = {
   henry: { name: 'Matthew Henry', from: 'Concise Commentary on the Whole Bible', file: c => `henry/${c}`, none: 'Nothing on this verse.' },
   spurgeon: { name: 'Charles Spurgeon', from: 'The Treasury of David', file: (c, n) => c === 'PSA' ? `spurgeon/PSA/${n}` : `spurgeon/${c}`, none: 'Nothing on this verse. Spurgeon’s commentary covers the Psalms. For the rest of the Bible, his daily readings appear here when one is about the verse.' },
-  // His study Bible is under copyright, so there are only links to where it can be read and heard for free.
-  macarthur: { name: 'John MacArthur', links: (book, n) => [
-    [`His sermons: choose ${niceBook(book)} ${n} there`, 'https://www.gty.org/sermons/archive?tab=scripture'],  // no address for a book or chapter is known
-    [`His introduction to ${niceBook(book)}`, `https://www.blueletterbible.org/Comm/macarthur_john/bible-introductions/${{ Psalm: 'psalms', 'Song of Solomon': 'songofsongs' }[book] || book.toLowerCase().replaceAll(' ', '')}-intro.cfm`]] },  // no link to the Study Bible app: the owner does not want to send people to another app
 };
 const comments = {};  // the files that were read already
 async function commentsOn(voice, book, chapter, list) {
@@ -2563,9 +2559,8 @@ async function commentsPage() {
   open(`<h2>${esc(ref.replace(book, inBook(book)))}</h2><blockquote>${esc(text)}</blockquote>
     <div class="chips" role="group" aria-label="Writers">${Object.entries(VOICES).map(([v, { name }]) => `<button type="button" class="more" data-voice="${v}" aria-pressed="${!reader.quiet.includes(v)}">${name}</button>`).join('')}</div>
     ${Object.entries(VOICES).map(([v, { name }]) => `<section class="voice" data-of="${v}" ${reader.quiet.includes(v) ? 'hidden' : ''}><h3>${name}</h3><p>Opening…</p></section>`).join('')}`);
-  for (const [v, { name, from, none, links }] of Object.entries(VOICES)) {
+  for (const [v, { name, from, none }] of Object.entries(VOICES)) {
     const box = $('page').querySelector(`[data-of=${v}]`);
-    if (links) { box.innerHTML = `<h3>${name}</h3><p>These open outside Manna.</p>${links(book, chapter).map(([what, url]) => `<a class="more" target="_blank" rel="noopener" href="${esc(url)}">${esc(what)}</a>`).join('')}`; continue; }
     commentsOn(v, book, chapter, list).then(rows => {
       box.innerHTML = `<h3>${name}</h3>` + (rows.map(([a, b, words, work]) => `<h4>${a === b ? `Verse ${a}` : `Verses ${a} to ${b}`}</h4>${slanted(words)}<p class="by">${esc(work || from)}</p>`).join('') || `<p>${none}</p>`);
     }, () => { box.innerHTML = `<h3>${name}</h3><p>This could not load. Check your connection and try again.</p>`; });
