@@ -2549,8 +2549,7 @@ const VOICES = {
   // His study Bible is under copyright, so there are only links to where it can be read and heard for free.
   macarthur: { name: 'John MacArthur', links: (book, n) => [
     [`His sermons: choose ${niceBook(book)} ${n} there`, 'https://www.gty.org/sermons/archive?tab=scripture'],  // no address for a book or chapter is known
-    [`His introduction to ${niceBook(book)}`, `https://www.blueletterbible.org/Comm/macarthur_john/bible-introductions/${{ Psalm: 'psalms', 'Song of Solomon': 'songofsongs' }[book] || book.toLowerCase().replaceAll(' ', '')}-intro.cfm`],
-    ['His study Bible notes, in the free app of Grace to You', 'https://www.gty.org/study-bible']] },
+    [`His introduction to ${niceBook(book)}`, `https://www.blueletterbible.org/Comm/macarthur_john/bible-introductions/${{ Psalm: 'psalms', 'Song of Solomon': 'songofsongs' }[book] || book.toLowerCase().replaceAll(' ', '')}-intro.cfm`]] },  // no link to the Study Bible app: the owner does not want to send people to another app
 };
 const comments = {};  // the files that were read already
 async function commentsOn(voice, book, chapter, list) {
