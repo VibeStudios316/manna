@@ -1181,7 +1181,7 @@ async function findLost() {
 // Asks the browser to leave the likes, the streak and the saved items alone when it needs space. Firefox would interrupt with a question.
 const protect = () => { if (!/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {}); };
 // The card a shared link points to, also when it has left the feed since. It comes first in the feed.
-const ACCOUNTS = { 'THE BEAT by Allen Parr': 'Allen Parr', 'Got Questions Ministries': 'Got Questions', 'The Village Church - Flower Mound': 'The Village Church' };  // where YouTube has another name
+const ACCOUNTS = { 'THE BEAT by Allen Parr': 'Allen Parr', 'Got Questions Ministries': 'Got Questions', 'The Village Church - Flower Mound': 'The Village Church', 'Cross Examined': 'Frank Turek' };  // where YouTube has another name
 let linked = 0;  // when a shared link was opened
 async function shared() {
   if (!location.hash.startsWith('#read=')) return null;

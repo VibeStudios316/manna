@@ -20,7 +20,7 @@ CHANNELS = {'Desiring God', 'The Gospel Coalition', 'Gospel in Life', 'Grace to 
             'Truth for Life', 'Alistair Begg', 'Billy Graham Evangelistic Association', 'BibleProject', 'Living Waters', 'Crossway', 'Paul David Tripp',
             'CSLewisDoodle', 'CityAlight', 'Shane & Shane', 'The Worship Initiative', 'Keith & Kristyn Getty', 'KeithandKristyn Getty', 'Getty Music', 'Shane and Shane', 'Sovereign Grace Music',
             'C. S. Lewis Institute', 'SovereignGraceMusic', 'Founders Ministries', 'Voddie Baucham Ministries',
-            'Gavin Ortlund', 'Sean McDowell', 'THE BEAT by Allen Parr', 'Daily Disciple', 'Spoken Gospel', 'Got Questions Ministries', 'Union Theology', 'Stand to Reason',
+            'Gavin Ortlund', 'Sean McDowell', 'THE BEAT by Allen Parr', 'Daily Disciple', 'Spoken Gospel', 'Got Questions Ministries', 'Union Theology', 'Stand to Reason', 'Cross Examined',
             'Every Woman a Theologian', 'The Village Church - Flower Mound',
             'Chip Ingram', 'HarperChristian Resources', 'Focus on the Family', 'wheatoncollege', 'NavPress', 'LaityLodge', 'Fuller Seminary',
             'Regent College (Vancouver, BC)', 'Vision Video', 'OMF International', 'Tim Timmons'}
@@ -86,7 +86,14 @@ SHORTS = {'desiringGod': ('Desiring God', 'faith'), 'ligonier': ('Ligonier Minis
           'dailydisciple': ('Daily Disciple', 'faith'), 'spokengospel': ('Spoken Gospel', 'gospel'), 'gotquestions': ('Got Questions', 'wisdom'),
           'uniontheology': ('Union Theology', 'grace'), 'STRvideos': ('Stand to Reason', 'faith'),
           'everywomanatheologian': ('Every Woman a Theologian', 'wisdom'), 'thevillagechurch': ('The Village Church', 'grace'),
-          'LivingontheEdgewithChipIngram': ('Chip Ingram', 'strength'), 'timtimmons': ('Tim Timmons', 'hope')}
+          'LivingontheEdgewithChipIngram': ('Chip Ingram', 'strength'), 'timtimmons': ('Tim Timmons', 'hope'),
+          'CrossExamined': ('Frank Turek', 'faith')}
+# What stays out of one channel only, besides fitting.py. Frank Turek also speaks about politics, other faiths and how old the earth is.
+LEAVE = {'CrossExamined': re.compile('|'.join([
+    r"minorit|\brights?\b|speaker ?johnson|congress|senat|president|governor|supreme court|\blaws?\b (?!of nature)|left.?wing|right.?wing|\bwoke\b|socialis|marxis|communis|america|\bgun|border|leftis|conservativ|patriot|assassin|cancel|megyn|candace|tucker|news",
+    r"should i love|i should love|to love\b|wedding|marriage|marry|\bmen\b.*\bwomen\b|identity|war on reality|slavery|taois|sharia|atheists? (gets?|left)|jehovah|witness(es)?\b|scientolog",
+    r"big bang|days? (of|that)|(literal|six) .*days|age of the (earth|universe)|young earth|old earth|evolution|dinosaur|aliens?\b|chosen but free|predestin",
+    r"find another church|holiday|dose of truth|m.rder|pushes back|need some advice|you do you|forget this|fraternity|pagan|federer|mcclellan|\bvs\b|responding to|^the$|live (mon|tue|wed|thu|fri|sat|sun)"]), re.I)}
 PER_CHANNEL = 120  # a channel keeps growing up to this many, then those older than a year make room first
 YEAR = (datetime.date.today() - datetime.timedelta(365)).isoformat()
 SEASON = re.compile(r'\b(christmas|advent|easter|good friday|new year|halloween)\b', re.I)  # not at the front all year
@@ -267,7 +274,8 @@ def shorts_page(handle):
             whole = json.loads(f'"{m[1]}"')
             title = re.sub(r'\s*#\w[\w ]*$|\s*#\w+|\s*\|\s*(#?shorts?)?\s*$', '', whole, flags=re.I).strip()
             views = round(float(m[2].replace(',', '')) * {'thousand': 1e3, 'million': 1e6}.get(m[3], 1))
-            if title and fits(whole) and fits_short(title) and 's-' + m[4] not in OUT and not PROMO.search(title): found.setdefault(m[4], (title, views))
+            if handle == 'CrossExamined': title = re.sub(r'\s*\|\s*(frank turek)?\s*$|\s*(\bwith\s+|\bw/\s*)?@\w+', '', title, flags=re.I).strip()
+            if title and not (handle in LEAVE and (LEAVE[handle].search(whole) or LEAVE[handle].search(title))) and fits(whole) and fits_short(title) and 's-' + m[4] not in OUT and not PROMO.search(title): found.setdefault(m[4], (title, views))
         return found
     page = get(f'https://www.youtube.com/@{handle}/shorts').decode('utf-8', 'replace')
     channel = re.search(r'"externalId":"UC([\w-]{22})"', page)
@@ -307,7 +315,7 @@ def humor(before):
 def shorts():
     before, rows = old('shorts.json'), []
     for handle, (name, theme) in SHORTS.items():
-        kept = [r for r in before if r['source'] == name and fits_short(r['title']) and r['id'] not in OUT]
+        kept = [r for r in before if r['source'] == name and fits_short(r['title']) and r['id'] not in OUT and not (handle in LEAVE and LEAVE[handle].search(r['title']))]
         try: newest, top = shorts_page(handle)
         except OSError as e: newest = top = {}; print('shorts', name, repr(e))
         views = {v: n for v, (_, n) in [*newest.items(), *top.items()]}
@@ -323,6 +331,7 @@ def shorts():
         try: dates = {v: day for v, (_, day, _) in uploads(FOUND[handle], 'UUSH').items()} if newest else {}
         except (OSError, ET.ParseError, KeyError) as e: dates = {}; print('dates', name, repr(e))
         mine = add + kept
+        if handle in LEAVE: mine = [*{r['title'].lower(): r for r in sorted(mine, key=lambda r: views.get(r['video'], r.get('views', 0)))}.values()][::-1]  # it puts some up twice
         for r in mine:
             r['views'] = views.get(r['video'], r.get('views', 0))
             if r['video'] in dates: r['date'] = dates[r['video']]
