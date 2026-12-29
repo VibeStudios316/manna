@@ -566,7 +566,7 @@ function follows() {
 function tubeSays(m) {
   if (typeof m.currentTime === 'number') tube.at = m.currentTime;
   if (typeof m.duration === 'number') tube.long = m.duration;
-  if (m.playerState === 1) { tube.paused = false; tube.runs = true; if (tube.small) subtitles(say); }
+  if (m.playerState === 1) { tube.paused = false; tube.runs = true; if (tube.small) subtitles(tube.frame, say); }
   if (m.playerState === 2 || m.playerState === 0) tube.paused = true;
   if (m.playerState === 0 && tube.small) return hop(1);
   if (song()) { remember(song()); showAudio(); }
@@ -580,8 +580,23 @@ const heardIn = c => sound && (c.item.kind === 'short' || !shy || !!c.tapped);
 const tell = (c, func, args = []) => frameOf(c)?.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), TUBE);
 // YouTube shows subtitles as each person set them there, and often by itself while a video has no sound. Its player has no
 // setting to keep them off, but it takes its subtitles away when asked. Words that are part of the picture stay.
-const subtitles = send => { if (!taste.subtitles) { send('unloadModule', 'captions'); send('setOption', 'captions', 'track', {}); } };
-const plain = p => subtitles((func, ...args) => { try { p.yt[func](...args); } catch {} });
+// A player remembers that it was asked, also for its next videos, until it is given a language again. "silenced" holds those players.
+const silenced = new WeakSet();
+function subtitles(player, send, asked) {
+  if (!taste.subtitles) silenced.add(player);
+  else if (!asked && !silenced.has(player)) return;  // YouTube decides, as each person set it there
+  else if (!asked) silenced.delete(player);
+  send(taste.subtitles ? 'loadModule' : 'unloadModule', 'captions');
+  send('setOption', 'captions', 'track', taste.subtitles ? { languageCode: 'en' } : {});
+}
+const plain = (p, asked) => subtitles(p, (func, ...args) => { try { p.yt[func](...args); } catch {} }, asked);
+// The switch in Settings was changed: every player that is there follows at once.
+function subtitlesNow() {
+  for (const p of [live, spare]) if (p?.ready) plain(p, true);
+  if (tube.frame) subtitles(tube.frame, say, true);
+  const c = cards[now], f = c && c !== tube.card && frameOf(c);
+  if (f) subtitles(f, (func, ...args) => tell(c, func, args), true);
+}
 addEventListener('message', e => {
   if (e.origin !== TUBE) return;
   const mine = tube.frame && e.source === tube.frame.contentWindow, c = mine ? tube.card : cards[now], f = mine ? tube.frame : c && frameOf(c);
@@ -589,7 +604,7 @@ addEventListener('message', e => {
   let m; try { m = JSON.parse(e.data); m = m.event === 'onStateChange' ? { playerState: m.info } : m.info; } catch {}
   if (!m || typeof m !== 'object') return;
   if (mine) { tubeSays(m); if (!c || tube.card !== c) return; }
-  if (m.playerState === 1) subtitles((func, ...args) => tell(c, func, args));
+  if (m.playerState === 1) subtitles(f, (func, ...args) => tell(c, func, args));
   if (m.playerState === 1 && !c.runs) {
     c.runs = true;
     if (heardIn(c) && !c.tapped) { c.asked = performance.now(); tell(c, 'unMute'); }
@@ -713,7 +728,7 @@ function loadPlayer(ready, failed) {
       playerVars: { autoplay: 1, mute: 1, playsinline: 1, controls: 0, disablekb: 1, rel: 0, origin: location.origin },
       events: {
         onReady: () => { p.ready = true; ready(); },
-        onApiChange: () => plain(p),  // the subtitles are there
+        onApiChange: () => { if (!taste.subtitles) plain(p); },  // the subtitles are there
         onStateChange: e => { if (e.data === 1) plain(p); if (p === live && shortCard) e.data === 1 ? shortRunning() : e.data === 0 ? shortEnded() : e.data === 2 && !refused() && pauseIcon(shortCard); },
         onError: e => {
           if (![2, 100, 101, 150].includes(e.data)) return;  // removed, or not allowed in other apps
@@ -1925,7 +1940,7 @@ $('page').addEventListener('click', e => {
   if (e.target.id === 'books-too') booksPage();
   if (e.target.id === 'reset') { taste.reset(); decks.clear(); profilePage(); rethink(); toast('The feed has forgotten your likes'); }
 });
-$('page').addEventListener('change', e => { if (e.target.name === 'look') { setLook(e.target.value); $('art-too').hidden = look !== 'paintings'; } if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } if (e.target.id === 'subtitles') { taste.subtitles = e.target.checked; taste.keep(); for (const p of [live, spare]) if (p?.ready) taste.subtitles ? p.yt.loadModule?.('captions') : plain(p); } if (e.target.id === 'loud') { taste.loud = e.target.checked; taste.keep(); setSound(taste.loud); }
+$('page').addEventListener('change', e => { if (e.target.name === 'look') { setLook(e.target.value); $('art-too').hidden = look !== 'paintings'; } if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } if (e.target.id === 'subtitles') { taste.subtitles = e.target.checked; taste.keep(); subtitlesNow(); } if (e.target.id === 'loud') { taste.loud = e.target.checked; taste.keep(); setSound(taste.loud); }
   if (e.target.id === 'remind') switchReminder(e.target);
   if (e.target.id === 'remind-time' && e.target.value) { remind.time = e.target.value.slice(0, 5); keepRemind(); if (remind.on) setReminder().then(() => remindNote(`You will get a verse every day at ${timeOf(remind.time)}.`), () => remindNote('The new time could not be saved. Check your connection and try again.')); } });
 $('close').onclick = () => sheet.close();
