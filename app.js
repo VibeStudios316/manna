@@ -776,8 +776,8 @@ function shortRunning() {
 }
 function shortEnded() {
   if (!shortCard.enjoyed) { shortCard.enjoyed = true; taste.enjoyed(shortCard.item); }
-  // In the Shorts section the next one comes by itself. Elsewhere it plays again.
-  if (only === 'short' && cards[now] === shortCard && cards[now + 1] && $('bible').hidden && !sheet.open && !document.hidden) { live.box.classList.remove('on'); return step(1); }
+  // The next card comes by itself, in the Shorts section and in For you. Behind an open page the Short plays again.
+  if (cards[now] === shortCard && cards[now + 1] && $('bible').hidden && !sheet.open && !document.hidden) { live.box.classList.remove('on'); return step(1); }
   live.yt.seekTo(0); live.yt.playVideo();
 }
 function swapShort() {
