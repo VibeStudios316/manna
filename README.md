@@ -23,6 +23,10 @@ Nothing in the feed is generated. Every verse, prayer, reading and quote comes f
 - Shorts come from the channels in `SHORTS` in `scripts/refresh.py`. YouTube gives their length only to a player, so the app checks it before a Short comes into view (`measure` in `app.js`).
 - `.github/workflows/refresh.yml` runs `refresh.py` every day. It loads new Shorts and podcast episodes and drops videos that no longer play. About twice a week it adds up to six new videos from the channels in `FRESH`, and on Tuesdays, Thursdays and weekends the next quote from `scripts/next_quotes.json`. A Shorts channel grows to `PER_CHANNEL`; then Shorts older than a year make room first.
 
+## Paintings
+
+The theme Paintings shows real art from the [Smithsonian American Art Museum](https://americanart.si.edu/), only pieces the museum marks CC0. They are listed as `ART` in `scenes.js`, the pictures are in `data/art/`.
+
 ## YouVersion
 
 `youversion.js` handles sign-in, highlight syncing and Bible versions other than the built-in one. The King James Version is `data/kjv.txt`, built by `scripts/build_kjv.py`. The app key is the GitHub Actions secret `YOUVERSION_APP_KEY`; `deploy.yml` writes it to `youversion.json` on the site, and without it these features stay off. The key is the app's public ID, not a password. The callback URL in the YouVersion app settings must be the site's address followed by `signin.html`. `scripts/bible_versions.py` lists the Bibles each time the site goes online, so new versions show up within a day once YouVersion allows the key to open them.

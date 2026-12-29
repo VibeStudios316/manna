@@ -78,6 +78,60 @@ const LOOKS = {
     ],
     places: ['plain'] },
 };
+// Real paintings, for the theme of that name. All are from the Smithsonian American Art Museum, which gives each of them away under CC0:
+// free for any use, also in an app that costs money. Check that mark ("Usage: CC0") before adding one. The pictures are data/art/<name>.webp.
+// x is the part a narrow screen shows, link the number of its page at the museum. The colours are taken from the painting itself, in the
+// order of LOOKS: the sky is that at its top edge, made lighter or darker where words could not be read on it.
+const ART = {
+  cotopaxi: { times: 'day', x: 35, title: 'Cotopaxi', by: 'Frederic Edwin Church', year: '1855', link: 4807,
+    colors: ['#8da2b5 #8da2b5 #1a181a #959392 #9d8b7c #4e3d27 #f7edda', '#394149 #394149 #f8f2e5 #525150 #564c44 #2b2215 #eee4d0'] },
+  yosemite: { times: 'day', x: 62, title: 'Gates of the Yosemite', by: 'Albert Bierstadt', year: 'about 1882', link: 75432,
+    colors: ['#b4b5a5 #b4b5a5 #1c1b1d #897e6d #6c5a47 #4f4632 #f3ead6', '#42423c #42423c #faf3e4 #4b463c #3b3227 #2b261c #e6dbc7'] },
+  cathedral: { times: 'day', x: 35, title: 'Cathedral Rocks, Yosemite Valley', by: 'Albert Bierstadt', year: 'about 1872', link: 75433,
+    colors: ['#b5b198 #b5b198 #171618 #7e745e #5a4b37 #392e17 #f2e8d4', '#424137 #424137 #fbf3e3 #464034 #32291e #1f190d #e3d9c5'] },
+  seconnet: { times: 'day', x: 70, title: 'Seconnet Point, Rhode Island', by: 'Worthington Whittredge', year: 'about 1880', link: 27661,
+    colors: ['#a1a9a7 #a1a9a7 #221e1b #94917e #9c9173 #54441f #f7eed9', '#3e4140 #3e4140 #f8f1e3 #515045 #56503f #2e2511 #eee5cf'] },
+  castlerock: { times: 'day', x: 62, title: 'Castle Rock, Marblehead', by: 'Alfred Thompson Bricher', year: '1878', link: 2777,
+    colors: ['#dbddcf #dbddcf #1a1a1d #79796e #38372e #4d4a3a #efe7d4', '#41423e #41423e #fdf5e6 #43433d #1f1e19 #2a2920 #ddd5c3'] },
+  alaska: { times: 'day', x: 72, title: 'Alaskan Coast Range', by: 'Albert Bierstadt', year: 'about 1889', link: 2058,
+    colors: ['#ada9a2 #ada9a2 #212026 #857e7a #6c6462 #464549 #f3ead8', '#43413e #43413e #faf2e4 #494543 #3b3736 #272628 #e6ddcc'] },
+  misty: { times: 'morning day', x: 40, title: 'Misty May Morn', by: 'John Henry Twachtman', year: '1899', link: 24346,
+    colors: ['#a3aea0 #a3aea0 #242526 #929c8e #8c9587 #454b3c #f6eedb', '#3f433d #3f433d #f9f2e3 #50564e #4d524a #262921 #ebe5d2'] },
+  sierras: { times: 'morning', x: 62, title: 'Sunrise in the Sierras', by: 'Albert Bierstadt', year: 'about 1872', link: 2061,
+    colors: ['#555256 #555256 #f5eddf #433e42 #352e32 #2a2629 #efe6d4', '#2f2d30 #2f2d30 #f5eddf #252224 #1d191c #171517 #dcd4c4'] },
+  haze: { times: 'morning day', x: 55, title: 'Morning Haze', by: 'Leonard Ochtman', year: '1909', link: 18938,
+    colors: ['#eeddbb #eeddbb #2d2c2e #c0b2a7 #a1969a #4f4b43 #f7eedc', '#474238 #474238 #fef5e5 #69625c #595255 #2c2925 #efe5d6'] },
+  summer: { times: 'morning day', x: 45, title: 'A Morning in Summer', by: 'Leonard Ochtman', year: '1922', link: 18939,
+    colors: ['#c6bdb0 #c6bdb0 #1e1d20 #928e8f #706f79 #4f463a #f4ebda', '#45423d #45423d #fcf4e5 #514e4f #3e3d43 #2b2720 #e6dfd0'] },
+  october: { times: 'morning', x: 60, title: 'October Morning', by: 'Frank A. Bicknell', year: 'about 1910', link: 2016,
+    colors: ['#c8b6ba #c8b6ba #252228 #c1abaa #bca3a0 #52474b #faefdd', '#453f40 #453f40 #fcf3e5 #6a5e5e #675a58 #2d2729 #f3e8d7'] },
+  cloud: { times: 'evening', x: 30, title: 'Sunset Cloud, Green River, Wyoming', by: 'Thomas Moran', year: '1917', link: 110308,
+    colors: ['#56413f #56413f #f5ecde #6a4739 #774b35 #443829 #f4e8d4', '#2f2423 #2f2423 #f5ecde #3a271f #41291d #251f17 #e8d9c4'] },
+  whiteface: { times: 'evening', x: 66, title: 'Whiteface Mountain from Lake Placid', by: 'Sanford Robinson Gifford', year: '1866', link: 9005,
+    colors: ['#ca9f82 #ca9f82 #1b171a #7f5947 #4d2a20 #553329 #f1e6d2', '#4e3d32 #4e3d32 #fcf2e2 #463127 #2a1712 #2f1c17 #e0d3c1'] },
+  winter: { times: 'evening', x: 30, title: 'Winter Sunset', by: 'Birge Harrison', year: 'about 1890', link: 9980,
+    colors: ['#b8a397 #b8a397 #222124 #86776c #6f6860 #4d463e #f3ebd8', '#473f3a #473f3a #faf1e2 #4a423c #3d3935 #2a2622 #e6decc'] },
+  forest: { times: 'evening', x: 55, title: 'Edge of the Forest, Twilight', by: 'Charles H. Davis', year: 'about 1890', link: 6302,
+    colors: ['#b9948f #b9948f #16151a #745c57 #463631 #2f2627 #f0e7d4', '#4b3c3a #4b3c3a #fbf1e3 #403230 #261e1b #1a1515 #dfd5c4'] },
+  bannister: { times: 'evening', x: 50, title: 'Sunset', by: 'Edward Mitchell Bannister', year: '1883', link: 988,
+    colors: ['#6a4d1f #6a4d1f #f8eedc #755514 #694c07 #483508 #f3e8d0', '#3a2b11 #3a2b11 #f8eedc #402f0b #3a2a04 #281d04 #e5d9bc'] },
+  meadows: { times: 'evening', x: 68, title: 'Jersey Meadows at Sunset', by: 'Martin Johnson Heade', year: 'about 1866', link: 122825,
+    colors: ['#52543d #52543d #f6eede #66523a #6a4631 #44361f #f3e8d4', '#2d2e22 #2d2e22 #f6eede #382d20 #3a261b #251e11 #e5d8c4'] },
+  aurora: { times: 'night', x: 30, title: 'Aurora Borealis', by: 'Frederic Edwin Church', year: '1865', link: 4806,
+    colors: ['#4f4f4a #4f4f4a #f4eddf #50514b #51524c #46443d #f1e9d6', '#4f4f4a #4f4f4a #f4eddf #50514b #51524c #46443d #f1e9d6'] },
+  limache: { times: 'night', x: 50, title: 'Full Moon, Limache, Chile', by: 'Alfredo Helsby', year: '', link: 10251,
+    colors: ['#505850 #505850 #f8f1e3 #6e7b70 #59665c #3e483d #f2ead7', '#505850 #505850 #f8f1e3 #6e7b70 #59665c #3e483d #f2ead7'] },
+  harbor: { times: 'night', x: 62, title: 'Untitled (moon over a harbor)', by: 'Edward Mitchell Bannister', year: 'about 1868', link: 1043,
+    colors: ['#3d382b #3d382b #f3ecdd #4a4535 #534d3b #484331 #f1e8d5', '#3d382b #3d382b #f3ecdd #4a4535 #534d3b #484331 #f1e8d5'] },
+  neligh: { times: 'night', x: 48, title: 'Night', by: 'John P. S. Neligh', year: '', link: 18226,
+    colors: ['#24231e #24231e #f2eadc #312e27 #39352d #3d3b30 #efe7d4', '#24231e #24231e #f2eadc #312e27 #39352d #3d3b30 #efe7d4'] },
+  silas: { times: 'night', x: 72, title: 'Great Silas at Night', by: 'Robert C. Minor', year: '1890', link: 17524,
+    colors: ['#535742 #535742 #f8f1e0 #535943 #2f3528 #252c21 #eee7d3', '#535742 #535742 #f8f1e0 #535943 #2f3528 #252c21 #eee7d3'] },
+  ryder: { times: 'night', x: 62, title: 'Moonlight', by: 'Albert Pinkham Ryder', year: '1887', link: 21453,
+    colors: ['#54573b #54573b #f8f0e0 #868a5d #878b5e #383725 #f5edd7', '#54573b #54573b #f8f0e0 #868a5d #878b5e #383725 #f5edd7'] },
+};
+LOOKS.paintings = { name: 'Paintings', colors: Object.values(ART).map(a => a.colors), places: Object.fromEntries(Object.keys(ART).map((k, i) => [k, [i]])),
+  times: Object.fromEntries(['morning', 'day', 'evening', 'night'].map(t => [t, Object.values(ART).flatMap((a, i) => a.times.split(' ').includes(t) ? [i] : [])])) };
 // Sunrise colours in the morning, bright ones by day, warm ones in the evening. At night every card is dark, with stars.
 const partOfDay = (d = new Date()) => { const h = d.getHours(); return h < 5 || h >= 21 ? 'night' : h < 10 ? 'morning' : h < 17 ? 'day' : 'evening'; };
 let look = 'landscapes';
@@ -100,14 +154,14 @@ const apart = (a, b, theme = look) => {
 };
 // Every place with the colours that suit it at this time of day.
 function backdrops(theme, time) {
-  const { colors, places, times } = LOOKS[theme], fits = hue => time === 'night' || times[time].includes(hue);
+  const { colors, places, times } = LOOKS[theme], fits = hue => times[time]?.includes(hue) ?? true;  // at night all do, except paintings, which have their own
   return (Array.isArray(places) ? places.flatMap(place => colors.map((_, hue) => ({ place, hue, time }))) : Object.entries(places).flatMap(([place, hues]) => hues.map(hue => ({ place, hue, time })))).filter(b => fits(b.hue));
 }
 // A backdrop for the next card: other colours than the last card, and a place and colours not seen for a while.
 function backdrop(before = [], theme = look, time = partOfDay()) {
   const last = before.at(-1), used = before.slice(-4);
   let list = backdrops(theme, time);
-  for (const test of [b => !last || b.hue !== last.hue, b => !last || apart(b, last, theme) > 38, b => !last || b.place !== last.place, b => used.every(u => u.hue !== b.hue), b => used.slice(-3).every(u => u.place !== b.place)])
+  for (const test of [b => !last || b.hue !== last.hue, b => !last || theme === 'paintings' || apart(b, last, theme) > 38, b => !last || b.place !== last.place, b => used.every(u => u.hue !== b.hue), b => used.slice(-3).every(u => u.place !== b.place)])
     if (list.some(test)) list = list.filter(test);
   return { ...list[Math.floor(Math.random() * list.length)], seed: Math.floor(Math.random() * 2 ** 32) };
 }
@@ -119,6 +173,7 @@ function dayBackdrop(day, theme = look, time = partOfDay()) {
 
 // Draws a backdrop. shape is the width of the place it goes in, divided by the height.
 function drawScene(b, theme = look, shape = innerWidth / (innerHeight * .36)) {
+  if (Object.hasOwn(ART, b.place)) return `<div class="scene art" aria-hidden="true"><img src="data/art/${b.place}.webp" alt="" decoding="async" style="object-position:${ART[b.place].x}% 50%"${isDark() && ART[b.place].times !== 'night' ? ' class="dim"' : ''}></div>`;
   const c = sceneFor(b, theme), { place } = b, night = c.ink > '#888888';
   let seed = b.seed;
   const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
@@ -324,4 +379,4 @@ function drawScene(b, theme = look, shape = innerWidth / (innerHeight * .36)) {
     : `<g fill="${c.orb}" opacity="${night ? .07 : .2}">${Array.from({ length: 16 }, (_, i) => { const a = (i + .5) * Math.PI / 8, v = i % 2 ? .07 : .12, near = night ? 90 : 0; return `<path d="M${x + Math.cos(a - v) * near} ${y + Math.sin(a - v) * near}L${x + Math.cos(a + v) * near} ${y + Math.sin(a + v) * near}L${x + Math.cos(a + v) * 1600} ${y + Math.sin(a + v) * 1600}L${x + Math.cos(a - v) * 1600} ${y + Math.sin(a - v) * 1600}Z"/>`; }).join('')}</g>`;
   return `<svg class="scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${sky}${rays}${picture}</svg>`;
 }
-if (typeof module !== 'undefined') module.exports = { partOfDay, dayBackdrop, LOOKS, sceneFor, backdrop, apart, drawScene };
+if (typeof module !== 'undefined') module.exports = { ART, partOfDay, dayBackdrop, LOOKS, sceneFor, backdrop, apart, drawScene };

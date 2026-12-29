@@ -514,6 +514,18 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 .card { box-shadow:0 1px var(--near); }
 .card.plain { box-shadow:0 1px var(--low); }
 
+/* A painting fills the lower half of a card and fades into the colour of its own sky. */
+.scene.art { bottom:0; height:52%; overflow:hidden; -webkit-mask-image:linear-gradient(transparent, #000 32%); mask-image:linear-gradient(transparent, #000 32%); }
+.art img { display:block; width:100%; height:100%; object-fit:cover; }
+.art .dim { filter:brightness(.55); }
+.card.painted::after { display:none; }
+.card.painted { box-shadow:0 1px var(--near); }
+.card.painted .body :is(.more, .player button) { text-shadow:none; }
+@media (max-height:500px) { .scene.art { height:34%; } }
+.frame .scene.art { height:100%; -webkit-mask-image:none; mask-image:none; }
+.looks .scene.art { height:82%; }
+.card.painted:not(.video, .music, .short) .body > * { text-shadow:0 0 3px var(--sky), 0 0 6px var(--sky), 0 0 12px var(--sky); }
+
 /* The parts of a podcast series, on the Info page */
 #page #parts button { display:flex; align-items:center; gap:14px; padding:10px 0; }
 #parts svg { flex:none; width:40px; height:40px; padding:9px; border-radius:50%; background:var(--tint); }

@@ -218,7 +218,7 @@ function empty(card) {
 
 function dress({ el, item, bg }) {
   const c = sceneFor(bg);
-  el.className = 'card ' + (item.kind === 'music' && !isVideo(item) ? 'song' : item.kind) + (look === 'plain' ? ' plain' : '') + (el.classList.contains('upright') && item.tall ? ' upright' : '');
+  el.className = 'card ' + (item.kind === 'music' && !isVideo(item) ? 'song' : item.kind) + (look === 'plain' ? ' plain' : look === 'paintings' ? ' painted' : '') + (el.classList.contains('upright') && item.tall ? ' upright' : '');
   el.style.cssText = `--sky:${c.sky};--low:${c.low};--ink:${c.ink};--near:${c.near};--orb:${c.orb}`;
   el.setAttribute('aria-label', KINDS[item.kind].one);
 }
@@ -1860,11 +1860,16 @@ const remindBox = () => !REMINDER || PREVIEW ? '' : `<h2>Daily reminder</h2>${ca
     <label class="switch">Time <input type="time" id="remind-time" value="${remind.time}" required></label><p id="remind-note" role="status">${remind.on ? `You will get a verse every day at ${esc(timeOf(remind.time))}.` : ''}</p>`
   : `<p>${inApp ? 'This device cannot get notifications from Manna.' : 'On an iPhone, save Manna to your home screen first and open it from there. Then you can switch it on here.'}</p>`}`;
 if (REMINDER && remind.on && canRemind() && !PREVIEW) setTimeout(() => { if (Notification.permission === 'granted') setReminder().catch(() => {}); }, 6000);
+function artPage() {
+  open(`<h1>Paintings</h1><p>All are from the Smithsonian American Art Museum, which shares them for free use (CC0). They change with the time of day.</p>${Object.entries({ morning: 'Morning', day: 'Day', evening: 'Evening', night: 'Night' }).map(([t, name]) =>
+    `<h3>${name}</h3>${Object.values(ART).filter(a => a.times.split(' ')[0] === t).map(a => `<p><a target="_blank" rel="noopener" href="https://americanart.si.edu/collections/search/artwork/?id=${a.link}">${esc(a.title)}</a><br>${esc(a.by)}${a.year ? `, ${a.year}` : ''}</p>`).join('')}`).join('')}`);
+}
 function settingsPage() {
   open(`<h1>Settings</h1><h2 id="theme">Theme</h2><div class="looks" role="radiogroup" aria-labelledby="theme">${Object.entries(LOOKS).map(([k, l]) => {
-      const b = { place: Array.isArray(l.places) ? l.places[0] : 'dawn', hue: 0, seed: 11 }, c = sceneFor(b, k);
+      const b = { place: Array.isArray(l.places) ? l.places[0] : Object.keys(l.places)[0], hue: 0, seed: 11 }, c = sceneFor(b, k);
       return `<label><input type="radio" name="look" value="${k}" ${k === look ? 'checked' : ''}><i style="background:linear-gradient(${c.sky} 45%,${c.low})">${drawScene(b, k)}</i>${l.name}</label>`;
     }).join('')}</div>
+    <p id="art-too"${look === 'paintings' ? '' : ' hidden'}><button type="button" class="more">See the list of paintings</button></p>
     <h2>Videos</h2><label class="switch"><input type="checkbox" id="autoplay" ${taste.autoplay ? 'checked' : ''}> Play videos automatically</label>
     <label class="switch"><input type="checkbox" id="loud" ${taste.loud ? 'checked' : ''}> Start videos with sound</label>
     <label class="switch"><input type="checkbox" id="subtitles" ${taste.subtitles ? 'checked' : ''}> Subtitles from YouTube</label>
@@ -1913,10 +1918,11 @@ $('page').addEventListener('click', e => {
   if (b.id === 'sign-out') { yv.signOut(); sheet.close(); drawChapter(); toast('Signed out. Your highlights stay on this device.'); }
   if (e.target.id === 'settings-too') settingsPage();
   if (e.target.id === 'arrange-too') sectionsPage();
+  if (e.target.closest('#art-too button')) artPage();
   if (e.target.id === 'books-too') booksPage();
   if (e.target.id === 'reset') { taste.reset(); decks.clear(); profilePage(); rethink(); toast('The feed has forgotten your likes'); }
 });
-$('page').addEventListener('change', e => { if (e.target.name === 'look') setLook(e.target.value); if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } if (e.target.id === 'subtitles') { taste.subtitles = e.target.checked; taste.keep(); for (const p of [live, spare]) if (p?.ready) taste.subtitles ? p.yt.loadModule?.('captions') : plain(p); } if (e.target.id === 'loud') { taste.loud = e.target.checked; taste.keep(); setSound(taste.loud); }
+$('page').addEventListener('change', e => { if (e.target.name === 'look') { setLook(e.target.value); $('art-too').hidden = look !== 'paintings'; } if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } if (e.target.id === 'subtitles') { taste.subtitles = e.target.checked; taste.keep(); for (const p of [live, spare]) if (p?.ready) taste.subtitles ? p.yt.loadModule?.('captions') : plain(p); } if (e.target.id === 'loud') { taste.loud = e.target.checked; taste.keep(); setSound(taste.loud); }
   if (e.target.id === 'remind') switchReminder(e.target);
   if (e.target.id === 'remind-time' && e.target.value) { remind.time = e.target.value.slice(0, 5); keepRemind(); if (remind.on) setReminder().then(() => remindNote(`You will get a verse every day at ${timeOf(remind.time)}.`), () => remindNote('The new time could not be saved. Check your connection and try again.')); } });
 $('close').onclick = () => sheet.close();
