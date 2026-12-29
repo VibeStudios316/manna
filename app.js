@@ -1529,9 +1529,9 @@ function aboutPage() {
     <p>The name comes from Exodus 16, where God fed His people in the wilderness with manna, bread from heaven, day by day. We hope what you find here encourages you every day.</p>
     <h3>Where the words come from</h3>
     <p>Every verse names the Bible version it is taken from. Prayers come from the Bible or from historic Christian prayer books. The older books, such as Spurgeon’s, are in the public domain, and newer authors appear only in short quotes. Every prayer, quote and devotional names its author or source. Videos and podcasts play from the ministries that made them.</p>
-    <h3>Your privacy</h3>
-    <p>Your likes, your history and your streak stay on this device. If you link your devices, our server keeps a copy that is locked with your code, so we cannot read it. You can delete it at any time, and it goes by itself after about a year without use. If you switch on the daily reminder, our server keeps the notification address of this device, your time and your time zone, and nothing else. Switching it off deletes them. When you read the NLT, NKJV or CSB, API.Bible counts the chapter for the publisher, with a random number and nothing about you. To see how many people use Manna, this device tells our server once a day that Manna was opened, and whether it was the first time. That says nothing about who you are or what you read, and we keep only the totals.</p>
     <h3>Contact Us</h3><p class="link">${CONTACT}</p><p class="tries"><a class="more" href="mailto:${CONTACT}">Send an email</a><button type="button" class="more" data-copy="${CONTACT}">Copy address</button></p>
+    <h3>Your privacy</h3>
+    <p>Your likes, history and streak stay on this device. If you link devices, our server keeps a locked copy that only your code opens. The daily reminder stores your notification address, time and time zone until you switch it off. We count visits without knowing who you are, and API.Bible counts chapters read in the NLT, NKJV and CSB with a random number.</p>
     <p><small>© 2026 ScrollManna. All rights reserved. Bible versions, quotes, music, videos and podcasts belong to their own publishers and authors, or are in the public domain.</small></p>
     <p><small>${esc(ESV.copyright)} <a target="_blank" rel="noopener" href="https://www.esv.org/">www.esv.org</a></small></p>`);
 }
