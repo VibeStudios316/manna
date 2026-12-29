@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The only places this page may load anything from. https://scrollmanna.com is for an app saved at the old address, see sw.js. test/safety.test.js checks the fingerprints. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://scrollmanna.com https://www.youtube.com https://www.youtube-nocookie.com 'sha256-ggdJvRBT2vCAlhyhX9HSUAXNjDmjONNpNU9q6yC5uLU=' 'sha256-pNXiBFb7We8cVe28eamAzBtYmvbPDNpZi+y4xCAf9aE='; style-src 'self' https://scrollmanna.com 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://scrollmanna.com data: https://i.ytimg.com; media-src https: data: blob:; connect-src 'self' https://scrollmanna.com https://manna-reminder.scrollmanna.workers.dev https://manna-esv.scrollmanna.workers.dev https://manna-apibible.scrollmanna.workers.dev https://fums.api.bible https://api.youversion.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://www.youtube.com; manifest-src 'self' https://scrollmanna.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://scrollmanna.com https://www.youtube.com https://www.youtube-nocookie.com 'sha256-ggdJvRBT2vCAlhyhX9HSUAXNjDmjONNpNU9q6yC5uLU=' 'sha256-pNXiBFb7We8cVe28eamAzBtYmvbPDNpZi+y4xCAf9aE='; style-src 'self' https://scrollmanna.com 'unsafe-inline'; font-src 'self' https://scrollmanna.com; img-src 'self' https://scrollmanna.com data: https://i.ytimg.com; media-src https: data: blob:; connect-src 'self' https://scrollmanna.com https://manna-reminder.scrollmanna.workers.dev https://manna-esv.scrollmanna.workers.dev https://manna-apibible.scrollmanna.workers.dev https://fums.api.bible https://api.youversion.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://www.youtube.com; manifest-src 'self' https://scrollmanna.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Scroll Manna: a Christian feed instead of doomscrolling</title>
 <link rel="canonical" href="https://scrollmanna.com/">
 <!-- The name for search results. In the app and on home screens it is Manna. -->
@@ -28,11 +28,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-512.png">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://i.ytimg.com">
 <link rel="preconnect" href="https://www.youtube-nocookie.com">
 <link rel="preconnect" href="https://www.youtube.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/young-serif.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/figtree.woff2">
 <script>try { if (localStorage.getItem('manna-mode') === 'dark') document.documentElement.dataset.mode = 'dark'; } catch {}</script>
 <link rel="stylesheet" href="style.css">
 <!-- The code, all at once. Without this list some browsers fetch the files at the end of the page one after the other. -->
@@ -71,6 +71,7 @@
   </div>
 </div>
 <script>try { if (location.hash === '#bible' || sessionStorage.getItem('manna-place')) document.getElementById('opening').remove(); } catch {}</script>
+<noscript><p class="off">Manna needs JavaScript to run. Please turn it on in the settings of your browser. <a href="about.html">About Manna</a></p></noscript>
 <header id="top">
   <button type="button" id="name" aria-label="Manna, menu" aria-expanded="false" aria-controls="menu"><strong>Manna</strong><svg viewBox="0 0 24 24"><path d="m6 9.500 6 6 6-6"/></svg></button>
   <button type="button" id="find" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5"/></svg></button>

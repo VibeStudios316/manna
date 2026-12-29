@@ -35,3 +35,10 @@ test('every script can be read by a browser', () => {
   const { Script } = require('node:vm'), fs = require('node:fs'), path = require('node:path'), root = path.join(__dirname, '..');
   for (const f of ['move', 'scenes', 'taste', 'search', 'youversion', 'link', 'app', 'sw']) new Script(fs.readFileSync(path.join(root, f + '.js'), 'utf8'), { filename: f + '.js' });
 });
+// The page runs all scripts in one room, so a name used at the top of two files stops the app.
+test('no two scripts of the page use the same name', () => {
+  const { Script } = require('node:vm'), html = fs.readFileSync(`${__dirname}/../index.html`, 'utf8');
+  const files = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
+  assert.ok(files.length > 5);
+  new Script(files.map(f => fs.readFileSync(`${__dirname}/../${f}`, 'utf8')).join('\n;\n'));
+});

@@ -22,6 +22,14 @@ def cased(title):
         start = (not core and start) or w[-1:] in ':/|–-!?'
     return ' '.join(words)
 
+EMOJI = '[\U0001F000-\U0001FAFF\u2600-\u27bf\u26d3\ufe0f\u200d]+'
+def neat(title):
+    """The title of a Short as the channel wrote it, without the emoji at its start or end, shouting, and the name of its website."""
+    t = re.sub(rf'^{EMOJI}\s*|(?<!\bon)(?<!\bon )\s*{EMOJI}(?=\s*(\||$))', '', title)
+    t = re.sub(r'\s*\|\s*GotQuestions\.org.*$', '', re.sub(r'\| (John Piper) Clip$', r'| \1', t))
+    t = re.sub(r'\s{2,}', ' ', t).strip()
+    return cased(t) if t.isupper() and ' ' in t else t
+
 def tidy(title, artist):
     """A YouTube title without the artist's name and without what kind of video it is."""
     t = re.sub(r'\s*#\w+|\s*\(?@[^)]*\)?$', '', title).strip()

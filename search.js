@@ -14,6 +14,20 @@ const SHORT_NAMES = { jn: 'john', mt: 'matthew', mk: 'mark', lk: 'luke', dt: 'de
 
 const plain = s => ` ${String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f’‘']/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
 
+// How many letters to change, add, leave out or swap with the next one to get from a to b.
+function lettersOff(a, b) {
+  let older = [], old = Array.from({ length: b.length + 1 }, (_, n) => n);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(old[j] + 1, row[j - 1] + 1, old[j - 1] + (a[i - 1] !== b[j - 1]));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], older[j - 2] + 1);
+    }
+    older = old; old = row;
+  }
+  return old[b.length];
+}
+
 class Search {
   constructor() { this.verses = []; this.books = []; this.rows = []; }
   loadBible(text, favourites = new Set()) {
@@ -40,6 +54,26 @@ class Search {
     return { book, chapter: +m[2], from: +m[3] || 0, to: +m[4] || +m[3] || 0 };
   }
   chapter(book, n) { return this.verses.filter(v => v.book === book && v.chapter === n); }
+
+  // "anxeity" -> "anxiety": each word that is nowhere to be found becomes the nearest known one, by one or two letters. null if there is none.
+  nearest(q) {
+    const known = new Map();
+    for (const { look } of [...this.verses, ...this.rows]) for (const w of look.split(' ')) if (w.length > 2) known.set(w, (known.get(w) || 0) + 1);
+    for (const w of RELATED.flat()) if (!known.has(w)) known.set(w, 1);
+    const words = plain(q).trim().split(' ').filter(Boolean);
+    const right = words.map(w => {
+      if (known.has(w) || w.length < 4) return w;
+      const most = w.length < 7 ? 1 : 2;
+      let best = null, far = most + .6, often = 0;
+      for (const [k, n] of known) {
+        if (Math.abs(k.length - w.length) > most) continue;
+        const d = lettersOff(w, k) + (w[0] === k[0] ? 0 : .5);  // the first letter is seldom the wrong one
+        if (d < far || d === far && n > often) { best = k; far = d; often = n; }
+      }
+      return best || w;
+    });
+    return right.join(' ') === words.join(' ') ? null : right.join(' ');
+  }
 
   // Every word must match, as itself or the start of a longer word. Related words count for less.
   // Results: { bible: [verse], items: [item], related: [word], marks: RegExp for highlighting }

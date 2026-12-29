@@ -1,3 +1,8 @@
+/* The typefaces come from here, not from Google: one connection less, and Google does not learn who opens Manna. Licences in fonts/. */
+@font-face { font-family:"Figtree"; font-weight:400 700; font-display:swap; src:url(fonts/figtree.woff2) format("woff2"); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family:"Figtree"; font-weight:400 700; font-display:swap; src:url(fonts/figtree-ext.woff2) format("woff2"); unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family:"Young Serif"; font-weight:400; font-display:swap; src:url(fonts/young-serif.woff2) format("woff2"); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family:"Young Serif"; font-weight:400; font-display:swap; src:url(fonts/young-serif-ext.woff2) format("woff2"); unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 /* Android phones in dark mode may recolour a page that does not say which colours are its own. */
 :root { color-scheme:only light; --gap:10px; --glass:56px; --dock:calc(var(--gap) + var(--glass)); --sky:#f9c784; --ink:#3b1524; --near:#5f2142; --orb:#fff1cf; --bar:56px; --more:0px; --paper:#fffaf0; --pen:#2d1a14; --tint:#2d1a1414; --line:#2d1a1430; --field:#fff; --panel:#2d1a14; }
 [data-mode=dark] { color-scheme:only dark; --sky:#2b1320; --ink:#fbeadb; --near:#1c0a15; --orb:#f7d9a8; --paper:#1d1715; --pen:#f3e8dc; --tint:#f3e8dc1c; --line:#f3e8dc33; --field:#2b2320; --panel:#40332d; }
@@ -12,7 +17,8 @@ button, input { font:inherit; color:inherit; }
 button { cursor:pointer; border:0; background:none; touch-action:manipulation; }
 
 /* The opening. The top of the sky has its colour from the start, because the strip with the clock on a phone gets that one too; the
-   light comes in below. --ground is how high the hills stand; the question about topics lifts them. */
+   light comes in below. --ground is how high the hills stand; the question about topics lifts them by --lift, as a movement, which costs
+   the phone less than a new height. */
 #opening { --ground:40%; --up:#fbd58d; --low:#f08f5a; --glow:#fff1cf; --hill:#d9694f; --soil:#5f2142; --ink:#3b1524; position:fixed; z-index:10; inset:0; overflow:hidden; background:var(--up); color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent; }
 [data-mode=dark] #opening { --up:#472039; --low:#a4503f; --glow:#f7d9a8; --hill:#5a2436; --soil:#1c0a15; --ink:#fbeadb; }
 #opening.gone { opacity:0; transition:opacity .3s; pointer-events:none; }
@@ -36,10 +42,11 @@ button { cursor:pointer; border:0; background:none; touch-action:manipulation; }
 #ask { position:absolute; inset:auto 0 0; max-height:100%; overflow-y:auto; margin:0 auto; padding:26px 20px calc(18px + env(safe-area-inset-bottom)); background:var(--paper); color:var(--pen); border-radius:24px 24px 0 0; text-align:center; cursor:default; animation:ask .4s ease-out both; }
 @keyframes ask { from { transform:translateY(100%); } }
 #opening.asks .word { animation:none; opacity:0; }
-#opening.asks .loaf { bottom:calc(var(--ground) - 3px); }
 #opening.asks .shadow { display:none; }
 #ask h1 { outline:0; }
-#opening.asks .dawn > * { transition:bottom .4s ease-out, height .4s ease-out, opacity .3s; }
+#opening.asks .dawn > * { transform:translateY(calc(-1*var(--lift, 0px))); transition:transform .4s ease-out, opacity .3s; }
+#opening.asks .dawn > .loaf { transform:translateY(calc(-1*var(--lift, 0px) - 4vh - 3px)); }
+.off { position:fixed; z-index:20; inset:auto 0 0; margin:0; padding:20px; background:#fffaf0; color:#2d1a14; text-align:center; }
 #ask h1 { margin:0 0 6px; font-size:27px; line-height:1.2; }
 #ask p { max-width:30em; margin:0 auto 14px; }
 .topics { display:grid; grid-template-columns:1fr 1fr; gap:8px; max-width:520px; margin:0 auto 14px; padding:0; }
@@ -437,7 +444,7 @@ dialog .more { background:var(--pen); color:var(--paper); margin-top:12px; }
 .sections .onoff i::before { content:""; display:block; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px #0004; transition:translate .15s; }
 .sections .onoff[aria-checked=true] i { background:#d9694f; }
 .sections .onoff[aria-checked=true] i::before { translate:20px 0; }
-.sections li:has(.onoff[aria-checked=false]) span { opacity:.55; }
+.sections li:has(.onoff[aria-checked=false]) span { opacity:.72; }
 
 #page .sections li:has([data-devo]) span { opacity:1; }
 #page .sections span small { opacity:.8; font-weight:500; line-height:1.35; }

@@ -1489,6 +1489,11 @@ const itemRow = (i, marks) => {
   const name = i.title || i.quote || (i.links && i.part), body = i.text || i.stanzas?.join(' ');
   return `<li><button type="button" data-open="${esc(i.id)}"><small>${esc(i.source)}${i.kind === 'devotional' ? `, ${esc(day(i.date))}` : ''}</small>${name ? `<b>${mark(name, marks)}</b>` : ''}${body ? `<span>${mark(around(body, marks), marks)}</span>` : ''}</button></li>`;
 };
+// For a word spelled wrong, the nearest one that Manna knows.
+function nothing(q) {
+  const near = search.nearest(q);
+  return `<p>Nothing found${near ? `. Did you mean this?</p><p class="tries"><button type="button" class="more" data-try="${esc(near)}">${esc(near)}</button>` : '. Try one word, or a different spelling.'}</p>`;
+}
 function results() {
   const q = lastSearch.trim(), out = $('results');
   if (!q) { out.innerHTML = `<p>Try a word, a reference such as John 3:16, or a name.</p><p class="tries">${['anxiety', 'forgiveness', 'Psalm 23', 'marriage', 'Spurgeon', 'grief'].map(t => `<button type="button" class="more" data-try="${t}">${t}</button>`).join('')}</p>`; return; }
@@ -1502,7 +1507,7 @@ function results() {
   const found = GROUPS.map(([name, kinds]) => part(name, r.items.filter(i => kinds.includes(i.kind)), itemRow, 4)).join('');
   out.innerHTML = (r.related.length && !ref ? `<p>Also looking for ${esc(r.related.slice(0, 6).join(', '))}.</p>` : '')
     + (ready ? part('Bible', verses, ref ? v => verseRow(v) : verseRow, ref ? 200 : 6) : bibleLoad ? '<p>Opening the Bible…</p>' : '<p>The Bible could not load. Check your connection and search again.</p>')
-    + found || '<p>Nothing found. Try one word, or a different spelling.</p>';
+    + found || nothing(q);
 }
 const back = () => lastSearch ? '<button type="button" id="back" class="more">Back to search</button>' : '';
 let typing;
@@ -1595,7 +1600,6 @@ function aboutPage() {
 }
 const RESOURCES = [
   ['Blue Letter Bible', 'Greek and Hebrew, commentaries, cross references', 'https://www.blueletterbible.org/'],
-  ['The Bible App', 'Bible versions, reading plans', 'https://www.bible.com/'],
   ['BibleProject', 'Videos on the books and themes of the Bible', 'https://bibleproject.com/'],
   ['Desiring God', 'Sermons, articles and books, John Piper', 'https://www.desiringgod.org/'],
   ['Ligonier Ministries', 'Teaching and articles, R.C. Sproul', 'https://www.ligonier.org/'],
@@ -1729,7 +1733,7 @@ function profilePage() {
   open(`<h1>Profile</h1><section class="streak"><p><b>${current}</b> day streak</p><ul>${week}</ul><p>Longest streak: ${days(longest)}<br>Days with Manna: ${total}</p></section>
     <h2>My likes</h2>${any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}` : '<p>Nothing yet. Give a few cards a thumbs up or down and your likes will show here.</p>'}
     ${any ? '<button type="button" id="reset" class="more">Start over</button>' : ''}
-    <h2>Hidden</h2><p>A thumbs down hides a card. You can look at what is hidden and bring it back.</p><button type="button" id="hidden-too" class="more">See what is hidden${hiddenCards().length ? ` (${hiddenCards().length})` : ''}</button>
+    ${hiddenCards().length || taste.blocked.length ? `<h2>Hidden</h2><p>A thumbs down hides a card. You can look at what is hidden and bring it back.</p><button type="button" id="hidden-too" class="more">See what is hidden${hiddenCards().length ? ` (${hiddenCards().length})` : ''}</button>` : ''}
     ${PREVIEW ? '' : `<h2>Your other devices</h2><p>${link.code ? 'This device is linked. Your likes, saved items and settings are the same on all your devices.' : 'Bring your likes, saved items, playlist, history, streak and settings to another phone or computer.'}</p><button type="button" id="link-too" class="more">${link.code ? 'See my code' : 'Move or link my profile'}</button>`}
     <h2>Settings</h2><p>Theme, videos with or without sound, sections and devotionals.</p><button type="button" id="settings-too" class="more">Open Settings</button>`);
 }
@@ -2235,11 +2239,11 @@ async function drawChapter(from = 0, to = 0, instead = '') {  // instead: why th
   if (tape && tape.of !== hereNow()) stopTape();
   const { book, chapter: n, version } = reader, next = nextChapter(1), turn = ++drawing, top = reader.top || 0;
   document.documentElement.style.setProperty('--read', reader.size + 'px');
-  $('where').textContent = `${niceBook(book)} ${n}`;
+  $('where').textContent = `${niceBook(book)} ${n}`; $('where').ariaLabel = `${niceBook(book)} ${n}, choose a book and chapter`;
   $('bar').querySelector('[data-turn="-1"]').disabled = !nextChapter(-1);
   $('bar').querySelector('[data-turn="1"]').disabled = !next;
   const head = `${from && lastSearch ? '<p><button type="button" class="more" id="results-back">Back to search</button></p>' : ''}<h1 dir="auto">${esc(inBook(book))} ${n}</h1>
-    <p class="how"><button type="button" id="listen" hidden></button><button type="button" id="version" aria-label="Bible version: ${esc(version.title)}. Change">Version: ${esc(version.abbr)}</button>${yv.key ? `<button type="button" id="account">${yv.user ? 'YouVersion account' : 'Sign in with YouVersion'}</button>` : ''}</p>`;
+    <p class="how"><button type="button" id="listen" hidden></button><button type="button" id="version" aria-label="Version: ${esc(version.abbr)}, ${esc(version.title)}. Change">Version: ${esc(version.abbr)}</button>${yv.key ? `<button type="button" id="account">${yv.user ? 'YouVersion account' : 'Sign in with YouVersion'}</button>` : ''}</p>`;
   const before = nextChapter(-1), end = `<div class="end">${before ? `<button type="button" class="more" data-turn="-1">← ${esc(niceBook(before[0]))} ${before[1]}</button>` : ''}${next ? `<button type="button" class="more" data-turn="1">${esc(niceBook(next[0]))} ${next[1]} →</button>` : ''}</div><div class="end"><a class="more" target="_blank" rel="noopener" href="${esc(blueLetter(book, n))}">Study in Blue Letter Bible</a></div><small>${esc(version.title)}. ${PUBLISHERS.reduce((t, [name, , url]) => t.replace(name, w => `<a target="_blank" rel="noopener" href="${url}">${w}</a>`), esc(version.copyright))}${version.api ? ` The text comes from ${VIA}.` : ''}</small>`;
   const pieces = parts(version, code(book, n));
   if (from) part = Math.max(0, pieces.findIndex(([a, b]) => from >= a && from <= b)); else if (partOf !== hereNow()) part = 0;
@@ -2842,7 +2846,7 @@ function askTopics(box) {
   for (const id of ['top', 'window', 'tabs', 'steps']) $(id).inert = true;
   box.insertAdjacentHTML('beforeend', `<div id="ask" role="dialog" aria-labelledby="ask-title"><h1 id="ask-title" tabindex="-1">What would you like more of?</h1><p>Manna is an endless feed of Bible verses, prayers and teaching, to scroll instead of social media.</p>${topicList()}<button type="button" class="more" id="topics-go" disabled>Show my feed</button><button type="button" class="later" id="topics-skip">Skip</button></div>`);
   box.classList.add('asks');
-  const lift = () => { const h = $('ask')?.offsetHeight; if (h) box.style.setProperty('--ground', `${h}px`); };
+  const lift = () => { const h = $('ask')?.offsetHeight; if (h) box.style.setProperty('--lift', `${h - box.clientHeight * .4}px`); };  // 40% is --ground in style.css
   lift(); addEventListener('resize', lift);
   $('ask-title').focus({ preventScroll: true });
   $('ask').addEventListener('click', e => {

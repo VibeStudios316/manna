@@ -10,7 +10,7 @@ Podcasts come from the shows' own RSS feeds. If a source cannot be read, its pre
 import concurrent.futures as cf, datetime, email.utils, html, json, pathlib, re, sys, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from fitting import OUT, fits, fits_short
-from titles import cased, tidy
+from titles import cased, neat, tidy
 
 HERE = pathlib.Path(__file__).resolve().parent
 DATA = HERE.parent / 'data'
@@ -141,7 +141,8 @@ def videos():
             if row: rows.append(row)
             if note != 'ok': print('video', vid, note)
     given = {r['video'] for r in rows}
-    more = [r for r in fresh([*before.values()]) if r['video'] not in given]
+    also = {r['video'] for r in old('shorts.json')}  # what is a Short already does not come a second time as a video
+    more = [r for r in fresh([*before.values()]) if r['video'] not in given | also]
     save('videos.json', rows + more)
     print(len(rows), 'videos of', len(lines), 'and', len(more), 'that came in by themselves')
 
@@ -313,6 +314,15 @@ def picked(before):
     return [{'id': 's-' + v, 'theme': theme, 'video': v, 'title': title, 'source': who, 'tall': True, 'views': int(views)} | {k: had[v][k] for k in ('likes', 'long') if k in had.get(v, {})}
             for (v, who, views, theme, title), out in zip(lines, lost) if not out and fits_short(title)]
 
+def once(rows):
+    """Channels put some Shorts up twice. Of those with the same title, the most watched one stays."""
+    best = {}
+    for r in rows:
+        r['title'] = neat(r['title'])
+        key = r['source'], re.sub(r'\W', '', r['title'].lower())
+        if key not in best or r['views'] > best[key]['views']: best[key] = r
+    return [r for r in rows if best[r['source'], re.sub(r'\W', '', r['title'].lower())] is r]
+
 def shorts():
     before, rows = old('shorts.json'), []
     for handle, (name, theme) in SHORTS.items():
@@ -338,7 +348,7 @@ def shorts():
             if r['video'] in dates: r['date'] = dates[r['video']]
         rows += trim(mine, PER_CHANNEL)
         print(f'{name}: {len(found)} suitable Shorts on the page, {len(add)} new')
-    rows += picked(before)
+    rows = once(rows + picked(before))
     # YouTube tells the likes only one by one, so they are looked up for the most watched, and again on Sundays.
     best = sorted(rows, key=lambda r: -r['views'])[:200]
     with cf.ThreadPoolExecutor(6) as pool: list(pool.map(liked, [r for r in best if 'likes' not in r or datetime.date.today().weekday() == 6]))

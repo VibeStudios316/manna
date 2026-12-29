@@ -27,3 +27,8 @@ test('topics find related words', () => {
 });
 test('people and sermons', () => assert.ok(s.find('Alistair Begg').items.every(i => /begg/i.test(i.source + i.title))));
 test('odd input is harmless', () => { for (const q of ['', '   ', '(', '\\', '***', 'é', '“']) s.find(q); });
+test('a word spelled wrong gets the nearest known one', () => {
+  for (const [wrong, right] of [['anxeity', 'anxiety'], ['forgivness', 'forgiveness'], ['shepard', 'shepherd'], ['Spurgon', 'spurgeon'], ['fear of deth', 'fear of death']]) assert.equal(s.nearest(wrong), right);
+  assert.equal(s.nearest('shepherd'), null);
+  assert.equal(s.nearest('xqzvkw'), null);
+});
