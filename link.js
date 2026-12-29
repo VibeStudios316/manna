@@ -39,7 +39,7 @@ const Link = {
 
   // ---------- what goes along ----------
   // The sign-in at YouVersion, the daily reminder, the size of the letters and what only this device has learned stay here.
-  OWN: { manna: ['skip', 'fits'], 'manna-bible': ['queue', 'owner', 'wanted', 'top', 'size', 'book', 'chapter', 'saved'] },
+  OWN: { manna: ['skip', 'fits'], 'manna-bible': ['queue', 'alone', 'owner', 'wanted', 'top', 'size', 'book', 'chapter', 'saved'] },
   // The words of other Bible versions may not be stored elsewhere, so such a verse travels without them.
   bare(i) { if (!(i.abbr && !['BSB', 'KJV'].includes(i.abbr)) && !(/^b-/.test(i.id) && !['Berean Standard Bible', 'King James Version'].includes(i.source))) return i; const { text, notes, ...rest } = i; return rest; },
   take(store) {

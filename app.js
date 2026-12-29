@@ -2365,7 +2365,7 @@ for (const t of ['touchmove', 'wheel', 'keydown']) $('bible').addEventListener(t
 
 let told = false, syncing, unsynced = null;  // unsynced: why the last sync did not work
 const synced = {};  // chapter -> when, so that leafing through the Bible does not use up YouVersion's requests
-const syncable = () => !!yv.key && !!yv.user && !reader.version.esv && !reader.version.api;
+const syncable = () => !!yv.key && !!yv.user && !marks.closed.has(reader.version.id);
 const waiting = () => Object.keys(reader.queue).some(k => k.startsWith(`${reader.version.id}/`));
 function saySync() {
   const b = $('account');
@@ -2387,7 +2387,8 @@ async function syncNow(k) {
     told = false; unsynced = null; synced[k] = Date.now();
     if (reader.version.id === version.id && reader.book === book && reader.chapter === chapter) { paint(); saySync(); }
   } catch (e) {
-    unsynced = e.status || 1; saySync();
+    unsynced = e.closed ? null : e.status || 1; saySync();
+    if (e.closed) return;
     if ($('account') && unsynced === 401) $('account').textContent = 'Sign in with YouVersion';
     if (told || ![401, 403].includes(e.status)) return;
     told = true;
@@ -2401,7 +2402,7 @@ const signIn = () => yv.signIn(location.href.startsWith(HOME) && yv.back || new 
 function accountPage(say = '') {
   const v = reader.version, here = `${niceBook(reader.book)} ${reader.chapter} in the ${v.abbr}`, wait = Math.ceil(yv.resting() / 60e3);
   open(`<h1>YouVersion</h1><p>${yv.user.name ? `Signed in as ${esc(yv.user.name)}.` : 'You are signed in.'} Highlights you make here also show in the Bible App, and the other way around, in the same Bible version.</p>
-    <p role="status">${esc(say || (!syncable() ? `The ${v.abbr} does not come from YouVersion here, so its highlights stay in Manna. Pick another version, such as the NIV, to see your highlights from the Bible App.`
+    <p role="status">${esc(say || (!syncable() ? `YouVersion does not share ${v.abbr} highlights with other apps, so the ones you make here stay in Manna. Pick another version, such as the NIV, to see your highlights from the Bible App.`
     : wait ? `YouVersion is not answering at the moment. Try again in ${wait === 1 ? 'a minute' : `${wait} minutes`}.` : unsynced ? 'The last sync did not work.' : `You are in ${here}.`))}</p>
     ${syncable() ? '<button type="button" class="more" id="sync-now">Sync now</button>' : ''}
     <button type="button" class="more" id="allow-marks">Allow highlights again</button><button type="button" class="more" id="sign-out">Sign out</button>
@@ -2416,7 +2417,7 @@ async function syncTold(b) {
   if (!sheet.open || !b.isConnected) return;
   if (!yv.user) { sheet.close(); return drawChapter(); }
   const n = Object.keys(reader.colors).filter(k => k.startsWith(`${v.id}/${passage}.`)).length;
-  accountPage(!unsynced ? `Synced. ${here}: ${n ? `${n} highlighted verse${n === 1 ? '' : 's'}.` : 'no highlights in YouVersion.'}`
+  accountPage(!syncable() ? '' : !unsynced ? `Synced. ${here}: ${n ? `${n} highlighted verse${n === 1 ? '' : 's'}.` : 'no highlights in YouVersion.'}`
     : unsynced === 403 ? 'YouVersion says that Manna may not see your highlights. Tap “Allow highlights again”.' : unsynced === 401 ? 'YouVersion wants you to sign in again. Tap “Allow highlights again”.' : '');
 }
 let versions = {}, languages = null, names = null;  // versions by language, how many there are, and what the languages are called

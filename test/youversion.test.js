@@ -54,6 +54,7 @@ test('changes wait until YouVersion can be told, and its own highlights come in'
   let down = true;
   const { yv, calls } = make((u, o) => down ? answer(503, {}) : o.method === 'POST' || o.method === 'DELETE' ? answer(o.method === 'POST' ? 201 : 204, {}) : answer(200, { data: [{ bible_id: 3034, passage_id: 'JHN.3.16-17', color: 'B4FFC1' }] }));
   const state = {}, m = new Marks(state, yv, () => {});
+  m.lag = 0;
   m.set(3034, ['JHN.3.1', 'JHN.4.1'], 'ffec5b'); m.set(3034, ['JHN.4.1'], null);
   session(yv);
   await assert.rejects(m.sync(3034, 'JHN.3'));
@@ -95,10 +96,38 @@ test('a chapter read aloud: the first recording that has it, with the time of ea
   await yv.spoken(12, 'GEN.2');
   assert.equal(calls.filter(c => c[1].includes('bible_id=')).length, 1);  // asked for once
 });
-test('highlights in the ESV stay on the device', () => {
-  const state = {}, m = new Marks(state, {}, () => {});
-  m.set(59, ['JHN.3.16'], 'ffec5b'); m.set(111, ['JHN.3.16'], 'ffec5b');
-  assert.equal(m.color(59, 'JHN.3.16'), 'ffec5b'); assert.deepEqual(Object.keys(state.queue), ['111/JHN.3.16']);
+test('highlights in the ESV sync, and those made before are not lost', async () => {
+  const theirs = [{ bible_id: 59, passage_id: 'JHN.3.16', color: 'b4ffc1' }];
+  const { yv, calls } = make((u, o) => { if (o.method !== 'POST') return answer(200, { data: theirs }); theirs.push(JSON.parse(o.body).highlight); return answer(201, {}); });
+  const state = { colors: { '59/JHN.3.1': 'ffec5b', '59/JHN.3.16': 'ffec5b' }, owner: undefined }, m = new Marks(state, yv, () => {});
+  session(yv); await m.sync(59, 'JHN.3');
+  assert.deepEqual(calls.map(c => c[0]), ['GET', 'POST']);  // theirs stays as it is in the Bible App, the other one goes there
+  assert.deepEqual(state.colors, { '59/JHN.3.1': 'ffec5b', '59/JHN.3.16': 'b4ffc1' }); assert.deepEqual([state.queue, state.alone], [{}, {}]);
+  theirs.length = 0; await new Marks(state, yv, () => {}).sync(59, 'JHN.3');
+  assert.deepEqual(state.colors, {});  // taken away in the Bible App
+});
+test('a version YouVersion keeps to itself: highlights stay on the device', async () => {
+  const { yv } = make((u, o) => (o.method === 'POST' ? JSON.parse(o.body).highlight.bible_id : +u.searchParams.get('bible_id')) === 59 ? answer(403, {}) : answer(200, { data: [] }));
+  const state = {}, m = new Marks(state, yv, () => {});
+  session(yv); m.owner(); m.set(59, ['JHN.3.16'], 'ffec5b');
+  await assert.rejects(m.sync(59, 'JHN.3'), e => e.closed && e.status === 403);
+  assert.ok(m.closed.has(59)); assert.equal(m.color(59, 'JHN.3.16'), 'ffec5b');
+  const no = make(() => answer(403, {})).yv, n = new Marks({}, no, () => {});  // highlights not allowed at all
+  session(no); await assert.rejects(n.sync(59, 'JHN.3'), e => !e.closed && e.status === 403);
+});
+test('a highlight just sent stays, even if YouVersion does not show it yet', async () => {
+  const { yv } = make((u, o) => answer(o.method === 'POST' ? 201 : 200, { data: [] }));
+  const m = new Marks({}, yv, () => {});
+  session(yv); m.owner(); m.set(111, ['JHN.3.16'], 'ffec5b'); await m.sync(111, 'JHN.3');
+  assert.equal(m.color(111, 'JHN.3.16'), 'ffec5b');
+  m.lag = 0; await m.sync(111, 'JHN.3'); assert.equal(m.color(111, 'JHN.3.16'), undefined);
+});
+test('a highlight YouVersion rejects is kept here', async () => {
+  const { yv } = make((u, o) => o.method === 'POST' ? answer(422, {}) : answer(200, { data: [] }));
+  const state = {}, m = new Marks(state, yv, () => {});
+  session(yv); m.owner(); m.set(59, ['JHN.3.16'], 'ffec5b');
+  await m.sync(59, 'JHN.3'); await m.sync(59, 'JHN.3');
+  assert.equal(m.color(59, 'JHN.3.16'), 'ffec5b'); assert.deepEqual(state.queue, {});
 });
 test('every language in the list has a name', () => {
   const names = require('../data/languages.json'), codes = new Set(require('../data/versions.json').map(v => v.language_tag.split('-')[0]));

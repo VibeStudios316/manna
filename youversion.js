@@ -194,15 +194,21 @@ class YouVersion {
 
 // Highlights on this device, and the changes YouVersion has not been told about yet (made offline or signed out).
 // Both are keyed by version and verse: '3034/JHN.3.16'.
-const YV_OUTSIDE = 59;  // the ESV does not come from YouVersion, so its highlights stay on the device
+const YV_ELSEWHERE = [59, 116, 114, 1713], YV_FREE = 3034;  // the BSB may be highlighted by everyone who allowed highlights at all
 class Marks {
-  constructor(state, yv, keep) { this.s = state; this.yv = yv; this.keep = keep; state.colors ||= {}; state.queue ||= {}; }
+  constructor(state, yv, keep) { this.s = state; this.yv = yv; this.keep = keep; state.colors ||= {}; state.queue ||= {};
+    // alone: highlights YouVersion has not got, so they must not go when its own come in. The ESV, NLT, NKJV and CSB, whose text
+    // comes from elsewhere, were not synced before manna-148.
+    state.alone ||= Object.fromEntries(Object.keys(state.colors).filter(k => YV_ELSEWHERE.includes(+k.split('/')[0])).map(k => [k, 1]));
+    this.sent = {}; this.lag = 30e3;  // YouVersion can take a moment to show what it was just told, so its older answer does not count
+    this.closed = new Set();  // versions YouVersion takes no highlights for
+  }
   color(version, verse) { return this.s.colors[`${version}/${verse}`]; }
   set(version, verses, color) {
     for (const v of verses) {
       const k = `${version}/${v}`;
       if (color) this.s.colors[k] = color; else delete this.s.colors[k];
-      if (version !== YV_OUTSIDE) this.s.queue[k] = color;
+      this.s.queue[k] = color; delete this.s.alone[k];
     }
     this.keep();
   }
@@ -210,21 +216,23 @@ class Marks {
   owner() {
     const id = this.yv.user?.id;
     if (!id || this.s.owner === id) return;
-    if (this.s.owner) { this.s.colors = {}; this.s.queue = {}; }
+    if (this.s.owner) { this.s.colors = {}; this.s.queue = {}; this.s.alone = {}; }
     this.s.owner = id; this.keep();
   }
   send() { return this.sending ||= this.sendAll().finally(() => { this.sending = null; }); }
   async sendAll() {
     this.owner();
-    const refused = new Set();  // versions YouVersion takes no highlights for: they must not hold up the others, or what comes in
+    const refused = new Set([...this.closed].map(String));  // versions YouVersion takes no highlights for: they must not hold up the others, or what comes in
     for (let k; k = Object.keys(this.s.queue).find(k => !refused.has(k.split('/')[0]));) {
       const color = this.s.queue[k], [version, verse] = k.split('/');
-      try { await this.yv.highlight(version, verse, color); }
+      let told = false;
+      try { await this.yv.highlight(version, verse, color); told = true; }
       catch (e) {
         if (e.status === 403) { refused.add(version); continue; }
         if (![400, 404, 422].includes(e.status)) throw e;
+        if (color && this.s.queue[k] === color) this.s.alone[k] = 1;
       }  // YouVersion will never take this one, so do not hold up the rest
-      if (this.s.queue[k] === color) delete this.s.queue[k];  // unless it was changed again meanwhile
+      if (this.s.queue[k] === color) { delete this.s.queue[k]; if (told) { delete this.s.alone[k]; this.sent[k] = Date.now(); } }  // unless it was changed again meanwhile
       this.keep();
     }
   }
@@ -232,10 +240,21 @@ class Marks {
   async sync(version, chapter) {
     if (!this.yv.user) return;
     await this.send();
-    const theirs = await this.yv.highlights(version, chapter), start = `${version}/${chapter}.`;
-    for (const k of Object.keys(this.s.colors)) if (k.startsWith(start) && !(k in this.s.queue)) delete this.s.colors[k];
-    for (const [verse, color] of Object.entries(theirs)) if (!(`${version}/${verse}` in this.s.queue)) this.s.colors[`${version}/${verse}`] = color;
+    let theirs;
+    try { theirs = await this.yv.highlights(version, chapter); }
+    catch (e) {  // 403 says that highlights were not allowed at all, or not for this version. The BSB tells which.
+      if (e.status === 403 && version !== YV_FREE && await this.yv.highlights(YV_FREE, chapter).then(() => true, () => false)) { this.closed.add(version); e.closed = true; }
+      throw e;
+    }
+    const start = `${version}/${chapter}.`, ours = k => k in this.s.queue || Date.now() - this.sent[k] < this.lag;
+    for (const k of Object.keys(this.s.alone)) if (k.startsWith(start) && this.s.colors[k] && !(k.split('/')[1] in theirs) && !(k in this.s.queue) && !this.offered?.has(k)) {
+      this.s.queue[k] = this.s.colors[k];  // made before this version was synced: YouVersion gets it now
+      (this.offered ||= new Set()).add(k);
+    }
+    for (const k of Object.keys(this.s.colors)) if (k.startsWith(start) && !ours(k) && !(k in this.s.alone)) delete this.s.colors[k];
+    for (const [verse, color] of Object.entries(theirs)) if (!ours(`${version}/${verse}`)) { this.s.colors[`${version}/${verse}`] = color; delete this.s.alone[`${version}/${verse}`]; }
     this.keep();
+    await this.send();
   }
 }
 if (typeof module !== 'undefined') module.exports = { YouVersion, Marks };
