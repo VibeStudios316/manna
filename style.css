@@ -521,7 +521,13 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 .card.painted::after { display:none; }
 .card.painted { box-shadow:0 1px var(--near); }
 .card.painted .body :is(.more, .player button) { text-shadow:none; }
-@media (max-height:500px) { .scene.art { height:34%; } }
+/* On a phone held sideways half a card is too low a strip for a painting. There it fills the card, clear at the sides and pale behind the words. */
+@media (orientation:landscape) and (max-height:500px) {
+  .card.painted > .scene.art { height:100%; transform:none; -webkit-mask-image:none; mask-image:none; }
+  .card.painted > .art::before, .card.painted > .art::after { content:""; position:absolute; inset:0; }
+  .card.painted > .art::before { background:linear-gradient(90deg, transparent, var(--sky) 24%, var(--sky) 76%, transparent); opacity:.66; }
+  .card.painted > .art::after { background:linear-gradient(var(--sky) 8%, transparent 34%); }
+}
 .frame .scene.art { height:100%; -webkit-mask-image:none; mask-image:none; }
 .looks .scene.art { height:82%; }
 .card.painted:not(.video, .music, .short) .body > * { text-shadow:0 0 3px var(--sky), 0 0 6px var(--sky), 0 0 12px var(--sky); }
