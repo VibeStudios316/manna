@@ -1530,7 +1530,7 @@ function aboutPage() {
     <h3>Where the words come from</h3>
     <p>Every verse names the Bible version it is taken from. Prayers come from the Bible or from historic Christian prayer books. The older books, such as Spurgeon’s, are in the public domain, and newer authors appear only in short quotes. Every prayer, quote and devotional names its author or source. Videos and podcasts play from the ministries that made them.</p>
     <h3>Your privacy</h3>
-    <p>Your likes, your history and your streak stay on this device. If you link your devices, our server keeps a copy that is locked with your code, so we cannot read it. You can delete it at any time, and it goes by itself after about a year without use. If you switch on the daily reminder, our server keeps the notification address of this device, your time and your time zone, and nothing else. Switching it off deletes them. When you read the NLT, NKJV or CSB, API.Bible counts the chapter for the publisher, with a random number and nothing about you.</p>
+    <p>Your likes, your history and your streak stay on this device. If you link your devices, our server keeps a copy that is locked with your code, so we cannot read it. You can delete it at any time, and it goes by itself after about a year without use. If you switch on the daily reminder, our server keeps the notification address of this device, your time and your time zone, and nothing else. Switching it off deletes them. When you read the NLT, NKJV or CSB, API.Bible counts the chapter for the publisher, with a random number and nothing about you. To see how many people use Manna, this device tells our server once a day that Manna was opened, and whether it was the first time. That says nothing about who you are or what you read, and we keep only the totals.</p>
     <h3>Contact Us</h3><p class="link">${CONTACT}</p><p class="tries"><a class="more" href="mailto:${CONTACT}">Send an email</a><button type="button" class="more" data-copy="${CONTACT}">Copy address</button></p>
     <p><small>© 2026 ScrollManna. All rights reserved. Bible versions, quotes, music, videos and podcasts belong to their own publishers and authors, or are in the public domain.</small></p>
     <p><small>${esc(ESV.copyright)} <a target="_blank" rel="noopener" href="https://www.esv.org/">www.esv.org</a></small></p>`);
@@ -1805,6 +1805,20 @@ async function switchReminder(box) {
   catch { remind.on = box.checked = false; keepRemind(); remindNote('That did not work. Check your connection and try again.'); }
 }
 const timeOf = t => new Date(`2026-01-01T${t}`).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+// Tells the server once a day that a device opened Manna, and whether it was the first time. Nothing else goes along, and
+// this device only remembers the day. Three seconds, and no robots, so that a glance by a search engine is no visitor.
+async function countVisit() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (location.origin !== 'https://scrollmanna.com' || PREVIEW || document.hidden || navigator.webdriver || /bot|crawl|spider|preview/i.test(navigator.userAgent)) return;
+  try {
+    const last = localStorage.getItem('manna-visit');
+    if (last === today) return;
+    localStorage.setItem('manna-visit', today);  // first, so that two open tabs count once
+    await post('/visit', { first: !last }).catch(() => last ? localStorage.setItem('manna-visit', last) : localStorage.removeItem('manna-visit'));
+  } catch {}  // a browser that keeps nothing would count again every time
+}
+setTimeout(countVisit, 3000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(countVisit, 3000); });
 const remindBox = () => !REMINDER || PREVIEW ? '' : `<h2>Daily reminder</h2>${canRemind() ? `<label class="switch"><input type="checkbox" id="remind" ${remind.on ? 'checked' : ''}> Send me a verse every day</label>
     <label class="switch">Time <input type="time" id="remind-time" value="${remind.time}" required></label><p id="remind-note" role="status">${remind.on ? `You will get a verse every day at ${esc(timeOf(remind.time))}.` : ''}</p>`
   : `<p>${inApp ? 'This device cannot get notifications from Manna.' : 'On an iPhone, save Manna to your home screen first and open it from there. Then you can switch it on here.'}</p>`}`;

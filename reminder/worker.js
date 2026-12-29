@@ -2,6 +2,7 @@
 // A notification carries no words: it only wakes Manna on the phone, and sw.js there picks the verse of the day.
 // Kept for each device: the address its browser gave out for notifications, the time, the time zone. No name, no account.
 // It also keeps the profile of whoever links their devices, see link.js. That arrives locked, and the key never comes here.
+// And it counts the devices that open Manna, see Visits.
 import { DurableObject } from 'cloudflare:workers';
 
 const SITE = 'https://scrollmanna.com';
@@ -112,6 +113,35 @@ export class Profile extends DurableObject {
   async alarm() { await this.drop(); }  // nobody has asked for it in over a year
 }
 
+// How many devices open Manna. Each says so once a day, and whether it was the first time; it sends nothing that tells one
+// from another, so only sums are kept. Days are counted in UTC, here and in app.js.
+const VISITS_KEY = '4edb01e25a835bf3846f3d8c295d0d2e6fad5f9fbb4514971a1525013a9fbd01';  // SHA-256 of the key in the owner's private link
+const dayOf = t => new Date(t).toISOString().slice(0, 10);
+export class Visits extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS days (day TEXT PRIMARY KEY, seen INTEGER NOT NULL, fresh INTEGER NOT NULL)');
+  }
+  add(first) { this.sql.exec('INSERT INTO days VALUES (?, 1, ?) ON CONFLICT (day) DO UPDATE SET seen = seen + 1, fresh = fresh + excluded.fresh', dayOf(Date.now()), first ? 1 : 0); }
+  list() { return this.sql.exec('SELECT * FROM days ORDER BY day').toArray(); }
+}
+// The owner's page with the numbers.
+export function visitsPage(rows, now = Date.now()) {
+  const known = new Map(rows.map(r => [r.day, r])), at = n => known.get(dayOf(now - n * 864e5)) || { seen: 0, fresh: 0 };
+  const total = rows.reduce((n, r) => n + r.fresh, 0), num = n => n.toLocaleString('en-US'), start = rows[0]?.day;
+  const name = n => new Date(now - n * 864e5).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const days = [...Array(30).keys()].filter(n => n === 0 || start && dayOf(now - n * 864e5) >= start), most = Math.max(1, ...days.map(n => at(n).seen));
+  const table = days.map(n => { const d = at(n); return `<tr><th>${n ? name(n) : 'Today'}<td>${num(d.seen)}<td>${num(d.fresh)}<td class="bar"><i style="width:${Math.round(100 * d.seen / most)}%"></i>`; }).join('');
+  return `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Manna visitors</title>
+<style>body{margin:0;background:#fdf3e3;color:#3b1a2e;font:17px/1.5 system-ui,sans-serif}main{max-width:560px;margin:auto;padding:32px 20px}h1{font-size:26px;margin:0 0 20px}
+.big{display:flex;gap:12px}.big p{flex:1;margin:0;padding:14px;border-radius:16px;background:#fff}.big b{display:block;font-size:32px;line-height:1.2}table{width:100%;margin:28px 0;border-collapse:collapse}
+th{text-align:left;font-weight:500;white-space:nowrap}td{text-align:right}th,td{padding:8px 10px 8px 0;border-bottom:1px solid #3b1a2e22}.bar{width:34%;padding-right:0}.bar i{display:block;height:12px;border-radius:6px;background:#d9694f}small{opacity:.8}</style>
+<main><h1>Manna visitors</h1><div class="big"><p><b>${num(at(0).seen)}</b>today</p><p><b>${num(total)}</b>devices in all</p></div>
+<table><tr><th>Day<td>Devices<td>New<td class="bar">${table}</table>
+<p><small>Counted since ${start ? new Date(start).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : 'today'}. A phone and a computer count as two, and so do Safari and the home screen app. Someone who clears their browser counts as new again. A day begins at midnight UTC.</small></p></main></html>`;
+}
+
 const proper = zone => { try { new Intl.DateTimeFormat('en-US', { timeZone: zone }); return zone.length < 60; } catch { return false; } };
 export default {
   async fetch(request, env) {
@@ -119,6 +149,11 @@ export default {
     const headers = { 'Access-Control-Allow-Origin': SITE, 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin', 'Cache-Control': 'no-store' };
     const say = (status, body) => Response.json(body, { status, headers });
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+    if (request.method === 'GET' && pathname === '/visits') {
+      const given = new TextEncoder().encode(new URL(request.url).searchParams.get('key') || ''), hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', given))].map(b => b.toString(16).padStart(2, '0')).join('');
+      if (hash !== VISITS_KEY) return new Response('Not found', { status: 404 });
+      return new Response(visitsPage(await env.VISITS.get(env.VISITS.idFromName('all')).list()), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'" } });
+    }
     if (request.headers.get('Origin') !== SITE) return say(403, { error: 'Only for Manna' });
     if (request.method === 'POST' && pathname.startsWith('/profile/')) {
       if (!(await env.LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') || '' })).success) return say(429, { error: 'Too often' });
@@ -132,6 +167,13 @@ export default {
       if (pathname !== '/profile/write' || !Number.isInteger(o.after) || o.after < 0 || typeof o.data !== 'string' || !/^[\w-]{20,}$/.test(o.data)) return say(400, { error: 'Not a profile' });
       const p = await profile.write(o.after, o.data);
       return p ? say(p.late ? 409 : 200, p) : say(404, { error: 'No such profile' });
+    }
+    if (request.method === 'POST' && pathname === '/visit') {
+      if (!(await env.LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') || '' })).success) return say(429, { error: 'Too often' });
+      const said = await request.text();
+      if (said !== '{"first":true}' && said !== '{"first":false}') return say(400, { error: 'Not a visit' });
+      await env.VISITS.get(env.VISITS.idFromName('all')).add(said.includes('true'));
+      return say(200, { ok: true });
     }
     const book = env.BOOK.get(env.BOOK.idFromName('all'));
     if (request.method === 'GET' && pathname === '/key') return say(200, { key: await book.key() });
