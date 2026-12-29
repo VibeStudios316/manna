@@ -522,6 +522,8 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 #parts .gone { padding:10px 0 10px 54px; border-bottom:1px solid var(--line); }
 /* A phone held sideways: the buttons stand at the right, because in a row they would lie over the text. */
 @media (max-height:480px) and (min-width:560px) {
+  :root { --gap:max(4px, calc(env(safe-area-inset-bottom) - 6px)); }  /* the page reaches behind the home line there, see cover() */
+  #kinds { padding-right:max(16px, env(safe-area-inset-right)); }
   [data-buttons=under] .acts, [data-buttons=under] .card.upright .acts { translate:none; left:auto; right:max(12px, env(safe-area-inset-right)); top:calc(var(--bar) + var(--more)); bottom:var(--dock); display:grid; align-content:center; gap:6px; }
   [data-buttons=under] .short .acts { grid-template-columns:auto auto; }
   [data-buttons=under] .card:not(.upright) .body { padding:calc(var(--bar) + var(--more) + 2px) 76px calc(var(--dock) + 4px); gap:5px; }

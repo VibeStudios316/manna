@@ -208,7 +208,8 @@ function dimMoon(el) {
 }
 let resized;
 function refit() { cards.forEach(c => c.full && (isVideo(c.item) ? dimMoon : fit)(c.el)); if (live) place(live, shortCard); if (spare?.holds) place(spare, cards.find(c => c.item.video === spare.holds && c.full)); }
-addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(refit, 150); });
+let drawnFor = innerWidth;
+addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(() => { if (drawnFor !== innerWidth) repaint(true); drawnFor = innerWidth; refit(); }, 150); });  // the pictures are drawn for the width
 document.fonts?.ready.then(() => cards.forEach(c => c.full && !isVideo(c.item) && fit(c.el)));
 function empty(card) {
   card.el.textContent = ''; card.full = false;
@@ -391,7 +392,13 @@ function edge() {
   old?.remove(); document.body.append(el);
   if (sheet.open) el.showPopover?.();
   document.querySelector('meta[name=theme-color]').content = color;
+  document.documentElement.style.backgroundColor = color;  // what a phone shows around the page
 }
+// An iPhone held sideways leaves a strip free at each side and gives it a colour of its own. There the page takes the whole screen.
+// Upright it does not, because that would move the bars.
+const lying = matchMedia('(orientation:landscape) and (max-height:500px)');
+const cover = () => { document.querySelector('meta[name=viewport]').content = `width=device-width, initial-scale=1${lying.matches ? ', viewport-fit=cover' : ''}`; };
+lying.addEventListener?.('change', cover); cover();
 new MutationObserver(edge).observe(document.documentElement, { attributeFilter: ['data-mode'] });
 for (const [id, what] of [['sheet', 'open'], ['bible', 'hidden'], ['opening', 'class']]) if ($(id)) new MutationObserver(edge).observe($(id), { attributeFilter: [what] });
 edge();
