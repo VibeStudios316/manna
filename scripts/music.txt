@@ -319,3 +319,88 @@ choir praise 6aMBsexZqp0 | The Battle Hymn of the Republic
 choir,prayer peace 7Ww7ckDgm_k | The Lord's Prayer
 holiday praise rBfvxsPOhuE | O Holy Night
 holiday gospel NyT7pYAhfiE | Go Tell It on the Mountain
+
+# From the person's own Spotify playlist, 2026-12-29.
+contemporary comfort iFvQQt6Nbh8 | By Your Side
+hymns,folk faith mQ8gqTA-F9M | Be Thou My Vision
+hymns,folk praise DvihejZAlis | How Great Thou Art (Fresh Cut Flowers)
+hymns,folk grace H3V9kzG7H_Q | Amazing Grace
+hymns,folk grace muLBn4L7Zf4 | Come Thou Fount
+worship love bLvgqqZvLZk | How He Loves (Live)
+folk hope CB2b61vBA04 | Persephone
+worship,folk hope SpKV1lInJkU | Skeleton Bones
+worship gospel IIQYq4svYwU | Death in His Grave (Live)
+contemporary love JCYDO3NTTyE | Beloved
+contemporary faith LzV-zVufYTE | Control (Somehow You Want Me)
+worship,folk gratitude wPI_DIqICP0 | 10,000 Reasons (Campfire)
+worship,folk faith CGbNDf32RCs | You Are My Vision (Campfire)
+worship,folk faith ewieJmNrgHM | Oceans (Where Feet May Fail)
+worship gospel iWzsyOYS2j4 | Lead Me to the Cross
+worship faith dy9nwe9_xzw | Oceans (Where Feet May Fail)
+worship hope iJCV_2H9xD0 | Way Maker (Live)
+contemporary strength 3rm5U4wb85g | Let the Waters Rise
+hymns,contemporary faith c9M2uySPLXA | All to Jesus (I Surrender All)
+worship praise jqwFP1Nk1MI | What a Miracle (with Chris Brown and Leeland)
+worship praise q1SXPODm0uE | Lion and the Lamb (Live), Leeland
+worship hope G4aGHSYzAGc | Tears of the Saints
+contemporary love P5AkNqLuVgY | Give Me Your Eyes
+contemporary grace eKyY8zfjBMQ | Remind Me Who I Am
+worship,contemporary gospel 1TeDhUjsoq4 | My Savior My God
+contemporary comfort 6T6TfGXpv6s | You Know Where to Find Me
+contemporary faith 051DCs1Nw-0 | Out of My Hands
+contemporary grace ZuJWQzjfU3o | Hello, My Name Is
+contemporary praise Y8R9ZPT2T-I | He Reigns
+contemporary,rock faith WjZ01FcK0yk | We Believe
+worship,folk hope Sqy1a_Gz0zQ | Beautiful Things (Acoustic)
+worship gospel m1fEJC0JtBw | Death Was Arrested (with Seth Condrey)
+worship gospel BD_GMwH0O7Q | Sweetly Broken, Jeremy Riddle
+worship praise cej4vn4sWtE | Jesus Be the Name (with Tiffany Hudson)
+folk,contemporary hope Bxq3ucw9oNs | Thief in the Night (with Gable Price)
+hymns love WGE22cIjGQI | Here Is Love
+hymns gospel ppX_QE3B6dw | Lamb of God
+worship gospel 3TtAyiYBCCs | Finished Work of Christ (Live)
+worship gratitude Qz_AzjrX-Wo | The Lord Is Good (Teth)
+worship grace qA49kDdrNPQ | The Mercy of God
+hymns,worship gospel xOdc4T10NPk | Nothing but the Blood
+hymns,worship love ZrRnheA1r80 | How Deep the Father’s Love for Us (Live)
+hymns,worship gospel td6Z5FtPE8A | Jesus Paid It All (Live)
+worship praise SYQVyDoZtts | Praise God (Live)
+hymns,folk comfort S9r9W3EoKy4 | Just a Closer Walk with Thee
+hymns,folk faith vlJQ8rUbzig | Take My Life and Let It Be
+hymns,folk grace JagILxifB3k | Come Thou Fount
+contemporary strength TfiYWaeAcRw | Shoulders
+contemporary comfort HdtuYVU5h8o | Whisper and the Wind
+contemporary hope 8RIZlNYl4ok | Rise Up (Lazarus)
+contemporary hope CPKyTY71iRM | There Will Be a Day
+rock faith Hl_V4Q9VXuA | Oceans (Punk Version)
+worship hope KwX1f2gYKZ4 | Graves into Gardens (Live, with Brandon Lake)
+worship,folk love 1wqefV-I5KU | Born from Love
+worship gratitude tHp8eThI2qk | Jesus, Thank You (with Brook Hills Music)
+worship faith qqd4ZnYOgX0 | Help My Unbelief
+contemporary gospel R4TJRhTUxzY | High Priest (with Haddon)
+contemporary grace 5fSVWVYkh2A | The Truth
+contemporary hope vcwJ3lOdNdw | Here and Heaven
+contemporary grace BlndNHsOLUM | Only Grace
+contemporary faith hdJXHCeHwe0 | Unashamed
+worship praise DciMh_ciwkk | Psalm 34 (Taste and See)
+hymns,worship gospel h2ld1wI2hT8 | In Christ Alone
+worship comfort Dl9a7sE4bcM | Sovereign over Us
+# Artists like those, chosen by Claude.
+worship,rock gospel 8DWKNUR1ejg | Made Alive (Live)
+worship,folk gospel cq7U46TFwjM | Mediator
+worship,folk grace LIvwHh1k32I | Grace Alone
+contemporary grace r2zhf2mqEMI | Come As You Are
+worship,folk praise hpb02shcAis | Great Are You Lord
+worship love aZyvhtvNO4I | Reckless Love (Live)
+worship love djrY_eFDOwE | Good Good Father (with Pat Barrett)
+folk,contemporary comfort 61Wm_qlVD4Q | Brother (with Gavin DeGraw)
+contemporary prayer yLr6G8Xy5uc | Lead Me
+folk,worship praise PSThaAhIlJE | Poetry (Live)
+folk hope k6acBdlcRCo | Headed for the Hills
+folk,gospel prayer sR1MoY3DCu8 | Empty Me Out
+worship grace XxkNj5hcy5E | No Longer Slaves (Live), Jonathan and Melissa Helser
+rock,contemporary prayer XXoNvo1xUyY | I Need You
+folk faith zaA_tKxXHAo | High Enough (with Propaganda)
+hymns,worship gospel VNWnGoNEmL4 | Hallelujah! What a Savior
+contemporary love y8BBCYFAYRI | You Love Me Anyway
+worship praise ga057VTHdP0 | A Thousand Hallelujahs (Live)

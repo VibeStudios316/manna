@@ -35,7 +35,14 @@ MUSIC = {'Alan Jackson - Topic', 'Alison Krauss - Topic', 'Andrae Crouch - Topic
          'The Choir of Trinity College Cambridge', 'The Clark Sisters - Topic', 'The Collingsworth Family', 'The Corner Room', 'The Worship Initiative - Topic',
          'Thousand Foot Krutch', 'for KING + COUNTRY', 'We Are Messengers', 'Jon Reddick', 'Peter Burton', 'ELEVATION RHYTHM', 'Lauren Daigle', 'MercyMe',
          'Micah Tyler', 'Cochren & Co.', 'Forrest Frank', 'Phil Wickham', 'CeCe Winans', 'Elevation Worship',
-         'Norton Hall Band - Topic', 'Fernando Ortega - Topic', 'Anthem Lights'}
+         'Norton Hall Band - Topic', 'Fernando Ortega - Topic', 'Anthem Lights',
+         'Tenth Avenue North', 'Tenth Avenue North - Topic', 'Aaron Strumpel', 'Aaron Strumpel - Topic', 'John Mark McMillan', 'John Mark McMillan - Topic',
+         'Rend Collective', 'Rend Collective - Topic', 'Hillsong UNITED', 'Hillsong UNITED - Topic', 'Leeland', 'Leeland - Topic',
+         'Bethel Music', 'Aaron Shust', 'Matthew West - Topic', 'Gungor', 'North Point Worship', 'Kings Kaleidoscope - Topic',
+         'Life.Church Worship', 'Stillcreek', 'Stillcreek - Topic', 'Igniter Music - Topic', 'Olivia Dyer', 'Paul Zach',
+         'Paul Zach - Topic', 'Grace Graber - Topic', 'Jimmy Clifton', 'Megan Woods', 'Ghost Ship', 'The Modern Post - Topic',
+         'Cory Asbury', 'Housefires', 'NEEDTOBREATHE', 'Mission House', 'Jess Ray', 'Gable Price and Friends',
+         'Sidewalk Prophets', 'Brooke Ligertwood'}
 NAMES = {'United States Air Force Singing Sergeants - Topic': 'U.S. Air Force Band Singing Sergeants', 'USAF The Singing Sergeants - Topic': 'U.S. Air Force Band Singing Sergeants',
          'The United States Air Force Band': 'U.S. Air Force Band', 'US Navy Band Sea Chanters Chorus - Topic': 'U.S. Navy Band Sea Chanters', 'United States Navy Band': 'U.S. Navy Band',
          'wheatoncollege': 'Wheaton College', 'LaityLodge': 'Laity Lodge', 'Regent College (Vancouver, BC)': 'Regent College',
@@ -48,7 +55,11 @@ NAMES = {'United States Air Force Singing Sergeants - Topic': 'U.S. Air Force Ba
          'SovereignGraceMusic': 'Sovereign Grace Music', 'KingsCollegeChoir': "King's College Choir", 'AnneWilsonVEVO': 'Anne Wilson', 'BrandonLakeVEVO': 'Brandon Lake',
          'TobyMacVEVO': 'TobyMac', 'JamieMacDonaldVEVO': 'Jamie MacDonald', 'JosiahQueenVEVO': 'Josiah Queen', 'LeannaCrawfordVEVO': 'Leanna Crawford',
          'MeganWoodsVEVO': 'Megan Woods', 'BenFullerVEVO': 'Ben Fuller', 'CAINVEVO': 'CAIN', 'taurenwellsVEVO': 'Tauren Wells', 'LOST & FOUND': 'Lost & Found',
-         'Jervis Campbell': 'Andrew Ripp & Jervis Campbell', 'Hymns of Grace': 'Grace Community Church'}
+         'Jervis Campbell': 'Andrew Ripp & Jervis Campbell', 'Hymns of Grace': 'Grace Community Church',
+         'tenthavenuenorthVEVO': 'Tenth Avenue North', 'MIKESCHAIR - Topic': 'Mikeschair', 'brandonheathVEVO': 'Brandon Heath', 'JasonGrayVEVO': 'Jason Gray',
+         'NewsboysVEVO': 'Newsboys', 'Vineyard': 'Vineyard Worship', 'bodiebodieVEVO': 'Bodie', 'Shane & Shane - Topic': 'Shane and Shane',
+         'CITIZENS': 'Citizens', 'CrowderVEVO': 'Crowder', 'AllSonsDaughtersVEVO': 'All Sons & Daughters', 'SanctusRealVEVO': 'Sanctus Real',
+         'LizViceVEVO': 'Liz Vice', 'GrayHavensMusic': 'The Gray Havens', 'Ascend The Hill - Topic': 'Ascend the Hill'}
 SHOWS = [('Ask Pastor John', 'https://feed.desiringgod.org/ask-pastor-john.rss', 'wisdom'),
          ('Renewing Your Mind', 'https://renewingyourmind.ligonier.org/rss', 'faith'),  # the old feed, feeds.ligonier.org, stopped in 2024 and names this one
          ('Things Unseen with Sinclair Ferguson', 'https://thingsunseen.libsyn.com/rss', 'comfort'),
