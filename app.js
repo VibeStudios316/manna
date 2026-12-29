@@ -2136,7 +2136,8 @@ const yv = new YouVersion(store), marks = new Marks(reader, yv, keepReader);
 let rows = [];  // the verses on the page
 for (const i of reader.saved) all.set(i.id, i);
 let picked = new Set();
-const yvReady = PREVIEW ? Promise.resolve() : Promise.race([yv.start(), new Promise(r => setTimeout(r, 1500))]);
+const yvStart = PREVIEW ? Promise.resolve() : yv.start(), yvReady = Promise.race([yvStart, new Promise(r => setTimeout(r, 1500))]);
+yvStart.then(ok => { if (ok && !$('bible').hidden && !$('account') && $('bible').scrollTop < 200) drawChapter(); });  // it came late
 const shelf = book => reader.version.shelf?.[codeOf(book)];  // what another version has for a book
 const chaptersIn = book => shelf(book)?.[1] || search.verses.reduce((n, v) => v.book === book ? Math.max(n, v.chapter) : n, 0);
 const niceBook = book => shelf(book)?.[0] || (book === 'Psalm' ? 'Psalms' : book);

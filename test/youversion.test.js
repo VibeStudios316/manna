@@ -25,6 +25,18 @@ test('signing in goes there, hands the state back, then trades the code', async 
   assert.deepEqual(yv.user, { id: 'u1', name: 'Zoë' });
   await assert.rejects(yv.finish(`?state=${encodeURIComponent(state)}&code=c`), /already been used/);
 });
+test('YouVersion stays in the Bible section when its key cannot be loaded this time', async () => {
+  const store = box(); let up = false, asked = 0;
+  globalThis.fetch = async () => { asked++; if (!up) throw new TypeError('offline'); return answer(200, { key: 'K' + asked, back: 'https://x.test/' }); };
+  const first = new YouVersion(store); setTimeout(() => { up = true; }, 15);
+  assert.equal(await first.start(10), true);  // a late key still counts
+  up = false;
+  const next = new YouVersion(store);
+  assert.equal(await next.start(), true); assert.equal(next.key, first.key); assert.equal(next.back, 'https://x.test/');
+  up = true; await next.fetchKey(); assert.equal(next.key, 'K' + asked); assert.equal(next.read('yv-app').key, next.key);
+  globalThis.fetch = async () => answer(404, {});
+  assert.equal(await new YouVersion(box()).start(10), false);  // a copy of the app without a key
+});
 test('an old sign-in is renewed once, also when two things ask', async () => {
   const { yv, calls } = make(u => u.pathname === '/auth/token' ? answer(200, { access_token: 'B', refresh_token: 'S', expires_in: 3599 }) : answer(204));
   session(yv, -1);

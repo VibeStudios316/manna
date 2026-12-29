@@ -10,9 +10,23 @@ class YouVersion {
   read(k) { try { return JSON.parse(this.store?.getItem(k)); } catch { return null; } }
   write(k, v) { if (v === null) this.store?.removeItem(k); else this.store?.setItem(k, JSON.stringify(v)); }
   // back is the address registered at YouVersion that a sign-in comes back to, see deploy.yml.
-  async start() {
-    try { const r = await fetch('youversion.json'); if (r.ok) ({ key: this.key = '', back: this.back } = await r.json()); } catch {}
+  // The app key is kept, so that a slow or lost connection does not take YouVersion out of the Bible section. A newer one is
+  // fetched behind it. Without one, it tries a few times.
+  async start(pause = 3000) {
+    const old = this.read('yv-app');
+    if (old?.key) { ({ key: this.key, back: this.back } = old); this.fetchKey(); return true; }
+    for (let n = 0; n < 4 && !await this.fetchKey(); n++) await new Promise(r => setTimeout(r, pause * (n + 1)));
     return !!this.key;
+  }
+  // True once it is known whether there is a key.
+  async fetchKey() {
+    try {
+      const r = await fetch('youversion.json');
+      if (!r.ok) return r.status === 404;
+      const { key = '', back } = await r.json();
+      if (key) { this.key = key; this.back = back; this.write('yv-app', { key, back }); }
+      return true;
+    } catch { return false; }
   }
 
   // ---------- sign-in (OAuth with PKCE, so there is no secret) ----------
