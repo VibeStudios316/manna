@@ -216,10 +216,14 @@ class Marks {
   send() { return this.sending ||= this.sendAll().finally(() => { this.sending = null; }); }
   async sendAll() {
     this.owner();
-    for (let k; k = Object.keys(this.s.queue)[0];) {
+    const refused = new Set();  // versions YouVersion takes no highlights for: they must not hold up the others, or what comes in
+    for (let k; k = Object.keys(this.s.queue).find(k => !refused.has(k.split('/')[0]));) {
       const color = this.s.queue[k], [version, verse] = k.split('/');
       try { await this.yv.highlight(version, verse, color); }
-      catch (e) { if (![400, 404, 422].includes(e.status)) throw e; }  // YouVersion will never take this one, so do not hold up the rest
+      catch (e) {
+        if (e.status === 403) { refused.add(version); continue; }
+        if (![400, 404, 422].includes(e.status)) throw e;
+      }  // YouVersion will never take this one, so do not hold up the rest
       if (this.s.queue[k] === color) delete this.s.queue[k];  // unless it was changed again meanwhile
       this.keep();
     }

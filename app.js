@@ -1938,6 +1938,8 @@ $('page').addEventListener('click', e => {
   if (b.id === 'languages') languagePage();
   if (b.id === 'all-tongues') { const top = sheet.scrollTop; tongues(true); sheet.scrollTop = top; }
   if (b.dataset.language) versionPage(b.dataset.language);
+  if (b.id === 'sync-now') syncTold(b);
+  if (b.id === 'allow-marks') signIn();
   if (b.id === 'sign-out') { yv.signOut(); sheet.close(); drawChapter(); toast('Signed out. Your highlights stay on this device.'); }
   if (e.target.id === 'settings-too') settingsPage();
   if (e.target.id === 'arrange-too') sectionsPage();
@@ -2361,36 +2363,61 @@ function follow() {
 $('tape').querySelector('input').oninput = e => { if (tape?.url && tape.a.duration) { tape.a.currentTime = tape.a.duration * e.target.value / 1000; follow(); } };
 for (const t of ['touchmove', 'wheel', 'keydown']) $('bible').addEventListener(t, () => { handled = Date.now(); }, { passive: true });
 
-let told = false, syncing;
+let told = false, syncing, unsynced = null;  // unsynced: why the last sync did not work
 const synced = {};  // chapter -> when, so that leafing through the Bible does not use up YouVersion's requests
-function syncMarks() {
+const syncable = () => !!yv.key && !!yv.user && !reader.version.esv && !reader.version.api;
+const waiting = () => Object.keys(reader.queue).some(k => k.startsWith(`${reader.version.id}/`));
+function saySync() {
+  const b = $('account');
+  if (!b || !yv.user) return;
+  b.dataset.allow = unsynced === 403 ? 'yes' : '';
+  b.textContent = !syncable() ? `${reader.version.abbr} highlights stay in Manna` : unsynced === 401 ? 'Sign in with YouVersion' : unsynced === 403 ? 'Allow highlights in YouVersion' : unsynced ? 'Highlights will sync later' : 'Highlights synced';
+}
+function syncMarks(wait = 60e3) {
   clearTimeout(syncing);
-  if (!yv.key || !yv.user || reader.version.esv || reader.version.api) return;
+  if (!syncable()) return saySync();
   const k = `${reader.version.id}/${code(reader.book, reader.chapter)}`;
-  if (Date.now() - synced[k] < 10 * 60e3 && !Object.keys(reader.queue).length) { if ($('account')) $('account').textContent = 'Highlights synced'; return; }
+  if (Date.now() - synced[k] < wait && !waiting()) return saySync();
   syncing = setTimeout(syncNow, 1500, k);
 }
 async function syncNow(k) {
   const { version, book, chapter } = reader;
   try {
     await marks.sync(version.id, code(book, chapter));
-    told = false; synced[k] = Date.now();
-    if ($('account')) $('account').textContent = 'Highlights synced';
-    if (reader.version.id === version.id && reader.book === book && reader.chapter === chapter) paint();
+    told = false; unsynced = null; synced[k] = Date.now();
+    if (reader.version.id === version.id && reader.book === book && reader.chapter === chapter) { paint(); saySync(); }
   } catch (e) {
-    const b = $('account');
-    if (b) b.dataset.allow = e.status === 403 ? 'yes' : '';
-    if (b) b.textContent = e.status === 401 ? 'Sign in with YouVersion' : e.status === 403 ? 'Allow highlights in YouVersion' : 'Highlights will sync later';
+    unsynced = e.status || 1; saySync();
+    if ($('account') && unsynced === 401) $('account').textContent = 'Sign in with YouVersion';
     if (told || ![401, 403].includes(e.status)) return;
     told = true;
     toast(e.status === 401 ? 'Please sign in to YouVersion again' : 'YouVersion has not allowed Manna to use your highlights');
   }
 }
-addEventListener('online', () => { if (!$('bible').hidden && search.verses.length) syncMarks(); });
+const syncAgain = () => { if (!$('bible').hidden && search.verses.length) syncMarks(5e3); };
+addEventListener('online', syncAgain);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncAgain(); });  // back from the Bible App
 const signIn = () => yv.signIn(location.href.startsWith(HOME) && yv.back || new URL('signin.html', location.href.split('#')[0]).href).catch(() => toast('Sign-in could not start. Try again.'));
-function accountPage() {
+function accountPage(say = '') {
+  const v = reader.version, here = `${niceBook(reader.book)} ${reader.chapter} in the ${v.abbr}`, wait = Math.ceil(yv.resting() / 60e3);
   open(`<h1>YouVersion</h1><p>${yv.user.name ? `Signed in as ${esc(yv.user.name)}.` : 'You are signed in.'} Highlights you make here also show in the Bible App, and the other way around, in the same Bible version.</p>
-    <button type="button" class="more" id="sign-out">Sign out</button>`);
+    <p role="status">${esc(say || (!syncable() ? `The ${v.abbr} does not come from YouVersion here, so its highlights stay in Manna. Pick another version, such as the NIV, to see your highlights from the Bible App.`
+    : wait ? `YouVersion is not answering at the moment. Try again in ${wait === 1 ? 'a minute' : `${wait} minutes`}.` : unsynced ? 'The last sync did not work.' : `You are in ${here}.`))}</p>
+    ${syncable() ? '<button type="button" class="more" id="sync-now">Sync now</button>' : ''}
+    <button type="button" class="more" id="allow-marks">Allow highlights again</button><button type="button" class="more" id="sign-out">Sign out</button>
+    <p>No highlights from the Bible App? Tap “Allow highlights again” and leave the highlights switch on when YouVersion asks.</p>`);
+}
+// Fetches the open chapter's highlights and says what came of it.
+async function syncTold(b) {
+  const { version: v, book, chapter } = reader, passage = code(book, chapter), here = `${niceBook(book)} ${chapter} in the ${v.abbr}`;
+  b.disabled = true; b.textContent = 'Syncing…';
+  clearTimeout(syncing);
+  await syncNow(`${v.id}/${passage}`);
+  if (!sheet.open || !b.isConnected) return;
+  if (!yv.user) { sheet.close(); return drawChapter(); }
+  const n = Object.keys(reader.colors).filter(k => k.startsWith(`${v.id}/${passage}.`)).length;
+  accountPage(!unsynced ? `Synced. ${here}: ${n ? `${n} highlighted verse${n === 1 ? '' : 's'}.` : 'no highlights in YouVersion.'}`
+    : unsynced === 403 ? 'YouVersion says that Manna may not see your highlights. Tap “Allow highlights again”.' : unsynced === 401 ? 'YouVersion wants you to sign in again. Tap “Allow highlights again”.' : '');
 }
 let versions = {}, languages = null, names = null;  // versions by language, how many there are, and what the languages are called
 const base = v => (v.tag || 'en').split('-')[0];

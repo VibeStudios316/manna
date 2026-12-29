@@ -65,6 +65,15 @@ test('changes wait until YouVersion can be told, and its own highlights come in'
   assert.deepEqual(state.queue, {});
   assert.deepEqual(state.colors, { '3034/JHN.3.16': 'b4ffc1', '3034/JHN.3.17': 'b4ffc1' });  // theirs replaces the chapter
 });
+test('a version YouVersion takes no highlights for does not hold up the others', async () => {
+  const { yv } = make((u, o) => o.method === 'POST' ? answer(JSON.parse(o.body).highlight.bible_id === 116 ? 403 : 201, {}) : answer(200, { data: [{ bible_id: 111, passage_id: 'JHN.3.16', color: 'b4ffc1' }] }));
+  const state = {}, m = new Marks(state, yv, () => {});
+  session(yv); m.owner();
+  m.set(116, ['JHN.3.1'], 'ffec5b'); m.set(111, ['JHN.3.2'], 'ffec5b');
+  await m.sync(111, 'JHN.3');
+  assert.deepEqual(state.queue, { '116/JHN.3.1': 'ffec5b' });
+  assert.equal(m.color(111, 'JHN.3.16'), 'b4ffc1'); assert.equal(m.color(116, 'JHN.3.1'), 'ffec5b');
+});
 test('a second account does not get the first one’s highlights', async () => {
   const { yv, calls } = make((u, o) => answer(200, { data: [] }));
   const state = {}, m = new Marks(state, yv, () => {});

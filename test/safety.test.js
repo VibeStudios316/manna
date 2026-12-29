@@ -31,3 +31,7 @@ test('every animation in the stylesheet has its own name', () => {
   const names = [...fs.readFileSync(`${__dirname}/../style.css`, 'utf8').matchAll(/@keyframes ([\w-]+)/g)].map(m => m[1]);
   assert.deepEqual(names, [...new Set(names)]);
 });
+test('every script can be read by a browser', () => {
+  const { Script } = require('node:vm'), fs = require('node:fs'), path = require('node:path'), root = path.join(__dirname, '..');
+  for (const f of ['move', 'scenes', 'taste', 'search', 'youversion', 'link', 'app', 'sw']) new Script(fs.readFileSync(path.join(root, f + '.js'), 'utf8'), { filename: f + '.js' });
+});
