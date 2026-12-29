@@ -165,7 +165,7 @@ function fill(card) {
   const i = card.item, v = taste.votes[i.id]?.v || 0;
   if (i === END) { card.el.innerHTML = `${drawScene(card.bg)}<div class="body">${ending()}</div>`; card.full = true; return fit(card.el); }
   card.el.innerHTML = `${drawScene(card.bg)}
-    <div class="body"><p class="kind">${KINDS[i.kind].one}${tag(i)}</p>${card.waits ? `<p class="by">Opening ${esc(i.ref)}…</p>` : BODY[i.kind](i, card.bg)}</div>
+    <div class="body"><p class="kind">${card.bg.daily === Taste.day(new Date()) ? 'Today’s verse' : KINDS[i.kind].one}${tag(i)}</p>${card.waits ? `<p class="by">Opening ${esc(i.ref)}…</p>` : BODY[i.kind](i, card.bg)}</div>
     <div class="acts">
       ${i.kind === 'short' && !PREVIEW ? '<button type="button" data-do="pause"></button>' : ''}${isVideo(i) && !PREVIEW ? `<button type="button" data-do="sound" aria-pressed="${!heardIn(card)}" aria-label="Mute">${icon(heardIn(card) ? LOUD : QUIET)}</button>` : ''}
       <button type="button" data-do="up" aria-pressed="${v === 1}" aria-label="More like this">${icon(THUMB)}</button>
@@ -328,9 +328,17 @@ function bringBack() {
   cards[at].el.scrollIntoView({ behavior: 'instant' });
   return true;
 }
+// The first time the feed is opened on a day, it begins with the verse of the day, which is also the one in the reminder.
+let verses = [];  // as they came, in the Berean Standard Bible
+function dayVerse() { const v = verses.length && Taste.verseOf(verses); return v && !taste.hides?.(v) && !taste.skip.includes(v.id) && taste.votes[v.id]?.v !== -1 ? all.get(v.id) : undefined; }
 function restart(first) {
   clearFeed();
-  if (first) { taste.took(first); add(first); }
+  const today = Taste.day(new Date()), verse = !only && !theme && dayVerse();
+  if (!first && verse && note('manna-verse') !== today) first = verse;
+  if (first) {
+    taste.took(first);
+    if (first === verse) { note('manna-verse', today); add(first, dayBackdrop(today)); } else add(first);
+  }
   more();
 }
 function clearFeed() {
@@ -395,7 +403,7 @@ function setLook(name) {
 function repaint(same) {  // same: the pictures stay, in their colours for light or dark mode
   lastBgs = [];
   for (const c of cards) {  // new colours, without stopping what is playing
-    if (!same) c.bg = backdrop(lastBgs);
+    if (!same) c.bg = c.bg.daily ? dayBackdrop(c.bg.daily) : backdrop(lastBgs);
     lastBgs = [...lastBgs, c.bg].slice(-6);
     dress(c);
     const scene = c.el.querySelector('.scene');
@@ -827,7 +835,7 @@ let lastDay = new Date().getDate();
 document.addEventListener('visibilitychange', () => {  // left open overnight
   if (document.hidden || lastDay === new Date().getDate()) return;
   lastDay = new Date().getDate();
-  loadBooks().then(() => { if (only === 'devotional') restart(); });
+  loadBooks().then(() => { if (only === 'devotional' || !only && !theme && !onAir && !tube.small && !sheet.open && $('bible').hidden) restart(); });
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) taste.visit(); });
 document.addEventListener('visibilitychange', () => rest(document.hidden || sheet.open || !$('bible').hidden));
@@ -1096,10 +1104,13 @@ const licence = ({source, licence: l}) => /^licenses\/by/.test(l)
   ? `Shared by ${esc(source)} under the <a target="_blank" rel="noopener" href="https://creativecommons.org/${esc(l)}/">Creative Commons Attribution${l.includes('by-sa') ? '-ShareAlike' : ''} ${esc(l.split('/')[2])}</a> license.`
   : `Sung or played by ${esc(source)} and in the public domain.`;
 const label = i => isVideo(i) || i.audio ? i.source : i.theme;
+// What a shared card is called: "Check out this short".
+const NAMED = { short: 'this short', video: 'this video', devotional: 'this devotional', verse: 'this verse', podcast: 'this podcast', author: 'this quote', prayer: 'this prayer', hymn: 'this hymn' };
+const named = i => i.live ? 'this radio station' : i.kind === 'music' && i.links ? 'these radio stations' : i.kind === 'music' ? 'this song' : i.kind === 'verse' && /[-–,]/.test(i.ref?.split(':')[1] || '') ? 'these verses' : NAMED[i.kind] || 'this';
 // Sharing sends one sentence with a link to that very card. In a link, a verse from the Bible tab is written as b-John_3:16.
 const site = () => location.origin === OLD && !Move.ready ? OLD + '/manna/' : HOME;
 async function share(i) {
-  const text = `I’m using Manna, check it out at ${site()}#read=${encodeURI(i.id.replace(/ /g, '_'))}`;
+  const text = `Check out ${named(i)}: ${site()}#read=${encodeURI(i.id.replace(/ /g, '_'))}`;
   try {
     if (navigator.share && !PREVIEW) return await navigator.share({ text });
     await navigator.clipboard.writeText(text); toast('Copied. Paste it anywhere to share it.');
@@ -1660,15 +1671,15 @@ function profilePage() {
     }).join('');
   const part = (t, p) => rows(p) ? `<h3>${t}</h3><ul class="bars">${rows(p)}</ul>` : '';
   const any = Object.keys(taste.w).length;
-  const { current, longest, total } = taste.streak(), days = n => `${n} ${n === 1 ? 'day' : 'days'}`;
+  const { current, longest, total, recent } = taste.streak(), days = n => `${n} ${n === 1 ? 'day' : 'days'}`;
   // The week looks ahead: at most four days that were used, then the days to come. A missed day is never shown.
-  const opened = taste.days.includes(Taste.day(new Date())), from = (opened ? 1 : 0) - Math.min(current, opened ? 4 : 3);
+  const opened = taste.days.includes(Taste.day(new Date())), back = recent.slice(0, opened ? 4 : 3).reverse();
   const week = [0, 1, 2, 3, 4, 5, 6].map(k => {
-    const n = from + k, d = new Date(); d.setHours(12); d.setDate(d.getDate() + n);
-    const used = n < 0 || n === 0 && opened;
-    return `<li class="${used ? 'used' : ''}${n ? '' : ' today'}" aria-label="${n ? d.toLocaleDateString('en', { weekday: 'long' }) : 'Today'}, ${used ? 'used' : 'still to come'}"><i>${used ? icon('<path d="m6 12.500 4 4 8-9"/>') : ''}</i>${d.toLocaleDateString('en', { weekday: 'short' })}</li>`;
+    const used = k < back.length, n = k - back.length + (opened ? 1 : 0), [y, m, day] = used ? back[k].split('-').map(Number) : [], d = used ? new Date(y, m - 1, day, 12) : new Date(), today = used ? opened && k === back.length - 1 : !n;
+    if (!used) { d.setHours(12); d.setDate(d.getDate() + n); }
+    return `<li class="${used ? 'used' : ''}${today ? ' today' : ''}" aria-label="${today ? 'Today' : d.toLocaleDateString('en', { weekday: 'long' })}, ${used ? 'used' : 'still to come'}"><i>${used ? icon('<path d="m6 12.500 4 4 8-9"/>') : ''}</i>${d.toLocaleDateString('en', { weekday: 'short' })}</li>`;
   }).join('');
-  open(`<h1>Profile</h1><section class="streak"><p><b>${current}</b> ${current === 1 ? 'day' : 'days'} in a row</p><ul>${week}</ul><p>Longest streak: ${days(longest)}<br>Days with Manna: ${total}</p></section>
+  open(`<h1>Profile</h1><section class="streak"><p><b>${current}</b> day streak</p><ul>${week}</ul><p>Longest streak: ${days(longest)}<br>Days with Manna: ${total}</p></section>
     <h2>My likes</h2>${any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}` : '<p>Nothing yet. Give a few cards a thumbs up or down and your likes will show here.</p>'}
     ${any ? '<button type="button" id="reset" class="more">Start over</button>' : ''}
     <h2>Hidden</h2><p>A thumbs down hides a card. You can look at what is hidden and bring it back.</p><button type="button" id="hidden-too" class="more">See what is hidden${hiddenCards().length ? ` (${hiddenCards().length})` : ''}</button>
@@ -2760,7 +2771,7 @@ function askTopics(box) {
     removeEventListener('resize', lift);
     taste.choose(b.id === 'topics-go' ? pressed(box) : []);
     leave(box);
-    if (taste.topics.length) restart();
+    if (taste.topics.length) restart(dayVerse());
   });
 }
 function topicsPage() { open(`<h1>Topics</h1><p>Choose what you would like more of. Your thumbs count more and more as you use them.</p>${topicList()}`); }
@@ -2775,7 +2786,7 @@ $('page').addEventListener('click', e => {
 (async () => {
   const slow = [get('devotionals', 'devotional'), get('old_soul', 'author').then(r => r.filter(i => dates.includes(i.date)))];  // large, and the feed can begin without them
   for (const rows of await Promise.all([get('gospel', 'gospel'), get('verses', 'verse'), get('bible_prayers', 'prayer'), get('author_prayers', 'prayer'), get('hymns', 'hymn'), get('proverbs', 'devotional'),
-    get('library', 'author'), get('passages', 'author'), get('shorts', 'short'), get('videos'), get('free_music', 'music'), get('radio', 'music'), get('podcasts', 'podcast')])) load(rows);
+    get('library', 'author'), get('passages', 'author'), get('shorts', 'short'), get('videos'), get('free_music', 'music'), get('radio', 'music'), get('podcasts', 'podcast')])) { if (rows[0]?.kind === 'verse' && !verses.length) verses = rows.map(({ id, text }) => ({ id, text })); load(rows); }
   if (!items.length) { opened(); $('loading').textContent = 'The feed could not load. Check your connection and open the app again.'; return; }
   for (const i of items.filter(i => i.use)) items.splice(items.indexOf(i), 1);  // a pointer to a video, not a card
   for (const i of [...played.list.map(e => e.item), ...Object.values(taste.kept).map(lapse)]) if (!all.has(i.id) || i.abbr && i.text && taste.saved.includes(i.id)) all.set(i.id, i);  // a verse saved in another version keeps its words; what has left the feed still opens from Saved and History

@@ -142,12 +142,22 @@ class Taste {
     const today = Taste.day(now);
     if (!this.days.includes(today)) { this.days.push(today); this.days.sort(); this.keep(); }
   }
-  // Days in a row up to today, or up to yesterday while today is still open, and the longest run so far.
+  // The days of a run that ends at this date, newest first. One day may be missed in between, two in a row end it.
+  run(date) {
+    const used = new Set(this.days), out = [];
+    for (let n = 0, missed = 0; missed < 2; n++) { const d = Taste.day(date, n); if (used.has(d)) { out.push(d); missed = 0; } else missed++; }
+    return out;
+  }
+  // The run up to today, which may still be open, and the longest one so far.
   streak(now = new Date()) {
-    const used = new Set(this.days), run = date => { let n = 0; while (used.has(Taste.day(date, n))) n++; return n; };
-    const before = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12);
-    const longest = Math.max(0, ...this.days.map(d => { const [y, m, n] = d.split('-').map(Number); return run(new Date(y, m - 1, n, 12)); }));
-    return { current: run(now) || run(before), longest, total: used.size };
+    const today = Taste.day(now), open = !this.days.includes(today), recent = this.run(open ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12) : now);
+    const longest = Math.max(0, ...this.days.map(d => { const [y, m, n] = d.split('-').map(Number); return this.run(new Date(y, m - 1, n, 12)).length; }));
+    return { current: recent.length, longest, total: this.days.length, recent };
+  }
+  // The verse of the day out of a list, the same for everybody. sw.js picks it the same way for the daily reminder.
+  static verseOf(list, d = new Date()) {
+    const short = list.filter(v => v.text.length < 180), day = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+    return short[day * 389 % short.length];
   }
   show(item) { this.seen[item.id] = (this.seen[item.id] || 0) + 1; this.keep(); }
   drop(item) { if (!this.skip.includes(item.id)) this.skip.push(item.id); this.keep(); }

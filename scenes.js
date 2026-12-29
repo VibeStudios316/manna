@@ -4,7 +4,7 @@
 // [by day, for dark mode], each in the order sky, low, ink, far, mid, near, orb. A card gets a place and colours of its own, never
 // those of the card before it (see backdrop).
 const LOOKS = {
-  landscapes: { name: 'Landscapes', colors: [
+  landscapes: { name: 'Landscapes', times: { morning: [0, 4, 7, 8, 10], day: [1, 5, 6, 9, 11, 12], evening: [0, 2, 3, 7, 8, 10] }, colors: [
       ['#f9c784 #f28f5b #3b1524 #d9694f #a93f4c #5f2142 #fff1cf', '#2b1320 #5a2533 #fbeadb #4b1f30 #371628 #1c0a15 #f7d9a8'],
       ['#bfe3e6 #8cc9d2 #0d3440 #5da3b3 #2f7a90 #14505f #fffbe8', '#0d2a33 #1f5563 #e6f5f3 #1b4a57 #123a46 #071b22 #dff1e6'],
       ['#d9d3f0 #f2b9b0 #2a1d4a #a193cb #6d5da6 #3a2c70 #fff4e6', '#1b1533 #45366b #f0eafa #372c5c #281f47 #110c22 #e6dcf5'],
@@ -21,7 +21,7 @@ const LOOKS = {
     ],
     // Which of these colours suit each place.
     places: { dawn: [0, 10, 7, 8], water: [1, 9, 11, 10, 0], peaks: [2, 11, 10, 6], night: [3], wheat: [4, 8, 12], field: [5, 12, 9, 11], forest: [8, 5, 9, 2], snow: [6, 11, 2], river: [5, 9, 7, 12, 4], blossom: [7, 10, 5], cliffs: [1, 11, 0, 3, 10], rows: [2, 10, 12, 4], clouds: [11, 7, 0, 2, 6] } },
-  desert: { name: 'Desert', colors: [
+  desert: { name: 'Desert', times: { morning: [0, 1, 4, 6], day: [0, 3, 5, 6, 7], evening: [1, 2, 4, 6] }, colors: [
       ['#fde3b3 #f8c98a #45210f #e8a765 #cf7f43 #7d3d1c #fff6dc', '#2b190c #5f3a1a #fbe9cd #503115 #3a230e #1b0f05 #f7d99a'],
       ['#fbc9a0 #f29a74 #431729 #d5694b #a8443d #602331 #ffefcf', '#2e131a #63291f #fdeadb #54231e #3c1719 #1d090d #f8cfa0'],
       ['#e3cfe6 #f3b7a4 #35194a #c08aa0 #8d5a82 #4a2a56 #fff2e0', '#201430 #4e2d4c #f3e8f7 #412743 #2e1a34 #150a1a #f0dcc8'],
@@ -32,7 +32,7 @@ const LOOKS = {
       ['#e6e6c8 #eac98f #35300f #c8a55f #93763c #54421d #fffce6', '#2c220f #4a3a1a #f5f5e9 #675226 #433517 #1b1509 #f8eac8'],
     ],
     places: ['mesas', 'dunes', 'arch', 'oasis', 'canyon'] },
-  mountain: { name: 'Mountain', colors: [
+  mountain: { name: 'Mountain', times: { morning: [0, 1, 3, 6], day: [0, 2, 4, 7], evening: [1, 3, 5, 6] }, colors: [
       ['#d6e6f2 #f4d6c2 #1b2f4a #a5bcd4 #6a8cb0 #274666 #fff8ea', '#0f1f33 #2c4a68 #e8f0fa #274360 #1a304a #0a1522 #e9eef8'],
       ['#f7d5cf #f3b39d #3b1d3f #c79bb7 #8d6a98 #46305f #fff3e2', '#271629 #583a55 #f8e9f2 #4a3150 #34213b #170d1c #f5d9cf'],
       ['#d9ead9 #c3dcb8 #16352d #93b8a6 #558a78 #1f4d42 #fffde8', '#0e231d #28503f #e7f5ec #234638 #173229 #081712 #e6f1cf'],
@@ -43,7 +43,7 @@ const LOOKS = {
       ['#e7ebc6 #c5d69c #28350f #9fb46c #6b8546 #36501f #fffde0', '#1c2a10 #30461b #f5f7e8 #46602b #2b4019 #111a0a #ebefc8'],
     ],
     places: ['range', 'lake', 'mist', 'valley'] },
-  ocean: { name: 'Ocean', colors: [
+  ocean: { name: 'Ocean', times: { morning: [1, 2, 4, 7], day: [0, 2, 3, 6], evening: [1, 3, 5, 7] }, colors: [
       ['#c6e6ee #9fd3e0 #0b3346 #6fb4c8 #3586a2 #124f69 #fffbe6', '#0b2433 #1c5066 #e2f3f8 #1a475a #113445 #061721 #dcf0ee'],
       ['#fcd2ae #f6a98b #3c1c3a #d0808a #7d5a8a #3a3364 #fff2d2', '#2a1730 #5c3350 #fbe8ea #4b2c4b #302247 #130d22 #f8d3b0'],
       ['#cdeee2 #a3ddce #0c3a36 #6cc0b2 #2f9488 #115a55 #fffde6', '#0a2826 #1c554e #e2f6ef #194a44 #103633 #051917 #e0f3dc'],
@@ -54,7 +54,7 @@ const LOOKS = {
       ['#f8c8c8 #f5dcc0 #431b2b #c7828f #8a5273 #4a2c50 #fff4e0', '#26172a #412746 #fce9e9 #5d375a #3b2340 #180e1a #fcecd5'],
     ],
     places: ['waves', 'islands', 'cliffs', 'towers'] },
-  space: { name: 'Space', colors: [
+  space: { name: 'Space', times: { morning: [1, 3, 6, 7], day: [1, 2, 3, 6], evening: [0, 3, 4, 5, 7] }, colors: [
       ['#141a3a #38386e #f1eefc #4b4a8c #2b2d5e #0d1029 #f6e6b8', '#10142e #30305f #f1eefc #3e3d78 #24264f #0a0c20 #f6e6b8'],
       ['#ddd6f5 #f3c9da #2a1c52 #b3a3e0 #7f6cc0 #3b2c7a #fff6e4', '#17112e #3d2f63 #efeafb #473775 #241c40 #0e091d #efdff5'],
       ['#d0e8f0 #d8d4f4 #1a2b52 #9db4e0 #6280bf #2a407c #fffbe8', '#0b1730 #27406b #e6eefb #2c4a78 #172743 #070e1e #dcebf5'],
@@ -66,7 +66,7 @@ const LOOKS = {
     ],
     places: ['saturn', 'earthrise', 'comet', 'galaxy'] },
   // Only soft gradients of black, white and gray, or of one colour, with no drawing.
-  plain: { name: 'Basic', colors: [
+  plain: { name: 'Basic', times: { morning: [0, 1, 4, 6], day: [0, 1, 2, 5, 6], evening: [2, 3, 4, 7] }, colors: [
       ['#fbfbfb #d2d2d2 #1b1b1b #c4c4c4 #8a8a8a #3a3a3a #ffffff', '#121212 #3a3a3a #f1f1f1 #333333 #262626 #0c0c0c #ececec'],
       ['#dcdcdc #f7f7f7 #1b1b1b #c4c4c4 #8a8a8a #3a3a3a #ffffff', '#2c2c2c #101010 #f1f1f1 #333333 #262626 #0c0c0c #ececec'],
       ['#efefef #b9b9b9 #161616 #a8a8a8 #777777 #333333 #ffffff', '#1b1b1b #2d2d2d #f4f4f4 #474747 #292929 #101010 #ececec'],
@@ -78,6 +78,8 @@ const LOOKS = {
     ],
     places: ['plain'] },
 };
+// Sunrise colours in the morning, bright ones by day, warm ones in the evening. At night every card is dark, with stars.
+const partOfDay = (d = new Date()) => { const h = d.getHours(); return h < 5 || h >= 21 ? 'night' : h < 10 ? 'morning' : h < 17 ? 'day' : 'evening'; };
 let look = 'landscapes';
 try { const l = localStorage.getItem('manna-look'); if (Object.hasOwn(LOOKS, l)) look = l; } catch {}
 const isDark = () => document.documentElement.dataset.mode === 'dark';
@@ -86,23 +88,33 @@ const isDark = () => document.documentElement.dataset.mode === 'dark';
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const mix = (a, b, k) => '#' + rgb(a).map((x, i) => Math.round(x * (1 - k) + rgb(b)[i] * k).toString(16).padStart(2, '0')).join('');
 
-// The colours of a backdrop { place, hue, seed }. room is the colour around a video.
+// The colours of a backdrop { place, hue, seed, time, daily }. room is the colour around a video.
 function sceneFor(b, theme = look) {
-  const night = isDark(), [sky, low, ink, far, mid, near, orb] = LOOKS[theme].colors[b.hue][night ? 1 : 0].split(' ');
+  const night = isDark() || b.time === 'night', [sky, low, ink, far, mid, near, orb] = LOOKS[theme].colors[b.hue][night ? 1 : 0].split(' ');
   return { sky, low, ink, far, mid, near, orb, room: night ? mix(near, far, .8) : near };
 }
 // How different two backdrops look, on a card with a picture and around a video.
 const apart = (a, b, theme = look) => {
   const [x, y] = [a, b].map(i => sceneFor(i, theme)), far = k => Math.hypot(...rgb(x[k]).map((v, i) => v - rgb(y[k])[i]));
-  return Math.min((far('sky') + far('low')) / (isDark() ? 1 : 2), far('room') * 1.5);
+  return Math.min((far('sky') + far('low')) / (isDark() || a.time === 'night' ? 1 : 2), far('room') * 1.5);
 };
+// Every place with the colours that suit it at this time of day.
+function backdrops(theme, time) {
+  const { colors, places, times } = LOOKS[theme], fits = hue => time === 'night' || times[time].includes(hue);
+  return (Array.isArray(places) ? places.flatMap(place => colors.map((_, hue) => ({ place, hue, time }))) : Object.entries(places).flatMap(([place, hues]) => hues.map(hue => ({ place, hue, time })))).filter(b => fits(b.hue));
+}
 // A backdrop for the next card: other colours than the last card, and a place and colours not seen for a while.
-function backdrop(before = [], theme = look) {
-  const { colors, places } = LOOKS[theme], last = before.at(-1), used = before.slice(-4);
-  let list = (Array.isArray(places) ? places.flatMap(place => colors.map((_, hue) => ({ place, hue }))) : Object.entries(places).flatMap(([place, hues]) => hues.map(hue => ({ place, hue }))));
+function backdrop(before = [], theme = look, time = partOfDay()) {
+  const last = before.at(-1), used = before.slice(-4);
+  let list = backdrops(theme, time);
   for (const test of [b => !last || b.hue !== last.hue, b => !last || apart(b, last, theme) > 38, b => !last || b.place !== last.place, b => used.every(u => u.hue !== b.hue), b => used.slice(-3).every(u => u.place !== b.place)])
     if (list.some(test)) list = list.filter(test);
   return { ...list[Math.floor(Math.random() * list.length)], seed: Math.floor(Math.random() * 2 ** 32) };
+}
+// The backdrop of the day's verse, the same all day. drawScene gives it rays of light. Real art can take its place here.
+function dayBackdrop(day, theme = look, time = partOfDay()) {
+  const list = backdrops(theme, time), n = Math.round(Date.parse(day) / 864e5);
+  return { ...list[n * 389 % list.length], seed: n * 7919, daily: day };
 }
 
 // Draws a backdrop. shape is the width of the place it goes in, divided by the height.
@@ -131,7 +143,7 @@ function drawScene(b, theme = look, shape = innerWidth / (innerHeight * .36)) {
   };
   // The sun or the moon: high, low and large, or a crescent at night. By day and by night the same numbers are drawn,
   // and stars have their own, so that a backdrop is the same picture in light and dark mode.
-  const [large, side, up, wide, thin] = [rnd() < .3, rnd(), rnd(), rnd(), rnd() < .5], big = !night && large, crescent = night && thin;
+  const [large, side, up, wide, thin] = [rnd() < ({ morning: .7, day: .1, evening: .7 }[b.time] ?? .3), rnd(), rnd(), rnd(), rnd() < .5], big = !night && large, crescent = night && thin;
   const ox = W * (.2 + side * .5), oy = night ? 50 + up * 40 : big ? 165 : 95 + up * 45, r = night ? 28 + wide * 10 : big ? 84 : 44 + wide * 18;
   const sun = `<g class="sun"><circle cx="${ox}" cy="${oy}" r="${r * (big ? 1.5 : 1.9)}" fill="${c.orb}" opacity=".22"/>${crescent
     ? `<path d="M${ox + r * .5} ${oy - r * .87}A${r} ${r} 0 1 0 ${ox + r * .87} ${oy + r * .5}A${r * .82} ${r * .82} 0 0 1 ${ox + r * .5} ${oy - r * .87}Z" fill="${c.orb}"/>` : `<circle cx="${ox}" cy="${oy}" r="${r}" fill="${c.orb}"/>`}</g>`;
@@ -305,6 +317,11 @@ function drawScene(b, theme = look, shape = innerWidth / (innerHeight * .36)) {
       return stars(290, 14) + `<g fill="${night ? c.orb : c.mid}" transform="translate(${x} 150) rotate(${-24 + rnd() * 14})"><ellipse rx="${z * 1.05}" ry="${z * .44}" opacity=".12"/><ellipse rx="${z * .62}" ry="${z * .27}" opacity=".18"/>${dots}<ellipse rx="${z * .17}" ry="${z * .11}"/></g>` + PLACES.craters();
     },
   };
-  return `<svg class="scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${PLACES[place]()}</svg>`;
+  const picture = PLACES[place](), sunny = picture.includes('class="sun"'), [x, y] = sunny ? [ox, place === 'saturn' ? 120 : oy] : [W / 2, 320];
+  // A sky full of stars at night, up to the top of the card. Basic has no drawing.
+  const sky = b.time === 'night' && place !== 'plain' ? `<g fill="${c.orb}">${Array.from({ length: Math.ceil(W / 10) }, () => `<circle cx="${rnd() * W}" cy="${rnd() * 900 - 700}" r="${.8 + rnd() * 1.4}" opacity="${.35 + rnd() * .5}"/>`).join('')}</g>` : '';
+  const rays = !b.daily ? '' : place === 'plain' ? `<radialGradient id="glow"><stop stop-color="${c.orb}" stop-opacity=".55"/><stop offset="1" stop-color="${c.orb}" stop-opacity="0"/></radialGradient><circle cx="${W / 2}" cy="60" r="420" fill="url(#glow)"/>`
+    : `<g fill="${c.orb}" opacity="${night ? .07 : .2}">${Array.from({ length: 16 }, (_, i) => { const a = (i + .5) * Math.PI / 8, v = i % 2 ? .07 : .12, near = night ? 90 : 0; return `<path d="M${x + Math.cos(a - v) * near} ${y + Math.sin(a - v) * near}L${x + Math.cos(a + v) * near} ${y + Math.sin(a + v) * near}L${x + Math.cos(a + v) * 1600} ${y + Math.sin(a + v) * 1600}L${x + Math.cos(a - v) * 1600} ${y + Math.sin(a - v) * 1600}Z"/>`; }).join('')}</g>`;
+  return `<svg class="scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${sky}${rays}${picture}</svg>`;
 }
-if (typeof module !== 'undefined') module.exports = { LOOKS, sceneFor, backdrop, apart, drawScene };
+if (typeof module !== 'undefined') module.exports = { partOfDay, dayBackdrop, LOOKS, sceneFor, backdrop, apart, drawScene };
