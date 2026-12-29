@@ -2548,7 +2548,7 @@ const VOICES = {
   spurgeon: { name: 'Charles Spurgeon', from: 'The Treasury of David', file: (c, n) => c === 'PSA' ? `spurgeon/PSA/${n}` : `spurgeon/${c}`, none: 'Nothing on this verse. Spurgeon’s commentary covers the Psalms. For the rest of the Bible, his daily readings appear here when one is about the verse.' },
   // His study Bible is under copyright, so there are only links to where it can be read and heard for free.
   macarthur: { name: 'John MacArthur', links: (book, n) => [
-    [`His sermons on ${niceBook(book)} ${n}`, `https://www.gty.org/library/resources/sermons-library/scripture/1?book=${search.books.indexOf(book) + 1}&chapter=${n}`],
+    [`His sermons: choose ${niceBook(book)} ${n} there`, 'https://www.gty.org/sermons/archive?tab=scripture'],  // no address for a book or chapter is known
     [`His introduction to ${niceBook(book)}`, `https://www.blueletterbible.org/Comm/macarthur_john/bible-introductions/${{ Psalm: 'psalms', 'Song of Solomon': 'songofsongs' }[book] || book.toLowerCase().replaceAll(' ', '')}-intro.cfm`],
     ['His study Bible notes, in the free app of Grace to You', 'https://www.gty.org/study-bible']] },
 };
