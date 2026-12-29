@@ -38,7 +38,7 @@ MUSIC = {'Alan Jackson - Topic', 'Alison Krauss - Topic', 'Andrae Crouch - Topic
          'Norton Hall Band - Topic', 'Fernando Ortega - Topic', 'Anthem Lights',
          'Tenth Avenue North', 'Tenth Avenue North - Topic', 'Aaron Strumpel', 'Aaron Strumpel - Topic', 'John Mark McMillan', 'John Mark McMillan - Topic',
          'Rend Collective', 'Rend Collective - Topic', 'Hillsong UNITED', 'Hillsong UNITED - Topic', 'Leeland', 'Leeland - Topic',
-         'Bethel Music', 'Aaron Shust', 'Matthew West - Topic', 'Gungor', 'North Point Worship', 'Kings Kaleidoscope - Topic',
+         'Bethel Music', 'Aaron Shust', 'Matthew West - Topic', 'North Point Worship', 'Kings Kaleidoscope - Topic',
          'Life.Church Worship', 'Stillcreek', 'Stillcreek - Topic', 'Igniter Music - Topic', 'Olivia Dyer', 'Paul Zach',
          'Paul Zach - Topic', 'Grace Graber - Topic', 'Jimmy Clifton', 'Megan Woods', 'Ghost Ship', 'The Modern Post - Topic',
          'Cory Asbury', 'Housefires', 'NEEDTOBREATHE', 'Mission House', 'Jess Ray', 'Gable Price and Friends',

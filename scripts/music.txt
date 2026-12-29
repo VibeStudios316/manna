@@ -321,6 +321,7 @@ holiday praise rBfvxsPOhuE | O Holy Night
 holiday gospel NyT7pYAhfiE | Go Tell It on the Mountain
 
 # From the person's own Spotify playlist, 2026-12-29.
+# Left out at their request: Gungor, and Newsboys songs that Michael Tait sings.
 contemporary comfort iFvQQt6Nbh8 | By Your Side
 hymns,folk faith mQ8gqTA-F9M | Be Thou My Vision
 hymns,folk praise DvihejZAlis | How Great Thou Art (Fresh Cut Flowers)
@@ -350,8 +351,6 @@ contemporary comfort 6T6TfGXpv6s | You Know Where to Find Me
 contemporary faith 051DCs1Nw-0 | Out of My Hands
 contemporary grace ZuJWQzjfU3o | Hello, My Name Is
 contemporary praise Y8R9ZPT2T-I | He Reigns
-contemporary,rock faith WjZ01FcK0yk | We Believe
-worship,folk hope Sqy1a_Gz0zQ | Beautiful Things (Acoustic)
 worship gospel m1fEJC0JtBw | Death Was Arrested (with Seth Condrey)
 worship gospel BD_GMwH0O7Q | Sweetly Broken, Jeremy Riddle
 worship praise cej4vn4sWtE | Jesus Be the Name (with Tiffany Hudson)

@@ -32,6 +32,8 @@ jobs:
           [ "$code" = 400 ] && BACK=https://vibestudios316.github.io/manna/signin.html
           echo "Sign-in comes back to $BACK ($code)"
           BACK=$BACK python3 -c 'import json, os; json.dump({"key": os.environ["YOUVERSION_APP_KEY"].strip(), "back": os.environ["BACK"]}, open("_site/youversion.json", "w"))'
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v3  # a name of its own for each try: a second try used to find two and fail
+        with: { name: 'github-pages-${{ github.run_attempt }}' }
       - id: site
         uses: actions/deploy-pages@v4
+        with: { artifact_name: 'github-pages-${{ github.run_attempt }}' }

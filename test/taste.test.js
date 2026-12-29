@@ -1,5 +1,9 @@
 const test = require('node:test'), assert = require('node:assert');
 const { Taste, Played, KINDS, THEMES } = require('../taste.js');
+// The feed is dealt by chance. Here the chance is the same on every run, so that a test never fails out of bad luck.
+// SEED=5 node --test test/taste.test.js deals another hand.
+let seed = +process.env.SEED || 1;
+Math.random = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const items = Object.keys(KINDS).flatMap(kind => THEMES.flatMap(theme => [1, 2].map(n => ({ id: `${kind}-${theme}-${n}`, kind, theme, source: `${kind} source ${n}` }))));
 const share = (t, f, n = 3000) => { let k = 0; for (let i = 0; i < n; i++) { const x = t.pick(items); t.show(x); k += f(x); } return k / n; };
 
