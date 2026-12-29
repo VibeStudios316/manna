@@ -50,12 +50,13 @@ const short = d => { const [m, n] = d.split('-'); return `${MONTHS.indexOf(m) + 
 const website = (book, date) => ({ id: `w-${book}-${short(date)}`, kind: 'devotional', theme: 'faith', book, date, title: BOOKS[book].name, source: BOOKS[book].by, url: BOOKS[book].url });
 // The readings of one month, or of one book that comes as a whole.
 async function daily(book, month) {
-  if (book === 'soul') return (await get('old_soul', 'devotional')).filter(i => +i.date.split('-')[0] === month).map(i => { const n = i.date.split('-')[1]; return { ...i, id: `r-soul-${month}-${n}`, book, date: `${MONTHS[month - 1]}-${n}` }; });
+  if (book === 'spurgeon') return get(`months/spurgeon-${month}`, 'devotional');
+  if (book === 'soul') return (await get(`months/soul-${month}`, 'devotional')).map(i => { const n = i.date.split('-')[1]; return { ...i, id: `r-soul-${month}-${n}`, book, date: `${MONTHS[month - 1]}-${n}` }; });
   return (await get(`daily/${book}-${month}`, 'devotional')).map(i => ({ ...i, book, source: i.by || BOOKS[book].source || (book === 'quiet' ? BOOKS[book].name : BOOKS[book].by) }));
 }
 async function loadBooks() {
   const month = new Date().getMonth() + 1;
-  for (const rows of await Promise.all(taste.books.filter(b => BOOKS[b]?.file || b === 'soul').map(b => daily(b, month)))) load(rows);
+  for (const rows of await Promise.all(taste.books.filter(b => BOOKS[b]?.file || b === 'soul' || b === 'spurgeon').map(b => daily(b, month)))) load(rows);
 }
 const isToday = i => { const d = new Date(); return i.day ? i.day === d.getDate() : i.date === dateToday(); };
 const readings = () => {
@@ -1172,10 +1173,10 @@ async function recover() {
   if (news.length) taste.hold(news.map(id => all.get(id)));
 }
 async function findLost() {
-  const lost = taste.saved.filter(id => !all.has(id) && /^[rwocsy]-/.test(id)).slice(0, 40);
+  const lost = taste.saved.filter(id => !all.has(id) && /^[rwocsyd]-/.test(id)).slice(0, 40);
   if (!lost.length) return;
-  const old = lost.some(id => id[0] === 'c') ? await get('older_podcasts', 'podcast') : [], soul = lost.some(id => id[0] === 'o') ? await get('old_soul', 'author') : [];
-  for (const id of lost) { const i = [...old, ...soul].find(i => i.id === id) || (/^[rw]/.test(id) ? await fromBook(id) : /^[sy]/.test(id) ? await fromYouTube(id) : null); if (i) all.set(id, i); }
+  const old = lost.some(id => id[0] === 'c') ? await get('older_podcasts', 'podcast') : [], soul = lost.some(id => id[0] === 'o') ? await get('old_soul', 'author') : [], year = lost.some(id => id[0] === 'd') ? await get('devotionals', 'devotional') : [];
+  for (const id of lost) { const i = [...old, ...soul, ...year].find(i => i.id === id) || (/^[rw]/.test(id) ? await fromBook(id) : /^[sy]/.test(id) ? await fromYouTube(id) : null); if (i) all.set(id, i); }
 }
 // Asks the browser to leave the likes, the streak and the saved items alone when it needs space. Firefox would interrupt with a question.
 const protect = () => { if (!/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {}); };
@@ -1447,9 +1448,12 @@ $('page').addEventListener('click', e => {
 
 // ---------- search ----------
 const search = new Search();
-let bibleLoad = null, shown = {};
+let bibleLoad = null, yearLoad = null, shown = {};
+const findable = () => search.loadItems(items.filter(i => i.kind !== 'verse' && !i.day));
+// The feed has only this month of Morning and Evening. Search looks through the whole year.
+const loadYear = () => yearLoad ||= get('devotionals', 'devotional').then(rows => { if (!rows.length) yearLoad = null; load(rows); findable(); });
 function loadSearch() {
-  search.loadItems(items.filter(i => i.kind !== 'verse' && !i.day));
+  findable();
   bibleLoad ||= fetch('data/bible.txt').then(r => r.ok ? r.text() : Promise.reject()).then(t => {
     const known = new Set(items.filter(i => i.kind === 'verse').flatMap(i => {
       const m = /^(.+:)(\d+)(?:-(\d+))?$/.exec(i.ref);
@@ -1464,6 +1468,7 @@ function searchPage() {
   $('q').focus();
   results();
   loadSearch().then(() => $('q') && results());
+  loadYear().then(() => $('q') && results());
 }
 const GROUPS = [['The Gospel', ['gospel']], ['Shorts', ['short']], ['Sermons and videos', ['video']], ['Podcasts', ['podcast']], ['Prayers', ['prayer']], ['Devotionals', ['devotional']], ['Authors', ['author']], ['Hymns and music', ['hymn', 'music']]];
 function mark(text, marks) {
@@ -2833,7 +2838,7 @@ $('page').addEventListener('click', e => {
 });
 
 (async () => {
-  const slow = [get('devotionals', 'devotional'), get('old_soul', 'author').then(r => r.filter(i => dates.includes(i.date)))];  // large, and the feed can begin without them
+  const slow = [...new Set(dates.map(d => d.split('-')[0]))].map(m => get(`months/soul-${m}`, 'author').then(r => r.filter(i => dates.includes(i.date))));  // the feed can begin without them
   for (const rows of await Promise.all([get('gospel', 'gospel'), get('verses', 'verse'), get('bible_prayers', 'prayer'), get('author_prayers', 'prayer'), get('hymns', 'hymn'), get('proverbs', 'devotional'),
     get('library', 'author'), get('passages', 'author'), get('shorts', 'short'), get('videos'), get('free_music', 'music'), get('radio', 'music'), get('podcasts', 'podcast')])) { if (rows[0]?.kind === 'verse' && !verses.length) verses = rows.map(({ id, text }) => ({ id, text })); load(rows); }
   if (!items.length) { opened(); $('loading').textContent = 'The feed could not load. Check your connection and open the app again.'; return; }
@@ -2849,4 +2854,9 @@ $('page').addEventListener('click', e => {
   recover();
 })();
 if (!PREVIEW && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Manna on a home screen also keeps the Bible, to be read offline. It is large, so it comes when the feed has long been there, and
+// someone who only looks at the page does not get it until they open the Bible or search. sw.js keeps what is fetched.
+if (inApp && !PREVIEW && 'caches' in window && !navigator.connection?.saveData) setTimeout(async () => {
+  for (const f of ['data/bible.txt', 'data/versions.json', 'data/languages.json']) if (!await caches.match(f).catch(() => true)) await fetch(f).then(r => r.text()).catch(() => {});
+}, 20000);
 }

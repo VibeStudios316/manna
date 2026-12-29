@@ -44,6 +44,11 @@ for path in sorted((DATA / 'daily').glob('*.json')):
     for row in load(f'daily/{path.name}'):
         if set(row) - {'id', 'theme', 'date', 'period', 'title', 'quote', 'ref', 'text', 'by'} or not row.get('ref') or not (row.get('text') or row.get('quote')): bad.append((path.name, row['id'], 'incomplete'))
 
+# The files for single months hold the same readings as the whole year.
+import split_months
+for name, rows in split_months.files().items():
+    if load(f'months/{name}') != rows: bad.append((f'months/{name}', 'differs from the whole year: run scripts/split_months.py'))
+
 # What comes in by itself every day: nothing unfit, and no address that could run code in the app.
 KINDS = {'shorts.json': fits_short, 'videos.json': fits, 'podcasts.json': fits, 'older_podcasts.json': fits, 'free_music.json': fits, 'radio.json': fits}
 for name, fit in KINDS.items():

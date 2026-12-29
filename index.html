@@ -35,6 +35,14 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap">
 <script>try { if (localStorage.getItem('manna-mode') === 'dark') document.documentElement.dataset.mode = 'dark'; } catch {}</script>
 <link rel="stylesheet" href="style.css">
+<!-- The code, all at once. Without this list some browsers fetch the files at the end of the page one after the other. -->
+<link rel="preload" as="script" href="move.js">
+<link rel="preload" as="script" href="scenes.js">
+<link rel="preload" as="script" href="taste.js">
+<link rel="preload" as="script" href="search.js">
+<link rel="preload" as="script" href="youversion.js">
+<link rel="preload" as="script" href="link.js">
+<link rel="preload" as="script" href="app.js">
 <!-- What the feed begins with, fetched while the code is still on its way. The same list is at the end of app.js. -->
 <link rel="preload" as="fetch" crossorigin href="data/gospel.json">
 <link rel="preload" as="fetch" crossorigin href="data/verses.json">

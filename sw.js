@@ -1,9 +1,18 @@
 // Keeps the app and its text readable offline. The network comes first, so updates show up on the next visit.
-const CACHE = 'manna-141';
+const CACHE = 'manna-142';
 const FILES = ['./', 'style.css', 'move.js', 'scenes.js', 'taste.js', 'search.js', 'youversion.js', 'link.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png',
-  'data/bible.txt', ...['gospel', 'verses', 'bible_prayers', 'author_prayers', 'hymns', 'library', 'passages', 'old_soul', 'shorts', 'videos', 'free_music', 'radio', 'podcasts', 'older_podcasts', 'devotionals', 'proverbs', 'languages', 'versions'].map(f => `data/${f}.json`)];
+  ...['gospel', 'verses', 'bible_prayers', 'author_prayers', 'hymns', 'library', 'passages', 'shorts', 'videos', 'free_music', 'radio', 'podcasts', 'proverbs'].map(f => `data/${f}.json`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' })))).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+// The rest is kept once it has been opened, such as the Bible, and an update takes it along from the version before.
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  const now = await caches.open(CACHE);
+  for (const k of await caches.keys()) if (k !== CACHE) {
+    const old = await caches.open(k);
+    for (const r of await old.keys()) if (/\/data\/|\/\/fonts\./.test(r.url) && !await now.match(r)) await now.put(r, await old.match(r)).catch(() => {});
+    await caches.delete(k);
+  }
+  await self.clients.claim();
+})()));
 
 // Manna moved from vibestudios316.github.io/manna to scrollmanna.com. The old address then answers every request by
 // pointing to the new one, and a browser keeps likes and saved items for each address apart. So where Manna was saved to a
