@@ -80,15 +80,19 @@ const laterButton = i => { const on = taste.later.includes(i.id); return `<butto
 const songButton = i => { const on = taste.playlist.includes(i.id); return `<button type="button" class="info" data-do="playlist" aria-pressed="${on}" aria-label="My playlist">${icon(on ? LISTED : TO_LIST)}Playlist</button>`; };
 // The name on a song opens everything there is by the same artist (artistPage).
 const singer = i => i.kind === 'music' && !i.live ? `<button type="button" class="artist" data-do="artist" aria-haspopup="dialog" aria-label="${esc(i.source)}. All their music">${esc(i.source)}</button>` : esc(i.source);
+// And the name on a quote, prayer or hymn opens everything by the same author (authorPage).
+const penName = i => i.kind === 'hymn' ? i.source.split(', ')[0] : i.source;
+const writings = name => items.filter(i => (i.kind === 'author' || i.kind === 'prayer' && !isBible(i) || i.kind === 'hymn' || i.kind === 'gospel' && i.type === 'quote') && penName(i) === name && !(taste.votes[i.id]?.v < 0));
+const writer = i => `<button type="button" class="artist" data-do="author" aria-haspopup="dialog" aria-label="${esc(penName(i))}. Everything by this author">${esc(penName(i))}</button>${esc(i.source.slice(penName(i).length))}`;
 const infoButton = `<button type="button" class="info" data-do="info">${icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.1"/>')}Info</button>`;
 const BODY = {
   verse: i => `<blockquote class="big ${size(i.text)}">${esc(i.text)}</blockquote>${refButton(i.ref)}${fromVersion(i)}`,
-  prayer: i => `<p class="big ${size(i.text)} soft">${esc(i.text.length > 600 ? clip(i.text, 430) : i.text)}</p>${i.text.length > 600 ? '<button type="button" class="more" data-do="read">Read it all</button>' : ''}${isBible(i) ? refButton(i.ref) : `<p class="by">${esc(i.source)}<span>${esc(i.ref)}</span></p>`}`,
+  prayer: i => `<p class="big ${size(i.text)} soft">${esc(i.text.length > 600 ? clip(i.text, 430) : i.text)}</p>${i.text.length > 600 ? '<button type="button" class="more" data-do="read">Read it all</button>' : ''}${isBible(i) ? refButton(i.ref) : `<p class="by">${writer(i)}<span>${esc(i.ref)}</span></p>`}`,
   devotional: i => (i.day ? `<h2>${esc(i.ref)}</h2><p class="read">${opening(i, innerHeight < 640 ? 200 : 330)}</p>${choices('<button type="button" class="more" data-do="chapter">Read the chapter</button>')}`
     : i.url ? `<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}</p>${choices(`<a class="more" target="_blank" rel="noopener" href="${esc(i.url)}">Read today’s devotional</a>`)}<p class="by"><span>Opens on ${esc(new URL(i.url).hostname.replace('www.', ''))}</span></p>`
-    : `${devoHead(i)}<p class="read${i.poem ? ' verse' : ''}">${esc(i.poem ? i.text : clip(i.text || '', room(i)))}</p>${choices(!i.poem && (i.text || '').length > room(i) || i.title && i.quote ? '<button type="button" class="more" data-do="read">Read it all</button>' : '')}<p class="by">${esc(devoFoot(i))}</p>`),
-  author: i => `<blockquote class="big ${size(i.text)}${LINES(i)}">${esc(clip(i.text, 430))}</blockquote>${i.text.length > 430 ? '<button type="button" class="more" data-do="read">Read it all</button>' : ''}<p class="by">${esc(i.source)}<span>${esc(i.ref)}</span></p>`,
-  hymn: i => `<h2>${esc(i.title)}</h2><p class="read verse">${esc(i.stanzas[0])}</p>${i.stanzas.length > 1 ? '<button type="button" class="more" data-do="read">All verses</button>' : ''}<p class="by">${esc(i.source)}</p>`,
+    : `${devoHead(i)}<p class="read${i.poem ? ' verse' : ''}">${esc(i.poem ? i.text : clip(i.text || '', room(i)))}</p>${choices(!i.poem && (i.text || '').length > room(i) || i.title && i.quote ? '<button type="button" class="more" data-do="read">Read it all</button>' : '')}<p class="by">${devoBy(i)}</p>`),
+  author: i => `<blockquote class="big ${size(i.text)}${LINES(i)}">${esc(clip(i.text, 430))}</blockquote>${i.text.length > 430 ? '<button type="button" class="more" data-do="read">Read it all</button>' : ''}<p class="by">${writer(i)}<span>${esc(i.ref)}</span></p>`,
+  hymn: i => `<h2>${esc(i.title)}</h2><p class="read verse">${esc(i.stanzas[0])}</p>${i.stanzas.length > 1 ? '<button type="button" class="more" data-do="read">All verses</button>' : ''}<p class="by">${writer(i)}</p>`,
   podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${singer(i)}<span>${i.year ? `Recorded in ${i.year}` : i.kind === 'music' ? 'No ads' : played.left(i.id) || mins(i.seconds)}</span></p><div class="from">${infoButton}${laterButton(i)}${i.kind === 'music' ? songButton(i) : ''}</div>${PREVIEW
     ? `<a class="more" target="_blank" rel="noopener" href="${esc(i.audio)}">Listen</a>`
     : `<div class="player"><button type="button" data-do="play" aria-label="Play">${icon(PLAY)}</button><input type="range" min="0" max="1000" value="${Math.round(1000 * played.part(i.id))}" aria-label="Position"><output>${played.at(i.id) ? clock(played.at(i.id)) : mins(i.seconds)}</output></div>`}`,
@@ -99,6 +103,7 @@ const choices = button => only === 'devotional' ? `<div class="from">${button}<b
 const room = i => Math.max(tube.small ? 60 : 90, (innerHeight < 640 ? 190 : tube.small ? 160 : 300) - Math.max(0, (i.title || i.quote || '').length - 50));  // letters of text under the heading
 const devoHead = i => i.title ? `<h2>${esc(i.title)}</h2>${refButton(i.ref)}` : i.quote ? `<h2>${esc(i.quote)}</h2><p class="by">${esc(i.ref)}${bookOf(i) === 'quiet' ? '' : ', King James Version'}</p>` : i.poem ? '' : refButton(i.ref);
 const devoFoot = i => [...new Set([i.source, BOOKS[bookOf(i)].name])].join(', ').replace('Daily Light, ', '') + `, ${day(i.date)}${i.period ? `, ${i.period}` : ''}`;
+const devoBy = i => writings(i.source).length && devoFoot(i).startsWith(i.source) ? writer(i) + esc(devoFoot(i).slice(i.source.length)) : esc(devoFoot(i));
 const LINES = i => i.poem || i.text.includes('\n') ? ' poem' : '';
 BODY.gospel = i => i.type === 'links' ? `<ul class="links">${i.links.map(l => `<li>${l.url[0] === '#'
     ? `<button type="button" data-do="book" data-book="${esc(l.url.slice(1))}">${esc(l.name)}<small>${esc(l.by)}</small></button>`
@@ -1067,6 +1072,9 @@ $('page').addEventListener('click', e => {
   if (go && onAir) return go === 'play' ? pauseAudio() : hop(go === 'next' ? 1 : -1);
   if (about) return infoPage(all.get(about));
   if (e.target.dataset.do === 'artist') return artistPage(e.target.textContent);
+  if (e.target.dataset.do === 'author') return authorPage(e.target.textContent);
+  const card = e.target.closest('[data-card]')?.dataset.card;
+  if (card) return void goTo(all.get(card));
   if (speed) { taste.speed = +speed; taste.keep(); if (audio && onAir.kind === 'podcast') audio.defaultPlaybackRate = audio.playbackRate = taste.speed; }
   if (minutes) sleep(+minutes);
   if (speed || minutes) { for (const b of e.target.parentElement.children) b.ariaPressed = b === e.target; showAudio(); }
@@ -1294,6 +1302,7 @@ feed.addEventListener('click', e => {
     case 'themes': themesPage(i.theme); break;
     case 'genres': genresPage(); break;
     case 'artist': artistPage(i.source); break;
+    case 'author': authorPage(penName(i)); break;
     case 'books': booksPage(); break;
     case 'foryou': show(''); break;
     case 'book': openBible(b.dataset.book, 1); break;
@@ -1375,6 +1384,13 @@ function artistPage(name) {
   const songs = by(name).sort((a, b) => a.title.localeCompare(b.title)), list = taste.adfree ? songs.filter(i => i.audio) : songs, n = songs.length - list.length;
   open(`<h1>${esc(name)}</h1><p>${list.length === 1 ? 'One song' : `${list.length} songs`} in Manna.${n ? ` ${n} more ${n === 1 ? 'is' : 'are'} left out while “ad-free” is on.` : ''}</p>
     <ul>${list.map(i => `<li><button type="button" data-open="${esc(i.id)}">${esc(i.title)}<small>${esc([sameName(i.source) === sameName(name) ? '' : i.source, i.genre?.map(g => GENRES[g]).filter(Boolean).join(', '), i.audio ? 'No ads' : ''].filter(Boolean).join(' · '))}</small></button></li>`).join('')}</ul>`);
+}
+// Everything by one author. A tap brings it into the feed, where it can be liked, saved and shared.
+function authorPage(name) {
+  const list = writings(name), groups = [['Quotes', i => i.kind === 'author' || i.kind === 'gospel'], ['Prayers', i => i.kind === 'prayer'], ['Hymns', i => i.kind === 'hymn']].map(([n, f]) => [n, list.filter(f)]).filter(([, l]) => l.length);
+  const count = groups.map(([n, l]) => l.length === 1 ? `one ${n.slice(0, -1).toLowerCase()}` : `${l.length} ${n.toLowerCase()}`).join(' and ');
+  open(`<h1>${esc(name)}</h1><p>${count ? `${capital(count)} in Manna.` : 'Nothing else in Manna right now.'}</p>${groups.map(([n, l]) => `${groups.length > 1 ? `<h3>${n}</h3>` : ''}
+    <ul>${l.map(i => `<li><button type="button" data-card="${esc(i.id)}">${esc(i.title || clip(i.text, 220))}<small>${esc(i.title ? i.source : i.ref || '')}</small></button></li>`).join('')}</ul>`).join('')}`);
 }
 // Any number of kinds of music. They count when the page closes, however it is closed.
 function genresPage() {
@@ -1481,11 +1497,11 @@ async function fetchWords(i) {
 function readAll(i) {
   if (i.day) open(`<h2>${esc(i.ref)}</h2>${i.verses.map((t, k) => `<p class="line"><sup>${k + 1}</sup>${esc(t)}</p>`).join('')}<p class="by">${esc(i.source)}</p>`);
   else if (i.url) open(`<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}</p><p><a class="more" target="_blank" rel="noopener" href="${esc(i.url)}">Read today’s devotional</a></p>`);
-  else if (i.kind === 'devotional') open(`${i.title ? `<h2>${esc(i.title)}</h2>${i.quote ? `<blockquote>${esc(i.quote)}</blockquote>` : ''}<p class="by">${esc(i.ref)}</p>` : i.poem ? '' : `<h2>${esc(i.quote || i.ref)}</h2>${i.quote ? `<p class="by">${esc(i.ref)}${bookOf(i) === 'quiet' ? '' : ', King James Version'}</p>` : ''}`}${i.poem ? `<p class="poem">${esc(i.text)}</p>` : paras(i.text || '')}<p class="by">${esc(devoFoot(i))}</p>`);
-  else if (i.kind === 'hymn') open(`<h2>${esc(i.title)}</h2>${i.stanzas.map(s => `<p class="verse">${esc(s)}</p>`).join('')}<p class="by">${esc(i.source)}</p>`);
+  else if (i.kind === 'devotional') open(`${i.title ? `<h2>${esc(i.title)}</h2>${i.quote ? `<blockquote>${esc(i.quote)}</blockquote>` : ''}<p class="by">${esc(i.ref)}</p>` : i.poem ? '' : `<h2>${esc(i.quote || i.ref)}</h2>${i.quote ? `<p class="by">${esc(i.ref)}${bookOf(i) === 'quiet' ? '' : ', King James Version'}</p>` : ''}`}${i.poem ? `<p class="poem">${esc(i.text)}</p>` : paras(i.text || '')}<p class="by">${devoBy(i)}</p>`);
+  else if (i.kind === 'hymn') open(`<h2>${esc(i.title)}</h2>${i.stanzas.map(s => `<p class="verse">${esc(s)}</p>`).join('')}<p class="by">${writer(i)}</p>`);
   else if (i.audio || isVideo(i)) infoPage(i);
   else if (!i.text) return fetchWords(i);
-  else open(`${i.title ? `<h2>${esc(i.title)}</h2>` : ''}<p class="poem">${esc(i.text)}</p><p class="by">${esc([isBible(i) ? '' : i.source, i.ref].filter(Boolean).join(', '))}</p>`);
+  else open(`${i.title ? `<h2>${esc(i.title)}</h2>` : ''}<p class="poem">${esc(i.text)}</p><p class="by">${isBible(i) ? '' : `${writings(i.source).length ? writer(i) : esc(i.source)}${i.ref ? ', ' : ''}`}${esc(i.ref || '')}</p>`);
   taste.enjoyed(i);
 }
 // 'Who Is Jesus? (Part 2 of 6)' is part 2 of the series 'who is jesus'. scripts/refresh.py keeps the parts that have left the feed.
