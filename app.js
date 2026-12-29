@@ -1051,7 +1051,7 @@ function sleep(minutes) {
 function airPage() {
   const i = onAir, chips = (key, rows, here) => `<div class="tries chips" role="group">${rows.map(([k, n]) => `<button type="button" class="more" data-${key}="${k}" aria-pressed="${k === here}">${n}</button>`).join('')}</div>`;
   if (!i) return;
-  open(`<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}</p>${i.live ? '' : '<input type="range" id="air-bar" min="0" max="1000" value="0" aria-label="Position">'}<p id="air-now" data-of="${esc(i.id)}"></p>
+  open(`<h2>${esc(i.title)}</h2><p class="by">${singer(i)}</p>${i.live ? '' : '<input type="range" id="air-bar" min="0" max="1000" value="0" aria-label="Position">'}<p id="air-now" data-of="${esc(i.id)}"></p>
     <div class="air-acts air-go" role="group" aria-label="Player">${inList(i) ? `<button type="button" data-air-go="back" aria-label="Previous song">${icon(BACK)}</button>` : ''}<button type="button" data-air-go="play"></button>${inList(i) ? `<button type="button" data-air-go="next" aria-label="Next song">${icon(NEXT)}</button>` : ''}</div>
     <div class="air-acts" role="group" aria-label="This recording">${airActs}</div>
     ${i.kind === 'podcast' ? `<h3>Speed</h3>${chips('speed', SPEEDS.map(s => [s, `${s}×`]), taste.speed)}` : ''}
@@ -1066,6 +1066,7 @@ $('page').addEventListener('click', e => {
   const go = e.target.closest('[data-air-go]')?.dataset.airGo;
   if (go && onAir) return go === 'play' ? pauseAudio() : hop(go === 'next' ? 1 : -1);
   if (about) return infoPage(all.get(about));
+  if (e.target.dataset.do === 'artist') return artistPage(e.target.textContent);
   if (speed) { taste.speed = +speed; taste.keep(); if (audio && onAir.kind === 'podcast') audio.defaultPlaybackRate = audio.playbackRate = taste.speed; }
   if (minutes) sleep(+minutes);
   if (speed || minutes) { for (const b of e.target.parentElement.children) b.ariaPressed = b === e.target; showAudio(); }
@@ -1519,7 +1520,7 @@ function infoPage(i) {
   const series = seriesOf(i);
   const link = (url, open) => `<p class="link">${esc(url)}</p><p class="tries"><a class="more" target="_blank" rel="noopener" href="${esc(url)}">${open}</a><button type="button" class="more" data-copy="${esc(url)}">Copy link</button></p>`;
   const date = i.date && new Date(i.date + 'T12:00').toLocaleDateString('en-US', { dateStyle: 'long' });
-  open(`<h2>${esc(i.title)}</h2><p class="by">${esc(i.source)}<span>${esc([i.live ? 'Live radio' : KINDS[i.kind].one, date, i.live ? '' : mins(i.seconds)].filter(Boolean).join(', '))}</span></p>
+  open(`<h2>${esc(i.title)}</h2><p class="by">${singer(i)}<span>${esc([i.live ? 'Live radio' : KINDS[i.kind].one, date, i.live ? '' : mins(i.seconds)].filter(Boolean).join(', '))}</span></p>
     ${series ? `<h3>All parts of ${esc(series.name)}</h3><ul id="parts" data-of="${esc(i.id)}"><li>Loading…</li></ul>` : ''}
     ${isVideo(i) ? link(watch(i), 'Open in YouTube') : i.live ? `<p>Plays the station’s own live stream.</p>${link(i.link, 'Open the station’s site')}` : i.kind === 'music' ? `<p>${i.year ? `Recorded in ${i.year}. It is in the public domain and comes from the <a target="_blank" rel="noopener" href="${esc(i.from)}">National Jukebox of the Library of Congress</a>.` : licence(i)}</p>${link(i.link, 'Open the page')}`
       : `${i.link ? `<h3>Episode page</h3>${link(i.link, 'Open the page')}<h3>Audio file</h3>` : ''}${link(i.audio, 'Open the audio')}`}`);
