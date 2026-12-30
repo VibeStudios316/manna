@@ -77,6 +77,19 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 #section svg { width:18px; height:18px; }
 #kinds:has(#section) ~ #burger { margin:0; }
 #find:has(~ #kinds #section) { order:1; margin:0 14px 0 0; }
+/* The symbols of all sections as one button, the open one marked, and a picked category with its name. */
+#top:has(#symbols) { gap:10px; }
+#kinds:has(#symbols) { flex:1; min-width:0; padding:0 12px 0 0; }
+#kinds:has(#symbols) ~ #burger { display:none; }
+#kinds #symbols { flex:1; min-width:0; overflow:hidden; display:flex; align-items:center; justify-content:space-between; gap:5px; padding:0; opacity:1; }
+#symbols svg { flex:none; width:22px; height:22px; }
+#symbols > svg { opacity:.75; }
+#symbols b { flex:none; display:flex; align-items:center; gap:5px; height:36px; padding:0 7px; border-radius:18px; background:color-mix(in srgb, currentColor 12%, transparent); font-size:15px; }
+#symbols.tight b svg + span { display:none; }
+#menu.list { left:auto; right:12px; width:min(220px, calc(100vw - 24px)); }
+#menu.list button { display:flex; align-items:center; gap:12px; }
+#menu.list svg { flex:none; width:22px; height:22px; margin:0; }
+#menu.list #arrange { margin-top:8px; border-top:1px solid #0002; border-radius:0 0 10px 10px; }
 #kinds [aria-pressed=true] { opacity:1; font-weight:700; text-decoration:underline; text-decoration-thickness:3px; text-underline-offset:7px; }
 
 /* Keeps a card that is sliding in from widening the page. */

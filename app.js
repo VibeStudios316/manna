@@ -2714,8 +2714,14 @@ function tabs() {
   $('tabs').style.setProperty('--at', ['feed', 'shorts', 'bible'].indexOf(here));
 }
 const sectionsHere = () => [['', 'For you'], ...taste.sections().filter(k => !taste.hidden.includes(k) && items.some(i => i.kind === k)).map(k => [k, KINDS[k].name])];
-// With data-row="one" in index.html, a screen too narrow for the row gets one button with the name of the section. It opens the list.
-const roomy = matchMedia('(min-width:700px)'), oneButton = () => document.body.dataset.row === 'one' && !roomy.matches;
+// A screen too narrow for the row gets one button instead: the symbols of the sections, or the name of the open one. data-row in index.html says which.
+const roomy = matchMedia('(min-width:700px)');
+const SLIDERS = '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>';
+const SYMBOLS = { '': '<path d="M12 3.500 14.300 9.700 20.500 12l-6.200 2.300L12 20.500l-2.300-6.200L3.500 12l6.200-2.300z"/>', short: '<rect x="6" y="3" width="12" height="18" rx="2.500"/><path d="m10.500 9 4 3-4 3z"/>',
+  devotional: '<path d="M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500V20"/>', verse: '<path d="M9.500 7C6.500 8 5 10 5 13.500V17h5v-5H7M19 7c-3 1-4.500 3-4.500 6.500V17h5v-5h-3"/>',
+  video: '<rect x="3" y="5.500" width="18" height="13" rx="2.500"/><path d="m10.500 9 4 3-4 3z"/>', music: '<circle cx="7" cy="17.500" r="2.800"/><circle cx="17" cy="15.500" r="2.800"/><path d="M9.800 17.500V6l10-2v11.500"/>',
+  podcast: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>', author: '<path d="M4 20l1-4.500L16.500 4 20 7.500 8.500 19zM14 6.500l3.500 3.500"/>',
+  prayer: '<path d="M12 2.500c2.500 2.700 3.200 4 3.200 5.300a3.200 3.200 0 0 1-6.400 0c0-1.300.7-2.600 3.200-5.300zM8.500 13.500h7V21h-7zM12 11v2.500"/>' };
 function sectionList() { open(`<h1>Sections</h1>${pickList('kind', sectionsHere(), theme ? null : only)}`); }
 $('page').addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (b) { sheet.close(); show(b.dataset.kind); } });
 roomy.addEventListener('change', () => chips());
@@ -2723,8 +2729,31 @@ function chips() {
   tabs(); genres();
   const row = sectionsHere();
   const at = k => k === only && !theme;  // a picked category stands next to its section
-  $('kinds').innerHTML = oneButton() ? `<button type="button" id="section" aria-haspopup="dialog" aria-label="${theme ? capital(theme) : row.find(([k]) => k === only)?.[1] || KINDS[only].name}, choose a section">${theme ? capital(theme) : row.find(([k]) => k === only)?.[1] || KINDS[only].name}${icon('<path d="m6 9.500 6 6 6-6"/>')}</button>` : row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${at(k)}">${n}</button>${theme && k === only ? `<button type="button" id="picked-theme" aria-haspopup="dialog" aria-pressed="true">${capital(theme)}</button>` : ''}`).join('');
-  $('menu').innerHTML = `<button type="button" id="arrange">${icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>')}Edit sections</button>`
+  const here = theme ? capital(theme) : row.find(([k]) => k === only)?.[1] || KINDS[only].name, few = document.body.dataset.row;
+  $('kinds').innerHTML = roomy.matches || !few ? row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${at(k)}">${n}</button>${theme && k === only ? `<button type="button" id="picked-theme" aria-haspopup="dialog" aria-pressed="true">${capital(theme)}</button>` : ''}`).join('')
+    : few === 'one' ? `<button type="button" id="section" aria-haspopup="dialog" aria-label="${here}, choose a section">${here}${icon('<path d="m6 9.500 6 6 6-6"/>')}</button>`
+    : `<button type="button" id="symbols" aria-expanded="false" aria-controls="menu" aria-label="${here}, choose a section">${row.some(([k]) => k === only) ? '' : `<b>${here}</b>`}${row.map(([k]) => k === only ? `<b>${icon(SYMBOLS[k])}${theme ? `<span>${here}</span>` : ''}</b>` : icon(SYMBOLS[k])).join('')}</button>`;
+  fitSymbols();
+  if ($('menu').hidden) pagesMenu();
+}
+// The name of a picked category gives way where there are too many symbols for a small phone, then the last symbols do.
+function fitSymbols() {
+  const all = $('symbols'); if (!all) return;
+  const over = () => all.scrollWidth > all.clientWidth + 1;
+  if (over()) all.classList.add('tight');
+  for (const s of [...all.querySelectorAll(':scope > svg')].reverse()) { if (!over()) break; s.remove(); }
+}
+addEventListener('resize', () => { if ($('symbols')) chips(); });
+document.fonts?.ready.then(() => { if ($('symbols')) chips(); });
+// The list under the symbols. It takes the place of the menu, so it closes the same way.
+function symbolsMenu() {
+  $('menu').innerHTML = sectionsHere().map(([k, n]) => `<button type="button" data-kind="${k}" ${k === only && !theme ? 'aria-current="true"' : ''}>${icon(SYMBOLS[k])}${n}</button>`).join('')
+    + `<button type="button" id="arrange">${icon(SLIDERS)}Edit sections</button>`;
+  menu(true); $('menu').classList.add('list'); opener().ariaExpanded = false; $('symbols').ariaExpanded = true;
+  $('menu').querySelector('[aria-current], button').focus({ focusVisible: false });
+}
+function pagesMenu() {
+  $('menu').innerHTML = `<button type="button" id="arrange">${icon(SLIDERS)}Edit sections</button>`
     + '<button type="button" id="about">About</button><button type="button" data-kind="gospel">The Gospel</button><button type="button" id="resources">Resources</button><a href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support Us</a><button type="button" id="settings">Settings</button>'
     + `<button type="button" id="mode" role="switch" aria-checked="${document.documentElement.dataset.mode === 'dark'}">Dark mode<i></i></button>`;
 }
@@ -2733,8 +2762,9 @@ for (const id of ['kinds', 'menu']) $(id).addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.id === 'mode') { const dark = b.ariaChecked !== 'true'; b.ariaChecked = dark; return setMode(dark); }
+  const listed = $('menu').classList.contains('list');
   menu(false);
-  if (b.id === 'section') sectionList(); else if (b.id === 'picked-theme') themesPage(theme); else if (b.id === 'about') aboutPage(); else if (b.id === 'settings') settingsPage(); else if (b.id === 'arrange') sectionsPage(); else if (b.id === 'resources') resourcesPage(); else show(b.dataset.kind);
+  if (b.id === 'symbols') { if (!listed) symbolsMenu(); } else if (b.id === 'section') sectionList(); else if (b.id === 'picked-theme') themesPage(theme); else if (b.id === 'about') aboutPage(); else if (b.id === 'settings') settingsPage(); else if (b.id === 'arrange') sectionsPage(); else if (b.id === 'resources') resourcesPage(); else show(b.dataset.kind);
 });
 // The menu: the pages. The sections stand in the top row. It opens from the name of the app, on a computer from a button of its own at the far right.
 const wide = matchMedia('(min-width:860px) and (hover:hover)'), opener = () => $(wide.matches ? 'burger' : 'name');
@@ -2742,9 +2772,11 @@ function menu(open) {
   $('menu').hidden = $('shade').hidden = !open;
   $('top').classList.toggle('open', open);
   opener().ariaExpanded = open;
+  if ($('menu').classList.contains('list')) { $('menu').classList.remove('list'); pagesMenu(); }
+  if ($('symbols')) $('symbols').ariaExpanded = false;
 }
 function toggleMenu() {
-  menu($('menu').hidden);
+  menu($('menu').hidden || $('menu').classList.contains('list'));
   if (!$('menu').hidden) $('menu').querySelector('[aria-current], button').focus({ focusVisible: false });
 }
 $('burger').onclick = toggleMenu;
@@ -2759,7 +2791,7 @@ $('shade').onclick = () => menu(false);
 $('top').addEventListener('keydown', e => {
   if ($('menu').hidden) return;
   const rows = [...$('menu').children], d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-  if (e.key === 'Escape') { menu(false); opener().focus(); }
+  if (e.key === 'Escape') { const from = $('menu').classList.contains('list') ? $('symbols') : opener(); menu(false); from.focus(); }
   if (d) { e.preventDefault(); rows[(rows.indexOf(document.activeElement) + d + rows.length) % rows.length].focus(); }
   if (d || e.key === 'Escape') e.stopPropagation();
 });
