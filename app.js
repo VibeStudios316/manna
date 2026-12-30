@@ -89,6 +89,9 @@ const writer = i => `<button type="button" class="artist" data-do="author" aria-
 const CREDITS = { BibleProject: 'BibleProject is the author and owner of this content. To find more BibleProject resources, visit <a target="_blank" rel="noopener" href="https://bibleproject.com/">bibleproject.com</a>.' };
 const credit = i => Object.hasOwn(CREDITS, i.source) ? `<p class="credit">${CREDITS[i.source]}</p>` : '';
 const infoButton = `<button type="button" class="info" data-do="info">${icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.1"/>')}Info</button>`;
+const oneMore = document.body.dataset.more === 'one';  // set in index.html
+const infoAndLater = i => oneMore ? `<button type="button" class="info" data-do="info" aria-haspopup="dialog">${icon('<circle cx="12" cy="12" r="9"/><path stroke-width="2.600" d="M8 12v.1M12 12v.1M16 12v.1"/>')}More</button>` : infoButton + laterButton(i);
+const laterHere = i => oneMore ? `<p class="tries"><button type="button" class="more" data-later="${esc(i.id)}" aria-pressed="${taste.later.includes(i.id)}">${taste.later.includes(i.id) ? 'Remove from Later' : 'Save for later'}</button></p>` : '';
 const BODY = {
   verse: i => `<blockquote class="big ${size(i.text)}">${esc(i.text)}</blockquote>${refButton(i.ref)}${fromVersion(i)}`,
   prayer: i => `<p class="big ${size(i.text)} soft">${esc(i.text.length > 600 ? clip(i.text, 430) : i.text)}</p>${i.text.length > 600 ? '<button type="button" class="more" data-do="read">Read it all</button>' : ''}${isBible(i) ? refButton(i.ref) : `<p class="by">${writer(i)}<span>${esc(i.ref)}</span></p>`}`,
@@ -97,10 +100,10 @@ const BODY = {
     : `${devoHead(i)}<p class="read${i.poem ? ' verse' : ''}">${esc(i.poem ? i.text : clip(i.text || '', room(i)))}</p>${choices(!i.poem && (i.text || '').length > room(i) || i.title && i.quote ? '<button type="button" class="more" data-do="read">Read it all</button>' : '')}<p class="by">${devoBy(i)}</p>`),
   author: i => `<blockquote class="big ${size(i.text)}${LINES(i)}">${esc(clip(i.text, 430))}</blockquote>${i.text.length > 430 ? '<button type="button" class="more" data-do="read">Read it all</button>' : ''}<p class="by">${writer(i)}<span>${esc(i.ref)}</span></p>`,
   hymn: i => `<h2>${esc(i.title)}</h2><p class="read verse">${esc(i.stanzas[0])}</p>${i.stanzas.length > 1 ? '<button type="button" class="more" data-do="read">All verses</button>' : ''}<p class="by">${writer(i)}</p>`,
-  podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${singer(i)}<span>${i.year ? `Recorded in ${i.year}` : i.kind === 'music' ? 'No ads' : played.left(i.id) || mins(i.seconds)}</span></p><div class="from">${infoButton}${laterButton(i)}${i.kind === 'music' ? songButton(i) : ''}</div>${PREVIEW
+  podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${singer(i)}<span>${i.year ? `Recorded in ${i.year}` : i.kind === 'music' ? 'No ads' : played.left(i.id) || mins(i.seconds)}</span></p><div class="from">${infoAndLater(i)}${i.kind === 'music' ? songButton(i) : ''}</div>${PREVIEW
     ? `<a class="more" target="_blank" rel="noopener" href="${esc(i.audio)}">Listen</a>`
     : `<div class="player"><button type="button" data-do="play" aria-label="Play">${icon(PLAY)}</button><input type="range" min="0" max="1000" value="${Math.round(1000 * played.part(i.id))}" aria-label="Position"><output>${played.at(i.id) ? clock(played.at(i.id)) : mins(i.seconds)}</output></div>`}`,
-  video: (i, b) => `<div class="frame${i.tall ? ' tall' : ''}${credit(i) && ' credited'}${taste.autoplay && !PREVIEW && !tube.small ? ' auto' : ''}">${poster(i, b)}</div><h2 class="small">${esc(i.title)}</h2><div class="from"><p class="by">${singer(i)}</p>${infoButton}${laterButton(i)}${i.kind === 'music' ? songButton(i) : ''}</div>${credit(i)}`,
+  video: (i, b) => `<div class="frame${i.tall ? ' tall' : ''}${credit(i) && ' credited'}${taste.autoplay && !PREVIEW && !tube.small ? ' auto' : ''}">${poster(i, b)}</div><h2 class="small">${esc(i.title)}</h2><div class="from"><p class="by">${singer(i)}</p>${infoAndLater(i)}${i.kind === 'music' ? songButton(i) : ''}</div>${credit(i)}`,
 };
 // In the Devotionals section every card also leads to the list of authors.
 const choices = button => only === 'devotional' ? `<div class="from">${button}<button type="button" class="info" data-do="books">Choose authors</button></div>` : button;
@@ -1571,7 +1574,7 @@ function infoPage(i) {
   const series = seriesOf(i);
   const link = (url, open) => `<p class="link">${esc(url)}</p><p class="tries"><a class="more" target="_blank" rel="noopener" href="${esc(url)}">${open}</a><button type="button" class="more" data-copy="${esc(url)}">Copy link</button></p>`;
   const date = i.date && new Date(i.date + 'T12:00').toLocaleDateString('en-US', { dateStyle: 'long' });
-  open(`<h2>${esc(i.title)}</h2><p class="by">${singer(i)}<span>${esc([i.live ? 'Live radio' : KINDS[i.kind].one, date, i.live ? '' : mins(i.seconds)].filter(Boolean).join(', '))}</span></p>${credit(i)}
+  open(`<h2>${esc(i.title)}</h2><p class="by">${singer(i)}<span>${esc([i.live ? 'Live radio' : KINDS[i.kind].one, date, i.live ? '' : mins(i.seconds)].filter(Boolean).join(', '))}</span></p>${credit(i)}${i.live || i.links ? '' : laterHere(i)}
     ${series ? `<h3>All parts of ${esc(series.name)}</h3><ul id="parts" data-of="${esc(i.id)}"><li>Loading…</li></ul>` : ''}
     ${isVideo(i) ? link(watch(i), 'Open in YouTube') : i.live ? `<p>Plays the station’s own live stream.</p>${link(i.link, 'Open the station’s site')}` : i.kind === 'music' ? `<p>${i.year ? `Recorded in ${i.year}. It is in the public domain and comes from the <a target="_blank" rel="noopener" href="${esc(i.from)}">National Jukebox of the Library of Congress</a>.` : licence(i)}</p>${link(i.link, 'Open the page')}`
       : `${i.link ? `<h3>Episode page</h3>${link(i.link, 'Open the page')}<h3>Audio file</h3>` : ''}${link(i.audio, 'Open the audio')}`}`);
@@ -1931,10 +1934,14 @@ $('page').addEventListener('click', e => {
     playAudio(i);
   }
   if (b.dataset.list) ({ Saved: savedPage, Later: laterPage, Playlist: playlistPage, History: historyPage })[b.dataset.list]();
+  if (b.dataset.later) {
+    const i = all.get(b.dataset.later) || song() || onAir, on = taste.save(i, taste.later);
+    protect(); b.ariaPressed = on; b.textContent = on ? 'Remove from Later' : 'Save for later'; toast(on ? 'Saved for later' : 'Removed from Later');
+  }
   if (b.dataset.done) {
     const i = all.get(b.dataset.done), top = sheet.scrollTop;
     taste.save(i, taste.later); laterPage(); sheet.scrollTop = top;
-    const c = cards[now]; if (c?.item === i) c.el.querySelector('[data-do=later]').outerHTML = laterButton(i);
+    const c = cards[now]; if (c?.item === i) { const l = c.el.querySelector('[data-do=later]'); if (l) l.outerHTML = laterButton(i); }
   }
   if (b.id === 'forget') { const was = played.list; stopAudio(); played.clear(); historyPage(); toast('History cleared.', () => { played.clear(was); if (sheet.open && $('page').querySelector('[data-list=History][aria-current]')) historyPage(); }); }
   if (b.id === 'back') searchPage();
