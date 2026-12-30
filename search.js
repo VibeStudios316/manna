@@ -8,7 +8,7 @@ const RELATED = [
   ['thankfulness', 'thankful', 'thanks', 'thanksgiving', 'gratitude', 'grateful'], ['temptation', 'tempted', 'tempt'], ['faith', 'believe', 'believed', 'trust'],
   ['strength', 'strong', 'strengthen'], ['courage', 'courageous', 'bold', 'boldness'], ['suffering', 'suffer', 'suffered', 'affliction', 'trials'],
   ['christmas', 'nativity', 'incarnation', 'manger', 'bethlehem'], ['easter', 'resurrection', 'risen'], ['work', 'labor', 'toil'], ['pride', 'proud', 'arrogant'],
-  ['worship', 'praise'], ['wisdom', 'wise'], ['addiction', 'slave', 'enslaved', 'sober', 'drunkenness'], ['friendship', 'friend', 'friends'],
+  ['elizabeth', 'elisabeth'], ['elliot', 'elliott', 'eliot'], ['worship', 'praise'], ['wisdom', 'wise'], ['addiction', 'slave', 'enslaved', 'sober', 'drunkenness'], ['friendship', 'friend', 'friends'],
 ];
 const SHORT_NAMES = { jn: 'john', mt: 'matthew', mk: 'mark', lk: 'luke', dt: 'deuteronomy', php: 'philippians', phlm: 'philemon', psalms: 'psalm', 'song of songs': 'song of solomon', jas: 'james', prv: 'proverbs' };
 
