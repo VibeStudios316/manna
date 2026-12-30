@@ -588,7 +588,7 @@ let lies = '';
 function follows() {
   const box = $('tube');
   if (!tube.frame) { box.hidden = true; lies = ''; return; }
-  const at = tube.small ? $('air-video') : tube.card.el.querySelector('.frame'), b = at?.getBoundingClientRect();
+  const at = tube.small ? $('air-video') : tube.card?.el.querySelector('.frame'), b = at?.getBoundingClientRect();
   if (b?.width) {
     const css = `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px`;
     if (css !== lies) box.style.cssText = lies = css;
@@ -1063,7 +1063,8 @@ function showSong() {
 const airActs = [['up', 'More like this', THUMB], ['down', 'Less like this', `<g transform="rotate(180 12 12)">${THUMB}</g>`], ['save', 'Save', HEART], ['playlist', 'My playlist', '']]
   .map(([k, name, path]) => `<button type="button" data-air-do="${k}" aria-label="${name}">${icon(path)}</button>`).join('');
 $('air-acts').innerHTML = airActs;
-const BACK = '<path d="M19 5.500v13L9 12z" fill="currentColor"/><path d="M6 5.500v13"/>', NEXT = '<path d="M5 5.500v13L15 12z" fill="currentColor"/><path d="M18 5.500v13"/>';
+// Like the first iPod touch: two triangles against a bar, filled.
+const BACK = '<path d="M3.500 6.500h2v11h-2zM5.500 12l8-5.500v11zM13.500 12l8-5.500v11z" fill="currentColor"/>', NEXT = '<path d="M18.500 6.500h2v11h-2zM18.500 12l-8 5.500v-11zM10.500 12l-8 5.500v-11z" fill="currentColor"/>';
 $('air-back').innerHTML = icon(BACK); $('air-next').innerHTML = icon(NEXT);
 const inList = i => i.kind === 'music' && !i.live;
 function airMarks() {
