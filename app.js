@@ -189,6 +189,7 @@ function fill(card) {
       <button type="button" data-do="save" aria-pressed="${taste.saved.includes(i.id)}" aria-label="Save">${icon(HEART)}</button>
       <button type="button" data-do="share" aria-label="Share">${icon('<path d="M12 15V4M8 7.5 12 3.500l4 4M5 12v8h14v-8"/>')}</button>
       ${pictured(i) && !PREVIEW ? `<button type="button" data-do="picture" aria-label="Save as picture">${icon(PICTURE)}</button>` : ''}
+      ${calm ? `<button type="button" data-do="extras" aria-haspopup="dialog" aria-label="More choices">${icon('<path stroke-width="3" d="M6 12v.1M12 12v.1M18 12v.1"/>')}</button>` : ''}
     </div>`;
   card.el.classList.toggle('upright', !!i.tall);
   if (i.tall && document.body.dataset.buttons !== 'under') card.el.querySelector('.frame').after(card.el.querySelector('.acts'));  // a row under the video
@@ -1189,6 +1190,21 @@ async function share(i) {
     await navigator.clipboard.writeText(text); toast('Copied. Paste it anywhere to share it.');
   } catch (e) { if (e.name !== 'AbortError') toast('Sharing is not available here.'); }
 }
+// data-calm on <body>: the card keeps only save, share, sound and "…", and on a phone the sections are in the menu. Taking it off brings
+// every button back. "…" lists the rest, and each line presses the card's own button, which style.css keeps out of sight.
+const calm = document.body.hasAttribute('data-calm');
+function extrasPage(c) {
+  const there = what => c.el.querySelector(what), label = there('.kind button')?.textContent.trim();
+  const rows = [['[data-do=up]', there('[data-do=up]')?.ariaPressed === 'true' ? 'Undo “More like this”' : 'More like this'], ['[data-do=down]', 'Less like this'],
+    ['[data-do=picture]', 'Save as picture'], ['.info[data-do=info]', 'About this, and Later'], ['.kind button', label && (c.item.genre?.length ? `Music: ${label}` : `Topic: ${label}`)]].filter(([what, name]) => name && there(what));
+  open(`<ul class="extras">${rows.map(([what, name]) => `<li><button type="button" data-press="${esc(what)}">${esc(name)}</button></li>`).join('')}</ul>`);
+  $('page').querySelector('.extras').onclick = e => {
+    const what = e.target.closest('[data-press]')?.dataset.press;
+    if (!what) return;
+    sheet.close();
+    there(what)?.click();
+  };
+}
 // A card with words on it can also be saved as a picture: the words, the card's colors and its drawing. Sharing stays a link.
 const PICTURE = '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9.500" r="1.500"/><path d="m5 18 5-5 3.500 3.500 2.500-2.500 4 4"/>';
 const wordsOf = i => i.kind === 'hymn' ? i.stanzas?.[0] : i.text;
@@ -1432,6 +1448,7 @@ feed.addEventListener('click', e => {
     case 'playlist': { const on = taste.save(i, taste.playlist); protect(); b.outerHTML = songButton(i); toast(on ? 'Added to My playlist' : 'Taken off My playlist'); break; }
     case 'share': share(i); break;
     case 'picture': picturePage(c); break;
+    case 'extras': extrasPage(c); break;
     case 'read': readAll(i); break;
     case 'info': infoPage(i); break;
     case 'themes': themesPage(i.theme); break;
@@ -2896,6 +2913,12 @@ function chips() {
     return;
   }
   const row = sectionsHere();
+  if (calm && !roomy.matches) {  // the open section stands by the name, with a way back
+    const name = theme ? capital(theme) : only && (row.find(([k]) => k === only)?.[1] || KINDS[only].name);
+    $('kinds').innerHTML = name ? `<button type="button" data-kind="" aria-label="Leave ${esc(name)}">${esc(name)} ✕</button>` : '';
+    if ($('menu').hidden) pagesMenu();
+    return;
+  }
   const at = k => k === only && !theme;  // a picked category stands next to its section
   const here = theme ? capital(theme) : row.find(([k]) => k === only)?.[1] || KINDS[only].name, few = document.body.dataset.row;
   $('kinds').innerHTML = roomy.matches || !few ? row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${at(k)}">${n}</button>${theme && k === only ? `<button type="button" id="picked-theme" aria-haspopup="dialog" aria-pressed="true">${capital(theme)}</button>` : ''}`).join('')
@@ -2923,7 +2946,8 @@ function symbolsMenu() {
   $('menu').querySelector('[aria-current], button').focus({ focusVisible: false });
 }
 function pagesMenu() {
-  $('menu').innerHTML = `<button type="button" id="arrange">${icon(SLIDERS)}Edit sections</button>`
+  const sections = calm && !roomy.matches ? sectionsHere().map(([k, n]) => `<button type="button" data-kind="${k}" ${k === only && !theme ? 'aria-current="true"' : ''}>${icon(SYMBOLS[k])}${n}</button>`).join('') + '<hr>' : '';
+  $('menu').innerHTML = sections + `<button type="button" id="arrange">${icon(SLIDERS)}Edit sections</button>`
     + '<button type="button" id="about">About</button><button type="button" data-kind="gospel">The Gospel</button><button type="button" id="resources">Resources</button><button type="button" id="support">Support Us</button><button type="button" id="settings">Settings</button>'
     + `<button type="button" id="mode" role="switch" aria-checked="${document.documentElement.dataset.mode === 'dark'}">Dark mode<i></i></button>`;
 }

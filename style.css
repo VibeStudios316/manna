@@ -668,3 +668,7 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 #page .stories .also button { width:auto; padding:6px 0; border:0; text-decoration:underline; }
 .passages { display:flex; flex-wrap:wrap; gap:0 16px; }
 #page .passages button { width:auto; padding:8px 0; border:0; text-decoration:underline; font-weight:600; }
+/* The calmer screen, see extrasPage in app.js. */
+[data-calm] .acts :is([data-do=up], [data-do=down], [data-do=picture], [data-do=pause]), [data-calm] .card .kind button, [data-calm] .card .info[data-do=info] { display:none; }
+#menu button svg { width:20px; height:20px; margin-right:10px; vertical-align:-4px; }
+#menu hr { border:0; border-top:1px solid var(--line); margin:6px 8px; }
