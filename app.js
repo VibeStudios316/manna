@@ -1124,7 +1124,7 @@ function drawAir() {
   if (sheet.open && $('air-now')) queueMicrotask(() => { if (sheet.open && $('air-now') && $('air-now').dataset.of !== onAir?.id) onAir ? airPage() : sheet.close(); });
   const songs = !!video || !reading() && !!onAir && inList(onAir), shape = on ? video && tube.small ? 'video' : songs ? 'songs' : 'one' : '';
   $('air').classList.toggle('songs', songs); $('air').classList.toggle('video', shape === 'video'); $('air-video').hidden = shape !== 'video'; $('air-back').hidden = $('air-next').hidden = !songs;
-  $('air-more').ariaLabel = video ? 'About this song' : reading() ? 'Open the Bible here' : 'Speed and sleep timer';
+  $('air-more').ariaLabel = video ? tube.small ? 'Show this song full size' : 'About this song' : reading() ? 'Open the Bible here' : 'Speed and sleep timer';
   if (on) $('air-title').textContent = video ? video.title : reading() ? `${inBook(reader.book)} ${reader.chapter}` : onAir.title;
   if (reading()) showTape();
   const old = document.body.dataset.air || '';
@@ -1167,12 +1167,22 @@ $('page').addEventListener('click', e => {
 });
 $('page').addEventListener('input', e => { if (e.target.id === 'air-bar') seekAudio(e.target.value / 1000); });
 feed.addEventListener('input', e => { const c = e.target.closest('.card')?.card; if (c && c.item === onAir) seekAudio(e.target.value / 1000); });
+// A tap on the song in the small player: back to the Music section, with the song full size and still playing.
+function fullSong() {
+  const i = song();
+  if (sheet.open) sheet.close();
+  closeBible();
+  if (only !== 'music') show('music');
+  const c = goTo(i);
+  if (!c.full) fill(c);
+  startSong(c, true);
+}
 $('air').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (b?.dataset.airDo) return airDo(b);
   if (song()) {
     if (b?.id === 'air-back') hop(-1); else if (b?.id === 'air-next') hop(1); else if (b?.id === 'air-play') say(tube.paused ? 'playVideo' : 'pauseVideo');
-    else if (b?.id === 'air-off') { const away = tube.small; closeSong(); if (away) wake(); } else if (b) infoPage(song());
+    else if (b?.id === 'air-off') { const away = tube.small; closeSong(); if (away) wake(); } else if (b) tube.small ? fullSong() : infoPage(song());
     return;
   }
   if (reading()) { if (b?.id === 'air-play') playTape(); else if (b?.id === 'air-off') stopTape(); else if (b) openBible(); return; }
