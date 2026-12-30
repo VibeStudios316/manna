@@ -1834,7 +1834,7 @@ $('page').addEventListener('click', e => {
 const small = i => i.video && !PREVIEW ? `<img class="pic${i.kind === 'short' || i.tall ? ' tall' : ''}" alt="" loading="lazy" src="https://i.ytimg.com/vi/${encodeURIComponent(i.video)}/mqdefault.jpg">` : '';
 for (const what of ['load', 'error']) $('page').addEventListener(what, e => { if (e.target.matches?.('img.pic') && e.target.naturalWidth <= 120) e.target.remove(); }, true);
 const nameOf = i => clip(i.title || i.quote || i.text || i.part || i.verses?.[0] || i.ref, 90);
-const savedTabs = on => `<div class="two">${['Saved', 'Later', 'Playlist', 'History'].map(t => `<button type="button" data-list="${t}" ${t === on ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</div>`;
+const savedTabs = on => `<div class="two">${['Saved', 'Later', 'Playlist'].map(t => `<button type="button" data-list="${t}" ${t === on ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</div>`;
 const hiddenCards = () => taste.down.map(id => all.get(id)).filter(Boolean);
 // What got a thumbs down, newest first, and the YouTube channels that went with it.
 function hiddenList() {
@@ -1874,8 +1874,7 @@ $('page').addEventListener('click', e => {
   if (listOnly()) rethink();
 });
 // The podcasts, videos, music and Shorts that were played, newest first, with the unfinished episodes on top.
-function historyPage() {
-  keepPlace();
+function historyList() {
   const row = ({ item: i, long }) => {
     const part = played.part(i.id);
     return `<li><button type="button" data-open="${esc(i.id)}">${small(i)}<small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc([i.source, i.live ? 'Live radio' : played.left(i.id) || i.audio && mins(long || i.seconds)].filter(Boolean).join(', '))}</small>${part ? `<i class="part"><b style="width:${100 * part}%"></b></i>` : ''}</button></li>`;
@@ -1884,9 +1883,9 @@ function historyPage() {
   const days = new Map();
   for (const e of rest) { const d = Taste.day(new Date(e.when)); if (!days.has(d)) days.set(d, []); days.get(d).push(e); }
   const now = new Date(), called = d => d === Taste.day(now) ? 'Today' : d === Taste.day(now, 1) ? 'Yesterday' : new Date(d + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-  open(savedTabs('History') + (played.list.length
+  return played.list.length
     ? `${unfinished.length ? `<h3>Continue listening</h3><ul>${unfinished.map(row).join('')}</ul>` : ''}${[...days].map(([d, list]) => `<h3>${called(d)}</h3><ul>${list.map(row).join('')}</ul>`).join('')}<button type="button" id="forget" class="later">Clear history</button>`
-    : '<p>Podcasts, videos and Shorts you play will show here.</p>'));
+    : '<p>Podcasts, videos and Shorts you play will show here.</p>';
 }
 // The four parts of the Profile open and close where they stand. The headings inside are one step smaller.
 const dropdown = (id, name, html) => `<details class="drop" id="${id}"><summary><h2>${name}</h2>${icon('<path d="m6 9.500 6 6 6-6"/>')}</summary>${html.replace(/<(\/?)h2/g, '<$1h3')}</details>`;
@@ -1898,6 +1897,7 @@ function profileAgain(note) {
   sheet.scrollTop = top;
 }
 function profilePage(note = '') {
+  keepPlace();
   const rows = prefix => Object.entries(taste.w).filter(([k, v]) => k.startsWith(prefix) && Math.abs(v) >= .2)
     .sort((a, b) => b[1] - a[1]).map(([k, v]) => {
       const name = k.slice(prefix.length);
@@ -1914,12 +1914,11 @@ function profilePage(note = '') {
     return `<li class="${used ? 'used' : ''}${today ? ' today' : ''}" aria-label="${today ? 'Today' : d.toLocaleDateString('en', { weekday: 'long' })}, ${used ? 'used' : 'still to come'}"><i>${used ? icon('<path d="m6 12.500 4 4 8-9"/>') : ''}</i>${d.toLocaleDateString('en', { weekday: 'short' })}</li>`;
   }).join('');
   open(`<h1>Profile</h1><section class="streak"><p><b>${current}</b> day streak</p><ul>${week}</ul><p>Longest streak: ${days(longest)}<br>Days with Manna: ${total}</p></section>
-    ${dropdown('settings-part', 'Settings', settingsList())}
+    ${dropdown('history-part', 'History', historyList())}
     ${dropdown('likes-part', 'My likes', any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}<button type="button" id="reset" class="more">Start over</button>` : '<p>Nothing yet. Give a few cards a thumbs up or down and your likes will show here.</p>')}
     ${dropdown('hidden-part', 'Hidden', hiddenList())}
     ${PREVIEW ? '' : dropdown('devices-part', 'Your other devices', devicesList('', note))}
-    ${installPart()}
-    ${dropdown('about-part', 'About Manna', aboutText())}`);
+    ${installPart()}`);
 }
 // ---------- one profile on several devices ----------
 // See link.js. The code is made here, saved or emailed by the person, and entered on the other device.
@@ -2116,7 +2115,7 @@ $('page').addEventListener('click', e => {
     if (!c.full) fill(c);
     playAudio(i);
   }
-  if (b.dataset.list) ({ Saved: savedPage, Later: laterPage, Playlist: playlistPage, History: historyPage })[b.dataset.list]();
+  if (b.dataset.list) ({ Saved: savedPage, Later: laterPage, Playlist: playlistPage })[b.dataset.list]();
   if (b.dataset.later) {
     const i = all.get(b.dataset.later) || song() || onAir, on = taste.save(i, taste.later);
     protect(); b.ariaPressed = on; b.textContent = on ? 'Remove from Later' : 'Save for later'; toast(on ? 'Saved for later' : 'Removed from Later');
@@ -2126,7 +2125,7 @@ $('page').addEventListener('click', e => {
     taste.save(i, taste.later); laterPage(); sheet.scrollTop = top;
     const c = cards[now]; if (c?.item === i) { const l = c.el.querySelector('[data-do=later]'); if (l) l.outerHTML = laterButton(i); }
   }
-  if (b.id === 'forget') { const was = played.list; stopAudio(); played.clear(); historyPage(); toast('History cleared.', () => { played.clear(was); if (sheet.open && $('page').querySelector('[data-list=History][aria-current]')) historyPage(); }); }
+  if (b.id === 'forget') { const was = played.list; stopAudio(); played.clear(); profileAgain(); toast('History cleared.', () => { played.clear(was); if (sheet.open && $('history-part')) profileAgain(); }); }
   if (b.id === 'back') searchPage();
   if (b.dataset.version) setVersion(+b.dataset.version, b.dataset.of);
   if (b.id === 'languages') languagePage();
@@ -2172,7 +2171,7 @@ for (const type of ['touchend', 'touchcancel']) sheet.addEventListener(type, e =
   const glide = sheet.animate({ translate: [`0 ${t.far}px`, away ? '0 100%' : '0 0'] }, { duration: still.matches ? 0 : 180, easing: 'ease-out' });
   if (away) glide.onfinish = () => sheet.close();
 });
-// Saved, Later and History also change with a swipe to the side. The list follows the finger, the row of buttons stays.
+// Saved, Later and Playlist also change with a swipe to the side. The list follows the finger, the row of buttons stays.
 let across = null;
 const list = () => $('page').querySelectorAll('.two ~ *');
 $('page').addEventListener('touchstart', e => {
@@ -2948,7 +2947,7 @@ function symbolsMenu() {
 function pagesMenu() {
   const sections = calm && !roomy.matches ? sectionsHere().map(([k, n]) => `<button type="button" data-kind="${k}" ${k === only && !theme ? 'aria-current="true"' : ''}>${icon(SYMBOLS[k])}${n}</button>`).join('') + '<hr>' : '';
   $('menu').innerHTML = sections + `<button type="button" id="arrange">${icon(SLIDERS)}Edit sections</button>`
-    + '<button type="button" id="about">About</button><button type="button" data-kind="gospel">The Gospel</button><button type="button" id="resources">Resources</button><button type="button" id="support">Support Us</button><button type="button" id="settings">Settings</button>'
+    + '<button type="button" id="resources">Resources</button><button type="button" data-kind="gospel">The Gospel</button><button type="button" id="about">About</button><button type="button" id="settings">Settings</button><button type="button" id="support">Support Us</button>'
     + `<button type="button" id="mode" role="switch" aria-checked="${document.documentElement.dataset.mode === 'dark'}">Dark mode<i></i></button>`;
 }
 for (const id of ['kinds', 'types', 'menu']) $(id).addEventListener('click', e => {

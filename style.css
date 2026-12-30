@@ -60,7 +60,7 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 #menu { position:absolute; top:calc(var(--bar) - 4px); left:max(12px, calc(50vw - 328px)); width:min(250px, calc(100vw - 24px)); max-height:calc(100dvh - var(--bar) - var(--dock) - 12px); overflow-y:auto; overscroll-behavior:contain; padding:8px; border-radius:16px; background:var(--orb); color:var(--near); box-shadow:0 6px 24px #0005; }
 #shade[hidden], #menu[hidden] { display:none; }
 #menu button, #menu a { display:block; width:100%; min-height:46px; padding:0 14px; border-radius:10px; font-size:17px; font-weight:700; text-align:left; }
-#menu #about { margin-top:8px; border-top:1px solid #0002; border-radius:0 0 10px 10px; }
+#menu #resources { margin-top:8px; border-top:1px solid #0002; border-radius:0 0 10px 10px; }
 #menu #mode { display:flex; align-items:center; justify-content:space-between; }
 #mode i { width:44px; height:26px; padding:3px; border-radius:13px; background:#0003; }
 #mode i::before { content:""; display:block; width:20px; height:20px; border-radius:50%; background:#fff; transition:translate .15s; }
@@ -426,7 +426,7 @@ dialog .more { background:var(--pen); color:var(--paper); margin-top:12px; }
 #toast { position:fixed; z-index:9; left:50%; bottom:calc(var(--dock) + 20px); translate:-50% 0; padding:12px 20px; border-radius:24px; background:#1c0f14; color:#fff; font-weight:600; opacity:0; pointer-events:none; transition:opacity .2s; width:max-content; max-width:calc(100% - 32px); }
 [data-mode=dark] #menu { background:#2b2320; color:#f3e8dc; }
 [data-mode=dark] #menu [aria-current] { background:#f3e8dc; color:#2b2320; }
-[data-mode=dark] #menu #about { border-color:#f3e8dc33; }
+[data-mode=dark] #menu #resources { border-color:#f3e8dc33; }
 [data-mode=dark] .acts button:not([aria-pressed=true]) { background:#ffffff26; color:inherit; }
 [data-mode=dark] .acts [aria-pressed=true] { background:var(--orb); color:var(--near); }
 #toast.on { opacity:1; }
@@ -528,7 +528,7 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 #page .blocked li { display:flex; align-items:center; justify-content:space-between; gap:12px; border-top:1px solid var(--line); padding:4px 0; }
 #page .blocked button { border:0; flex:none; width:auto; min-height:44px; padding:0 4px; font-weight:700; text-decoration:underline; text-underline-offset:3px; }
 
-/* Saved and History */
+/* Saved, Later and Playlist */
 #page:has(.two) { overflow-x:clip; min-height:100%; }  /* a list that is swiped away */
 .two { display:flex; width:fit-content; padding:4px; border-radius:26px; background:var(--tint); margin-bottom:12px; }
 .two button { min-height:44px; padding:0 22px; border-radius:22px; font-weight:700; font-size:17px; }
