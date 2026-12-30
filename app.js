@@ -1666,11 +1666,10 @@ const nameOf = i => clip(i.title || i.quote || i.text || i.part || i.verses?.[0]
 const savedTabs = on => `<div class="two">${['Saved', 'Later', 'Playlist', 'History'].map(t => `<button type="button" data-list="${t}" ${t === on ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</div>`;
 const hiddenCards = () => taste.down.map(id => all.get(id)).filter(Boolean);
 // What got a thumbs down, newest first, and the YouTube channels that went with it.
-function hiddenPage() {
+function hiddenList() {
   const list = hiddenCards(), row = (what, key, name) => `<button type="button" data-${what}="${esc(key)}" aria-label="Show ${esc(name)} again">Show again</button>`;
-  open(`<h1>Hidden</h1>${list.length ? `<ul class="later-list">${list.map(i => `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc(i.ref || i.source)}</small></button>${row('restore', i.id, nameOf(i))}</li>`).join('')}</ul>` : '<p>Nothing is hidden. Give a card a thumbs down and it will be listed here.</p>'}
-    ${taste.blocked.length ? `<h2>Hidden channels</h2><p>A thumbs down on a Short hides its YouTube channel.</p><ul class="blocked">${taste.blocked.map(s => `<li><span>${esc(s)}</span>${row('unblock', s, s)}</li>`).join('')}</ul>` : ''}
-    <button type="button" id="profile-back" class="more">Back to Profile</button>`);
+  return `${list.length ? `<ul class="later-list">${list.map(i => `<li><button type="button" data-open="${esc(i.id)}"><small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc(i.ref || i.source)}</small></button>${row('restore', i.id, nameOf(i))}</li>`).join('')}</ul>` : '<p>Nothing is hidden. Give a card a thumbs down and it will be listed here.</p>'}
+    ${taste.blocked.length ? `<h2>Hidden channels</h2><p>A thumbs down on a Short hides its YouTube channel.</p><ul class="blocked">${taste.blocked.map(s => `<li><span>${esc(s)}</span>${row('unblock', s, s)}</li>`).join('')}</ul>` : ''}`;
 }
 function savedPage() {
   const list = taste.saved.map(id => all.get(id)).filter(Boolean);
@@ -1718,7 +1717,16 @@ function historyPage() {
     ? `${unfinished.length ? `<h3>Continue listening</h3><ul>${unfinished.map(row).join('')}</ul>` : ''}${[...days].map(([d, list]) => `<h3>${called(d)}</h3><ul>${list.map(row).join('')}</ul>`).join('')}<button type="button" id="forget" class="later">Clear history</button>`
     : '<p>Podcasts, videos and Shorts you play will show here.</p>'));
 }
-function profilePage() {
+// The four parts of the Profile open and close where they stand. The headings inside are one step smaller.
+const dropdown = (id, name, html) => `<details class="drop" id="${id}"><summary><h2>${name}</h2>${icon('<path d="m6 9.500 6 6 6-6"/>')}</summary>${html.replace(/<(\/?)h2/g, '<$1h3')}</details>`;
+// Draws the Profile anew after a change, with the same parts open and at the same place.
+function profileAgain(note) {
+  const top = sheet.scrollTop, were = [...document.querySelectorAll('.drop[open]')].map(d => d.id);
+  profilePage(note);
+  for (const id of were) $(id).open = true;
+  sheet.scrollTop = top;
+}
+function profilePage(note = '') {
   const rows = prefix => Object.entries(taste.w).filter(([k, v]) => k.startsWith(prefix) && Math.abs(v) >= .2)
     .sort((a, b) => b[1] - a[1]).map(([k, v]) => {
       const name = k.slice(prefix.length);
@@ -1735,10 +1743,10 @@ function profilePage() {
     return `<li class="${used ? 'used' : ''}${today ? ' today' : ''}" aria-label="${today ? 'Today' : d.toLocaleDateString('en', { weekday: 'long' })}, ${used ? 'used' : 'still to come'}"><i>${used ? icon('<path d="m6 12.500 4 4 8-9"/>') : ''}</i>${d.toLocaleDateString('en', { weekday: 'short' })}</li>`;
   }).join('');
   open(`<h1>Profile</h1><section class="streak"><p><b>${current}</b> day streak</p><ul>${week}</ul><p>Longest streak: ${days(longest)}<br>Days with Manna: ${total}</p></section>
-    <h2>Settings</h2><p>Theme, videos with or without sound, sections and devotionals.</p><button type="button" id="settings-too" class="more">Open Settings</button>
-    <details class="likes"><summary><h2>My likes</h2>${icon('<path d="m6 9.500 6 6 6-6"/>')}</summary>${any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}<button type="button" id="reset" class="more">Start over</button>` : '<p>Nothing yet. Give a few cards a thumbs up or down and your likes will show here.</p>'}</details>
-    ${hiddenCards().length || taste.blocked.length ? `<h2>Hidden</h2><p>A thumbs down hides a card. You can look at what is hidden and bring it back.</p><button type="button" id="hidden-too" class="more">See what is hidden${hiddenCards().length ? ` (${hiddenCards().length})` : ''}</button>` : ''}
-    ${PREVIEW ? '' : `<h2>Your other devices</h2><p>${link.code ? 'This device is linked. Your likes, saved items and settings are the same on all your devices.' : 'Bring your likes, saved items, playlist, history, streak and settings to another phone or computer.'}</p><button type="button" id="link-too" class="more">${link.code ? 'See my code' : 'Move or link my profile'}</button>`}`);
+    ${dropdown('settings-part', 'Settings', settingsList())}
+    ${dropdown('likes-part', 'My likes', any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}<button type="button" id="reset" class="more">Start over</button>` : '<p>Nothing yet. Give a few cards a thumbs up or down and your likes will show here.</p>')}
+    ${dropdown('hidden-part', 'Hidden', hiddenList())}
+    ${PREVIEW ? '' : dropdown('devices-part', 'Your other devices', devicesList('', note))}`);
 }
 // ---------- one profile on several devices ----------
 // See link.js. The code is made here, saved or emailed by the person, and entered on the other device.
@@ -1747,23 +1755,27 @@ const invitation = code => `My Manna code: ${code}
 
 It opens my Manna profile on another phone or computer.
 1. Open ${HOME}#link=${code}
-2. Or open Manna, tap Profile, then "Move or link my profile", and enter the code. In the app on an iPhone's home screen, do it this way.
+2. Or open Manna, tap Profile, then "Your other devices", and enter the code. In the app on an iPhone's home screen, do it this way.
 
 Keep this code private. Anyone who has it can see and change the profile, and a lost code cannot be restored.`;
 function linkPage(code = '', note = '') {
+  if (!code && sheet.open && $('devices-part')) { $('devices-part').open = true; return profileAgain(note); }
+  open(`<h1>${link.code ? 'My code' : 'Move or link my profile'}</h1>${devicesList(code, note)}`);
+}
+function devicesList(code, note) {
   const said = `<p id="link-note" role="status">${esc(note)}</p>`;
-  if (!link.code) return open(`<h1>Move or link my profile</h1><p>Your likes, saved items, playlist, history, highlights, streak and settings can come along to another phone or computer. After that, both stay the same. You need no account and no password, only a private code.</p>
+  if (!link.code) return `<p>Your likes, saved items, playlist, history, highlights, streak and settings can come along to another phone or computer. After that, both stay the same. You need no account and no password, only a private code.</p>
     ${code ? '' : '<h2>Start on this device</h2><p>Make a code for the profile on this device. Then you can save it or email it to yourself.</p><button type="button" id="link-make" class="more">Create my code</button>'}
     <h2>${code ? 'Bring your profile here' : 'I already have a code'}</h2><p>${code ? 'Only go on if this is your own code. ' : ''}What is on this device now is kept and added to your profile.</p>
-    <form id="link-form"><input type="text" id="link-code" aria-label="Your code" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(code)}"><button class="more">Use this code</button></form>${said}`);
+    <form id="link-form"><input type="text" id="link-code" aria-label="Your code" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(code)}"><button class="more">Use this code</button></form>${said}`;
   const when = link.now.when;
-  open(`<h1>My code</h1><p class="code">${link.code.split('-').map(p => `<span>${p}</span>`).join('-')}</p>
+  return `<p class="code">${link.code.split('-').map(p => `<span>${p}</span>`).join('-')}</p>
     <p class="tries"><a class="more" href="mailto:?subject=${encodeURIComponent('My Manna code')}&amp;body=${encodeURIComponent(invitation(link.code))}">Email it</a><button type="button" class="more" id="link-save">Save it</button><button type="button" class="more" data-copy="${link.code}">Copy</button></p>
-    <p>On your other device, open Manna and go to Profile, then “Move or link my profile”, and enter this code.</p>
+    <p>On your other device, open Manna and go to Profile, then “Your other devices”, and enter this code.</p>
     <p>Keep it private. Anyone who has it can see and change your profile, and we cannot restore a lost code.</p>
     <p id="link-note" role="status">${esc(note || (when ? `Up to date, ${new Date(when).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}.` : 'Not sent yet.'))}</p><button type="button" class="more" id="link-now">Update now</button>
     <h2>Stop</h2><p>Unlinking leaves everything on this device. Deleting removes the copy on our server, and your other devices are then no longer linked. Each keeps what it has.</p>
-    <p class="tries"><button type="button" class="more" id="link-off">Unlink this device</button><button type="button" class="more" id="link-drop">Delete the copy</button></p>`);
+    <p class="tries"><button type="button" class="more" id="link-off">Unlink this device</button><button type="button" class="more" id="link-drop">Delete the copy</button></p>`;
 }
 const trouble = e => e.status === 404 ? 'There is no profile with this code. Check each letter, or make a new code on your other device.' : e.status === 429 ? 'That was a bit fast. Try again in a minute.' : e.status || navigator.onLine === false || e.name === 'TypeError' ? 'Manna could not reach the server. Check your connection and try again.' : 'This did not work here. Update your browser and try again.';
 async function linkDo(b, busy, act) {
@@ -1786,7 +1798,6 @@ $('page').addEventListener('submit', e => {
 });
 $('page').addEventListener('click', e => {
   const b = e.target.closest('button');
-  if (b?.id === 'link-too') linkPage();
   if (b?.id === 'link-make') linkDo(b, 'Making your code…', async () => { await link.create(); protect(); linkPage('', 'Your profile is ready. Save or email the code now.'); });
   if (b?.id === 'link-now') linkDo(b, 'Updating…', async () => { await link.sync(); linkPage('', 'Everything is up to date.'); });
   if (b?.id === 'link-save') saveCode();
@@ -1894,8 +1905,9 @@ function artPage() {
   open(`<h1>Paintings</h1><p>All are from the Smithsonian American Art Museum, which shares them for free use (CC0). They change with the time of day.</p>${Object.entries({ morning: 'Morning', day: 'Day', evening: 'Evening', night: 'Night' }).map(([t, name]) =>
     `<h3>${name}</h3>${Object.values(ART).filter(a => a.times.split(' ')[0] === t).map(a => `<p><a target="_blank" rel="noopener" href="https://americanart.si.edu/collections/search/artwork/?id=${a.link}">${esc(a.title)}</a><br>${esc(a.by)}${a.year ? `, ${a.year}` : ''}</p>`).join('')}`).join('')}`);
 }
-function settingsPage() {
-  open(`<h1>Settings</h1><h2 id="theme">Theme</h2><div class="looks" role="radiogroup" aria-labelledby="theme">${Object.entries(LOOKS).map(([k, l]) => {
+function settingsPage() { open(`<h1>Settings</h1>${settingsList()}`); }
+function settingsList() {
+  return `<h2 id="theme">Theme</h2><div class="looks" role="radiogroup" aria-labelledby="theme">${Object.entries(LOOKS).map(([k, l]) => {
       const b = { place: Array.isArray(l.places) ? l.places[0] : Object.keys(l.places)[0], hue: 0, seed: 11 }, c = sceneFor(b, k);
       return `<label><input type="radio" name="look" value="${k}" ${k === look ? 'checked' : ''}><i style="background:linear-gradient(${c.sky} 45%,${c.low})">${drawScene(b, k)}</i>${l.name}</label>`;
     }).join('')}</div>
@@ -1904,7 +1916,7 @@ function settingsPage() {
     <label class="switch"><input type="checkbox" id="loud" ${taste.loud ? 'checked' : ''}> Start videos with sound</label>
     <label class="switch"><input type="checkbox" id="subtitles" ${taste.subtitles ? 'checked' : ''}> Subtitles from YouTube</label>
     ${remindBox()}
-    <h2>Your feed</h2><button type="button" id="arrange-too" class="more">Edit sections</button> <button type="button" id="books-too" class="more">Daily devotionals</button> <button type="button" id="topics-too" class="more">Topics</button>`);
+    <h2>Your feed</h2><button type="button" id="arrange-too" class="more">Edit sections</button> <button type="button" id="books-too" class="more">Daily devotionals</button> <button type="button" id="topics-too" class="more">Topics</button>`;
 }
 $('page').addEventListener('click', e => {
   const b = e.target.closest('button');
@@ -1921,10 +1933,8 @@ $('page').addEventListener('click', e => {
   if (b.id === 'all-books') chooseBook();
   if (group) { shown[group] = (shown[group] || 6) + 40; results(); }
   if (word) { lastSearch = $('q').value = word; shown = {}; results(); }
-  if (b.dataset.unblock) { const top = sheet.scrollTop; taste.unblock(b.dataset.unblock); hiddenPage(); sheet.scrollTop = top; rethink(); toast(`${b.dataset.unblock} is back.`); }
-  if (b.dataset.restore) { const top = sheet.scrollTop; taste.restore(all.get(b.dataset.restore)); hiddenPage(); sheet.scrollTop = top; rethink(); toast('It’s back.'); }
-  if (b.id === 'hidden-too') hiddenPage();
-  if (b.id === 'profile-back') profilePage();
+  if (b.dataset.unblock) { taste.unblock(b.dataset.unblock); profileAgain(); rethink(); toast(`${b.dataset.unblock} is back.`); }
+  if (b.dataset.restore) { taste.restore(all.get(b.dataset.restore)); profileAgain(); rethink(); toast('It’s back.'); }
   if (b.dataset.part) {  // plays at once, unless it is playing already
     const i = all.get(b.dataset.part);
     if (onAir === i) { sheet.close(); if (audio.paused) pauseAudio(); return; }
@@ -1952,11 +1962,10 @@ $('page').addEventListener('click', e => {
   if (b.id === 'sync-now') syncTold(b);
   if (b.id === 'allow-marks') signIn();
   if (b.id === 'sign-out') { yv.signOut(); sheet.close(); drawChapter(); toast('Signed out. Your highlights stay on this device.'); }
-  if (e.target.id === 'settings-too') settingsPage();
   if (e.target.id === 'arrange-too') sectionsPage();
   if (e.target.closest('#art-too button')) artPage();
   if (e.target.id === 'books-too') booksPage();
-  if (e.target.id === 'reset') { taste.reset(); decks.clear(); profilePage(); rethink(); toast('The feed has forgotten your likes'); }
+  if (e.target.id === 'reset') { taste.reset(); decks.clear(); profileAgain(); rethink(); toast('The feed has forgotten your likes'); }
 });
 $('page').addEventListener('change', e => { if (e.target.name === 'look') { setLook(e.target.value); $('art-too').hidden = look !== 'paintings'; } if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } if (e.target.id === 'subtitles') { taste.subtitles = e.target.checked; taste.keep(); subtitlesNow(); } if (e.target.id === 'loud') { taste.loud = e.target.checked; taste.keep(); setSound(taste.loud); }
   if (e.target.id === 'remind') switchReminder(e.target);
@@ -2031,7 +2040,7 @@ $('tab-feed').onclick = () => { if (closeBible() && only !== 'short') return; sh
 $('tab-shorts').onclick = () => { if (closeBible() && only === 'short') return; show('short'); };
 $('tab-bible').onclick = () => openBible();
 $('tab-saved').onclick = savedPage;
-$('tab-taste').onclick = profilePage;
+$('tab-taste').onclick = () => profilePage();
 $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
 addEventListener('keydown', e => {

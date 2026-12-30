@@ -398,7 +398,6 @@ dialog ul { list-style:none; margin:0; padding:0; }
 .streak .used i { background:#d9694f; border-color:#d9694f; color:#fff; opacity:1; }
 .streak .today { font-weight:700; }
 .streak svg { width:20px; height:20px; stroke-width:3; }
-.streak ~ h2, .likes h2 { font-size:24px; margin-top:28px; }
 .bars li { display:grid; grid-template-columns:minmax(0,9em) minmax(0,1fr) 2.6em; gap:12px; align-items:center; padding:5px 0; }
 .bars span::first-letter { text-transform:uppercase; }
 .bars i { height:12px; border-radius:6px; background:var(--tint); overflow:hidden; }
@@ -498,14 +497,16 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 .looks input:checked + i { box-shadow:0 0 0 3px var(--paper), 0 0 0 6px var(--pen); }
 .looks input:focus-visible + i { outline:3px solid var(--pen); outline-offset:8px; }
 
-/* My likes on the Profile page, which opens and closes */
-.likes { margin-top:24px; border-block:1px solid var(--line); }
-.likes summary { display:flex; align-items:center; gap:8px; min-height:56px; cursor:pointer; list-style:none; }
-.likes summary::-webkit-details-marker { display:none; }
-#page .likes h2 { margin:0; }
-.likes svg { width:24px; height:24px; flex:none; transition:transform .2s; }
-.likes[open] svg { transform:rotate(180deg); }
-.likes[open] { padding-bottom:20px; }
+/* The four parts of the Profile page, which open and close */
+.drop { border-bottom:1px solid var(--line); }
+.streak + .drop { border-top:1px solid var(--line); margin-top:24px; }
+.drop summary { display:flex; align-items:center; gap:8px; min-height:60px; cursor:pointer; list-style:none; }
+.drop summary::-webkit-details-marker { display:none; }
+#page .drop h2 { font-size:24px; margin:0; }
+.drop summary svg { width:24px; height:24px; flex:none; transition:transform .2s; }
+.drop[open] summary svg { transform:rotate(180deg); }
+.drop[open] { padding-bottom:24px; }
+.drop summary + h3 { margin-top:4px; }
 
 /* Channels hidden with a thumbs down, on the Profile page */
 #page .blocked li { display:flex; align-items:center; justify-content:space-between; gap:12px; border-top:1px solid var(--line); padding:4px 0; }
