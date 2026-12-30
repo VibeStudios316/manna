@@ -659,6 +659,15 @@ const SHORTEST = 15, LONGEST = 60;
 let live = null, spare = null, solo = false;  // { yt, box, ready, holds, heard }
 let shortCard = null, paused = false;
 
+// YouTube's players are large and slow a phone down while it opens, so none is made ready before the first touch, turn of the
+// wheel or key, or until Manna has stood still for a while. A video that is in view gets its player right away all the same.
+let awake = false;
+function stir() {
+  if (awake) return;
+  awake = true;
+  ahead(); measure();
+}
+for (const type of ['pointerdown', 'touchstart', 'wheel', 'keydown']) addEventListener(type, stir, { capture: true, passive: true });
 let apiLoad = null;
 const youtube = () => apiLoad ||= new Promise((ok, no) => {
   window.onYouTubeIframeAPIReady = ok;
@@ -684,7 +693,7 @@ function judge(item, seconds) {
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function measure() {
-  if (measuring || PREVIEW) return;
+  if (measuring || PREVIEW || !awake) return;
   measuring = true;
   try {
     for (let n = 0; n < 16 && taste.autoplay && !(live?.ready && spare?.ready); n++) await wait(500);  // the players that people see go first
@@ -791,7 +800,7 @@ function playShort() {
 }
 // The next Short, held ready under its card. It does not play until that card is in view.
 function ahead() {
-  if (solo || PREVIEW || !taste.autoplay) return;
+  if (solo || PREVIEW || !taste.autoplay || !awake) return;
   const c = cards.slice(now + 1, now + 4).find(c => c.item.kind === 'short');
   if (!c && navigator.connection?.saveData) return;  // otherwise both players get ready early, so that the first Short finds them there
   if (!live) live = loadPlayer(() => shortCard ? playShort() : ahead(), noPlayer);  // so the first Short does not wait for a player
@@ -3084,7 +3093,7 @@ $('page').addEventListener('click', e => {
   for (const i of [...played.list.map(e => e.item), ...Object.values(taste.kept).map(lapse)]) if (!all.has(i.id) || i.abbr && i.text && taste.saved.includes(i.id)) all.set(i.id, i);  // a verse saved in another version keeps its words; what has left the feed still opens from Saved and History
   const first = await shared();
   const place = !first && location.hash !== '#bible' && lastPlace();
-  $('loading').remove(); if (place) goBack(place); else { chips(); restart(first); } if (!first && !invited && fresh && !taste.asked) note('manna-topics', 'due'); opened(); setTimeout(ahead, 1500); setTimeout(guide, 2500);
+  $('loading').remove(); if (place) goBack(place); else { chips(); restart(first); } if (!first && !invited && fresh && !taste.asked) note('manna-topics', 'due'); opened(); setTimeout(stir, 12000); setTimeout(guide, 2500);
   if (location.hash === '#bible') { history.replaceState(null, '', './'); openBible(); }  // back from signing in
   if (inApp) protect();
   for (const rows of await Promise.all(slow)) load(rows); await loadBooks(); chips();
