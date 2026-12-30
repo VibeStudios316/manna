@@ -523,7 +523,7 @@ const current = () => song() || onAir;
 const say = (func, ...args) => tube.frame?.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), TUBE);
 const frameOf = c => tube.card === c ? tube.frame : c.el.querySelector('.frame iframe');
 function loadSong(i, loud) {
-  Object.assign(tube, { item: i, paused: false, runs: false, at: 0, long: 0 });
+  Object.assign(tube, { item: i, paused: false, runs: false, at: 0, long: 0, carry: false });
   clearTimeout(tube.heard);
   tube.heard = setTimeout(() => played.add(i), 5000);
   if (tube.frame) { tube.frame.title = i.title; say('loadVideoById', i.video); return; }
@@ -558,7 +558,8 @@ const waits = c => c.el.querySelector('.frame')?.classList.remove('auto');  // s
 function unpin() { clearTimeout(tube.card.liked); tube.card.el.querySelector('.frame')?.classList.remove('auto', 'wait'); tube.card = null; }
 // The song's card goes out of view.
 function leaveSong() {
-  const on = song() && !tube.card?.hushed && !tube.paused && innerHeight >= ROOM;
+  // A song that ended and hands on to the next keeps its player: a phone lets a new one start only without sound.
+  const on = song() && !tube.card?.hushed && (!tube.paused || tube.carry) && innerHeight >= ROOM;
   if (!on) return closeSong();
   unpin();
   tube.small = true;
@@ -1387,6 +1388,7 @@ function nextSong(i, asked) {  // asked: someone pressed the button
     if (i.audio && !c.item.audio) setSound(true);  // from a recording to a video: the music goes on being heard
     step(1);
     if (c.item.audio) { if (!c.full) fill(c); return c.item; }
+    if (taste.autoplay && isVideo(c.item)) tube.carry = true;
     if (!taste.autoplay) setTimeout(() => { if (cards[now] === c) startVideo(c, true); }, 900);
     return null;
   }
