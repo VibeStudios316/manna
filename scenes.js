@@ -66,6 +66,7 @@ const LOOKS = {
     ],
     places: ['saturn', 'earthrise', 'comet', 'galaxy'] },
   // Only soft gradients of black, white and gray, or of one colour, with no drawing.
+  paintings: null,  // only its place in Settings, filled in below
   plain: { name: 'Basic', times: { morning: [0, 1, 4, 6], day: [0, 1, 2, 5, 6], evening: [2, 3, 4, 7] }, colors: [
       ['#fbfbfb #d2d2d2 #1b1b1b #c4c4c4 #8a8a8a #3a3a3a #ffffff', '#121212 #3a3a3a #f1f1f1 #333333 #262626 #0c0c0c #ececec'],
       ['#dcdcdc #f7f7f7 #1b1b1b #c4c4c4 #8a8a8a #3a3a3a #ffffff', '#2c2c2c #101010 #f1f1f1 #333333 #262626 #0c0c0c #ececec'],
