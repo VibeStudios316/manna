@@ -2108,7 +2108,7 @@ function settingsList() {
     <label class="switch"><input type="checkbox" id="loud" ${taste.loud ? 'checked' : ''}> Start videos with sound</label>
     <label class="switch"><input type="checkbox" id="subtitles" ${taste.subtitles ? 'checked' : ''}> Subtitles from YouTube</label>
     ${remindBox()}
-    <h2>Your feed</h2><button type="button" id="arrange-too" class="more">Edit sections</button> <button type="button" id="books-too" class="more">Daily devotionals</button> <button type="button" id="topics-too" class="more">Topics</button>`;
+    <h2>Your feed</h2><button type="button" id="books-too" class="more">Daily devotionals</button> <button type="button" id="topics-too" class="more">Topics</button>`;
 }
 $('page').addEventListener('click', e => {
   const b = e.target.closest('button');
@@ -2154,7 +2154,6 @@ $('page').addEventListener('click', e => {
   if (b.id === 'sync-now') syncTold(b);
   if (b.id === 'allow-marks') signIn();
   if (b.id === 'sign-out') { yv.signOut(); sheet.close(); drawChapter(); toast('Signed out. Your highlights stay on this device.'); }
-  if (e.target.id === 'arrange-too') sectionsPage();
   if (e.target.closest('#art-too button')) artPage();
   if (e.target.id === 'books-too') booksPage();
   if (e.target.id === 'reset') { taste.reset(); decks.clear(); profileAgain(); rethink(); toast('The feed has forgotten your likes'); }
@@ -2820,9 +2819,20 @@ $('bible').addEventListener('touchend', e => {
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 function slide(from, to, ms) { return still.matches ? null : feed.animate({ transform: [`translateX(${from})`, `translateX(${to})`] }, { duration: ms, easing: 'ease-out' }); }
 // Goes to the section on the right (1) or left (-1) in the row at the top. False at either end.
+// Said once to someone who has not swiped sideways yet, when nothing else is being asked.
+function swipeKnown() { try { localStorage.setItem('manna-swiped', 'yes'); } catch {} }
+function swipeHint() {
+  if (!calm || roomy.matches || !matchMedia('(pointer:coarse)').matches) return;
+  try { if (localStorage.getItem('manna-swiped')) return; } catch { return; }
+  if (sheet.open || only || hunt || !$('bible').hidden || document.hidden || $('toast').className === 'on') return setTimeout(swipeHint, 5000);
+  swipeKnown();
+  toast('Swipe sideways for Shorts, Music and more', null, 5000);
+}
+setTimeout(swipeHint, 7000);
 function turn(d) {
   const row = sectionsHere().map(([k]) => k), to = row[row.indexOf(only) + d];
   if (to === undefined) return false;
+  swipeKnown();
   show(to);
   slide(`${d * 100}%`, '0', 220);
   return true;
@@ -2934,7 +2944,9 @@ function chips() {
   const row = sectionsHere();
   if (calm && !roomy.matches) {  // the open section stands by the name, with a way back
     const name = theme ? capital(theme) : only && (row.find(([k]) => k === only)?.[1] || KINDS[only].name);
-    $('kinds').innerHTML = name ? `<button type="button" data-kind="" aria-label="Leave ${esc(name)}">${esc(name)} ✕</button>` : '';
+    $('kinds').innerHTML = (name ? `<button type="button" data-kind="" aria-label="Leave ${esc(name)}">${esc(name)} ✕</button>` : '')
+      // a dot for each section, as on a phone's home screen: there is more to the sides
+      + `<span class="dots" aria-hidden="true">${row.map(([k]) => `<i${k === only ? ' class="on"' : ''}></i>`).join('')}</span>`;
     if ($('menu').hidden) pagesMenu();
     return;
   }

@@ -679,3 +679,7 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 @media (min-width:860px) and (min-height:700px) {
   .card:is(.video, .music):not(.upright) .body { width:min(1200px, 100%, (100dvh - var(--bar) - var(--dock) - 230px) * 16 / 9 + 96px); }
 }
+#kinds:has(.dots) { flex:1; min-width:0; }
+#kinds .dots { display:flex; flex:none; gap:6px; margin-left:auto; padding-right:6px; align-self:center; }
+.dots i { width:6px; height:6px; border-radius:50%; background:currentColor; opacity:.3; }
+.dots i.on { opacity:1; }
