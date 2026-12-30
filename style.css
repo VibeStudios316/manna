@@ -171,18 +171,18 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 /* A Short, or another upright video: the video in the middle, its buttons in a row right under it. YouTube allows nothing on top of its player,
    and asks for 200 pixels or more in width. --rest is what the bars, the buttons and the title need. */
 .card.upright { --rest:calc(var(--dock) + 204px); }
-.card.upright .body { padding:calc(var(--bar) + 4px) 16px calc(var(--dock) + 8px); align-items:center; text-align:center; gap:10px; }
+.card.upright .body { padding:calc(var(--bar) + var(--more) + 4px) 16px calc(var(--dock) + 8px); align-items:center; text-align:center; gap:10px; }
 .card.upright .kind { display:none; }
 .card.upright .body h2 { flex:none; -webkit-line-clamp:1; font-size:18px; line-height:1.3; }
 .card.upright .from { flex:none; max-width:100%; margin-top:-10px; }
 .card.upright .by { margin:0; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.card .frame.tall { aspect-ratio:9/16; flex:none; align-self:center; height:min(100dvh - var(--rest), (100vw - 32px) * 16 / 9); }
+.card .frame.tall { aspect-ratio:9/16; flex:none; align-self:center; height:min(100dvh - var(--rest) - var(--more), (100vw - 32px) * 16 / 9); }
 .card.upright .acts { position:static; flex:none; display:flex; gap:12px; }
 .card.upright .acts button { width:48px; height:48px; }
 .card:is(.video, .music, .short) .acts [aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--orb); }
 @media (max-height:640px) {
   .card.upright { --rest:calc(var(--dock) + 170px); }
-  .card.upright .body { padding:var(--bar) 12px calc(var(--dock) + 2px); gap:4px; }
+  .card.upright .body { padding:calc(var(--bar) + var(--more)) 12px calc(var(--dock) + 2px); gap:4px; }
   .card.upright .acts button { width:44px; height:44px; }
   .card.upright .body h2 { font-size:16px; }
   .card.upright .from { margin-top:-4px; }
@@ -545,9 +545,9 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
    YouTube asks for, and the line is on the Info page. */
 .card .credit { flex:none; max-width:440px; margin:-12px 0 0; font-size:11px; line-height:1.3; }
 .credit a { color:inherit; }
-.card .frame.tall.credited { height:min(100dvh - var(--rest) - 32px, (100vw - 32px) * 16 / 9); }
+.card .frame.tall.credited { height:min(100dvh - var(--rest) - var(--more) - 32px, (100vw - 32px) * 16 / 9); }
 .card:is(.video, .short) .credit { text-shadow:0 0 3px var(--low), 0 0 6px var(--low), 0 0 12px var(--low); }
-@media (max-height:640px) { .card .credit { display:none; } .card .frame.tall.credited { height:min(100dvh - var(--rest), (100vw - 32px) * 16 / 9); } }
+@media (max-height:640px) { .card .credit { display:none; } .card .frame.tall.credited { height:min(100dvh - var(--rest) - var(--more), (100vw - 32px) * 16 / 9); } }
 
 /* A painting fills the lower half of a card and fades into the colour of its own sky. */
 .scene.art { bottom:0; height:52%; overflow:hidden; -webkit-mask-image:linear-gradient(transparent, #000 32%); mask-image:linear-gradient(transparent, #000 32%); }
