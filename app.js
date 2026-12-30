@@ -399,11 +399,25 @@ function tint(c) {
 // The strip with the clock gets the colour of what lies under it. Safari on newer iPhones no longer reads theme-color. It
 // takes the background of a fixed element at the top edge, at least 11 pixels high, and looks again when that is a new one.
 // #edge is that element: background-clip in style.css keeps it unseen. An open page darkens what is behind it, so it goes on top.
+// Safari's bar at the bottom is coloured the same way, by #foot: the ground under the hills, or the paper of an open page.
+function footColor() {
+  if (sheet.open) return getComputedStyle(sheet).backgroundColor;
+  if (!$('bible').hidden) return getComputedStyle($('bible')).backgroundColor;
+  if (document.body.style.getPropertyValue('--near') === '') return getComputedStyle(document.body).getPropertyValue('--near').trim();
+  return look === 'plain' && viewed ? sceneFor(viewed).low : document.body.style.getPropertyValue('--near');
+}
 function edge() {
   const dawn = $('opening') && !$('opening').classList.contains('gone') && getComputedStyle($('opening')).getPropertyValue('--up').trim();
   let [r, g, b] = dawn ? rgb(dawn) : getComputedStyle($('bible').hidden ? document.body : $('bible')).backgroundColor.match(/[\d.]+/g).map(Number);
   if (sheet.open) [r, g, b] = [r, g, b].map(v => Math.round(v * (1 - 0x88 / 255)));  // dialog::backdrop
   const color = `rgb(${r}, ${g}, ${b})`, old = $('edge');
+  const under = $('foot'), foot = dawn ? color : footColor();
+  if (under?.dataset.color !== foot || under.matches(':popover-open') !== sheet.open) {
+    const el = document.createElement('div');  // a new one, so that Safari looks again
+    el.id = 'foot'; el.popover = 'manual'; el.ariaHidden = 'true'; el.style.backgroundColor = el.dataset.color = foot;
+    under?.remove(); document.body.append(el);
+    if (sheet.open) el.showPopover?.();
+  }
   if (old?.style.backgroundColor === color && old.matches(':popover-open') === sheet.open) return;
   const el = document.createElement('div');
   el.id = 'edge'; el.popover = 'manual'; el.ariaHidden = 'true'; el.style.backgroundColor = color;
