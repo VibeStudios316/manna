@@ -27,6 +27,7 @@ test('topics find related words', () => {
 });
 test('people and sermons', () => assert.ok(s.find('Alistair Begg').items.every(i => /begg/i.test(i.source + i.title))));
 test('Elisabeth Elliot is found however her name is spelled', () => { for (const q of ['Elisabeth Elliot', 'Elizabeth Elliot', 'elizabeth elliott']) assert.ok(s.find(q).items.some(i => i.source === 'Elisabeth Elliot'), q); });
+test('so is Corrie ten Boom', () => { for (const q of ['Corrie ten Boom', 'Corey ten boom']) assert.ok(s.find(q).items.some(i => i.source === 'Corrie ten Boom'), q); });
 test('odd input is harmless', () => { for (const q of ['', '   ', '(', '\\', '***', 'é', '“']) s.find(q); });
 test('a word spelled wrong gets the nearest known one', () => {
   for (const [wrong, right] of [['anxeity', 'anxiety'], ['forgivness', 'forgiveness'], ['shepard', 'shepherd'], ['Spurgon', 'spurgeon'], ['fear of deth', 'fear of death']]) assert.equal(s.nearest(wrong), right);

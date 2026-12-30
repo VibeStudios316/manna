@@ -23,7 +23,8 @@ CHANNELS = {'Desiring God', 'The Gospel Coalition', 'Gospel in Life', 'Grace to 
             'Gavin Ortlund', 'Sean McDowell', 'THE BEAT by Allen Parr', 'Daily Disciple', 'Spoken Gospel', 'Got Questions Ministries', 'Union Theology', 'Stand to Reason', 'Cross Examined',
             'Every Woman a Theologian', 'The Village Church - Flower Mound',
             'Chip Ingram', 'HarperChristian Resources', 'Focus on the Family', 'wheatoncollege', 'NavPress', 'LaityLodge', 'Fuller Seminary',
-            'Regent College (Vancouver, BC)', 'Vision Video', 'OMF International', 'Tim Timmons', 'The Elisabeth Elliot Foundation'}
+            'Regent College (Vancouver, BC)', 'Vision Video', 'OMF International', 'Tim Timmons', 'The Elisabeth Elliot Foundation',
+            'YWAM  |  Youth with a Mission', 'PastorsStudy'}  # these two only for Corrie ten Boom's talks in videos.txt
 # Channels for scripts/music.txt only. NAMES gives the artist where the channel is called something else.
 MUSIC = {'Alan Jackson - Topic', 'Alison Krauss - Topic', 'Andrae Crouch - Topic', 'Andrew Peterson - Topic', 'Audio Adrenaline - Topic', 'Big Daddy Weave',
          'Billy Blue Records', 'Brooklyn Tabernacle Choir - Topic', 'Caroline Cobb', 'Casting Crowns', 'Celtic Worship', 'David Im', 'Ellie Holcomb',
@@ -51,7 +52,7 @@ MUSIC = {'Alan Jackson - Topic', 'Alison Krauss - Topic', 'Andrae Crouch - Topic
          'Passion - Topic', 'Paul Baloche - Topic', 'Reuben Morgan - Topic', 'Rick Founds - Topic', 'Robin Mark - Topic', 'Selah - Topic',
          'Seventh Day Slumber - Topic', 'Steve Hindalong - Topic', 'Stuart Townend - Topic', 'Tim Hughes - Topic', 'Todd Agnew - Topic',
          'Tommy Walker - Topic', 'Travis Cottrell - Topic', 'William Earl - Topic'}
-NAMES = {'The Elisabeth Elliot Foundation': 'Elisabeth Elliot', 'Kari Jobe Carnes - Topic': 'Kari Jobe', 'FrancescaBattistelli': 'Francesca Battistelli', 'KathrynScottVEVO': 'Kathryn Scott',
+NAMES = {'YWAM  |  Youth with a Mission': 'Corrie ten Boom', 'PastorsStudy': 'Corrie ten Boom', 'The Elisabeth Elliot Foundation': 'Elisabeth Elliot', 'Kari Jobe Carnes - Topic': 'Kari Jobe', 'FrancescaBattistelli': 'Francesca Battistelli', 'KathrynScottVEVO': 'Kathryn Scott',
          'United States Air Force Singing Sergeants - Topic': 'U.S. Air Force Band Singing Sergeants', 'USAF The Singing Sergeants - Topic': 'U.S. Air Force Band Singing Sergeants',
          'The United States Air Force Band': 'U.S. Air Force Band', 'US Navy Band Sea Chanters Chorus - Topic': 'U.S. Navy Band Sea Chanters', 'United States Navy Band': 'U.S. Navy Band',
          'wheatoncollege': 'Wheaton College', 'LaityLodge': 'Laity Lodge', 'Regent College (Vancouver, BC)': 'Regent College',
@@ -122,7 +123,7 @@ def save(name, rows):
     (DATA / name).write_text('[\n' + ',\n'.join(json.dumps(r, ensure_ascii=False) for r in rows) + '\n]\n', encoding='utf-8')
 
 def video(line):
-    line, _, given = (x.strip() for x in line.partition('|'))  # in music.txt a title may follow
+    line, _, given = (x.strip() for x in line.partition('|'))  # a title of our own may follow
     kind, theme, shape, vid = line.split() if len(line.split()) == 4 else ('music', line.split()[1], 'wide', line.split()[2])
     try: info = json.loads(get(f'https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v={vid}'))
     except urllib.error.HTTPError as e: return vid, None, f'HTTP {e.code}'   # 401: embedding off, 404: gone
@@ -130,7 +131,7 @@ def video(line):
     name = info['author_name']
     if not fits(info['title']): return vid, None, 'not fitting: ' + info['title']
     if name not in CHANNELS and not (kind == 'music' and (name in MUSIC or name in NAMES)): return vid, None, f'channel {name!r}'
-    row = {'id': 'y-' + vid, 'kind': kind, 'theme': theme, 'video': vid, 'title': re.sub(r'\s*#\w+', '', info['title']).strip(), 'source': NAMES.get(name, name.replace('KeithandKristyn', 'Keith & Kristyn').removesuffix(' - Topic'))}
+    row = {'id': 'y-' + vid, 'kind': kind, 'theme': theme, 'video': vid, 'title': given or re.sub(r'\s*#\w+', '', info['title']).strip(), 'source': NAMES.get(name, name.replace('KeithandKristyn', 'Keith & Kristyn').removesuffix(' - Topic'))}
     if kind == 'music': row |= {'genre': line.split()[0].split(','), 'title': given or tidy(info['title'], row['source'])}
     if shape == 'tall': row['tall'] = True
     return vid, row, 'ok'
