@@ -650,3 +650,5 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 #page #songs .pic { top:50%; width:64px; height:36px; translate:0 -50%; }
 #page #songs span:has(.pic) { padding-right:74px; min-height:0; }
 @media (max-width:359px) { #page #songs span:has(.pic) { padding-right:0; } #page #songs .pic { display:none; } }
+.picture { display:block; width:100%; max-width:360px; height:auto; max-height:60dvh; object-fit:contain; margin:0 auto 14px; border-radius:14px; }
+#page div.guide { text-align:left; }

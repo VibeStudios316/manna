@@ -184,6 +184,7 @@ function fill(card) {
       <button type="button" data-do="down" aria-pressed="${v === -1}" aria-label="Less like this">${icon(`<g transform="rotate(180 12 12)">${THUMB}</g>`)}</button>
       <button type="button" data-do="save" aria-pressed="${taste.saved.includes(i.id)}" aria-label="Save">${icon(HEART)}</button>
       <button type="button" data-do="share" aria-label="Share">${icon('<path d="M12 15V4M8 7.5 12 3.500l4 4M5 12v8h14v-8"/>')}</button>
+      ${pictured(i) && !PREVIEW ? `<button type="button" data-do="picture" aria-label="Save as picture">${icon(PICTURE)}</button>` : ''}
     </div>`;
   card.el.classList.toggle('upright', !!i.tall);
   if (i.tall && document.body.dataset.buttons !== 'under') card.el.querySelector('.frame').after(card.el.querySelector('.acts'));  // a row under the video
@@ -1155,6 +1156,71 @@ async function share(i) {
     await navigator.clipboard.writeText(text); toast('Copied. Paste it anywhere to share it.');
   } catch (e) { if (e.name !== 'AbortError') toast('Sharing is not available here.'); }
 }
+// A card with words on it can also be saved as a picture: the words, the card's colors and its drawing. Sharing stays a link.
+const PICTURE = '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9.500" r="1.500"/><path d="m5 18 5-5 3.500 3.500 2.500-2.500 4 4"/>';
+const wordsOf = i => i.kind === 'hymn' ? i.stanzas?.[0] : i.text;
+const pictured = i => (['verse', 'author', 'prayer', 'hymn'].includes(i.kind) || i.kind === 'gospel' && ['verse', 'quote'].includes(i.type)) && !!wordsOf(i) && wordsOf(i).length <= 600;
+const underWords = i => i.kind === 'hymn' ? `${i.title}, ${i.source}` : i.kind === 'verse' || i.type === 'verse' || isBible(i) ? `${i.ref} · ${i.abbr || BSB.abbr}` : [...new Set([i.source, i.ref])].filter(Boolean).join(', ');
+const loaded = src => new Promise((ok, no) => { const img = new Image(); img.onload = () => ok(img); img.onerror = no; img.src = src; });
+async function drawPicture(card) {
+  const i = card.item, W = 1080, H = 1350, top = 810, canvas = Object.assign(document.createElement('canvas'), { width: W, height: H }), c = canvas.getContext('2d');
+  const style = getComputedStyle(card.el), color = n => style.getPropertyValue(n).trim(), words = card.el.querySelector('.body blockquote, .body .big, .body .read') || card.el.querySelector('.body');
+  const family = getComputedStyle(words).fontFamily, plain = getComputedStyle(document.body).fontFamily;
+  await document.fonts.ready;
+  const sky = c.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(.45, color('--sky')); sky.addColorStop(1, color('--low'));
+  c.fillStyle = sky; c.fillRect(0, 0, W, H);
+  if (look === 'paintings') {
+    const art = await loaded(`data/art/${card.bg.place}.webp`), tall = H - top, k = Math.max(W / art.width, tall / art.height);
+    const part = Object.assign(document.createElement('canvas'), { width: W, height: tall }), p = part.getContext('2d'), fade = p.createLinearGradient(0, 0, 0, 140);
+    p.drawImage(art, (art.width - W / k) * ART[card.bg.place].x / 100, (art.height - tall / k) / 2, W / k, tall / k, 0, 0, W, tall);
+    fade.addColorStop(0, '#000'); fade.addColorStop(1, '#0000');
+    p.globalCompositeOperation = 'destination-out'; p.fillStyle = fade; p.fillRect(0, 0, W, 140);  // the painting comes softly out of the sky
+    c.drawImage(part, 0, top);
+  } else {
+    const box = document.createElement('div');
+    box.innerHTML = drawScene(card.bg, look, W / (H - top - 60));
+    // The whole picture is one drawing, so that the sun's rays and the stars run on up behind the words.
+    const svg = box.firstElementChild, [, , wide, high] = svg.getAttribute('viewBox').split(' ').map(Number), all = (H - 60) * high / (H - top - 60);
+    svg.setAttribute('viewBox', `0 ${high - all} ${wide} ${all}`);
+    svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', W); svg.setAttribute('height', H - 60);
+    c.drawImage(await loaded(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`), 0, 0, W, H - 60);
+  }
+  if (look !== 'plain' && look !== 'paintings') { c.fillStyle = color('--near'); c.fillRect(0, H - 61, W, 61); }
+  // The words, made smaller until they fit above the drawing.
+  let size = 68, lines;
+  const wrap = () => {
+    c.font = `${size}px ${family}`;
+    return wordsOf(i).split('\n').flatMap(p => p.split(/\s+/).reduce((out, w) => {
+      const longer = out.length ? `${out[out.length - 1]} ${w}` : w;
+      if (out.length && c.measureText(longer).width <= W - 160) out[out.length - 1] = longer; else out.push(w);
+      return out;
+    }, []));
+  };
+  while ((lines = wrap()).length * size * 1.35 > 600 && size > 28) size -= 2;
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = color('--ink');
+  let y = Math.max(90, (top - lines.length * size * 1.35 - 70) / 2) + size * .7;
+  for (const line of lines) { c.fillText(line, W / 2, y); y += size * 1.35; }
+  c.font = `600 34px ${plain}`;
+  c.fillText(underWords(i), W / 2, y + 36, W - 120);
+  c.fillStyle = look === 'plain' ? color('--ink') : look === 'paintings' ? '#fff' : color('--orb'); c.shadowColor = '#000a'; c.shadowBlur = look === 'paintings' ? 8 : 0; c.font = `600 28px ${plain}`;
+  c.fillText('scrollmanna.com', W / 2, H - 30);
+  return canvas;
+}
+async function picturePage(card) {
+  try {
+    const canvas = await drawPicture(card), file = new File([await new Promise(ok => canvas.toBlob(ok, 'image/png'))], 'manna.png', { type: 'image/png' });
+    open('<h1>Save as picture</h1><img class="picture" alt="The card as a picture"><button type="button" class="more">Save picture</button>');
+    $('page').querySelector('.picture').src = canvas.toDataURL('image/png');
+    // A phone's own menu has "Save Image". It only opens right after a tap, so the picture is made first.
+    $('page').querySelector('.more').onclick = () => {
+      if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
+    };
+  } catch { toast('The picture could not be made here.'); }
+}
 // A reading of any day, by its id: r-jowett-12-27, r-light-12-27-morning, w-chambers-12-27.
 async function fromBook(id) {
   const [, kind, book, m, d] = id.match(/^([rw])-([a-z]+)-(\d+)-(\d+)/) || [];
@@ -1327,6 +1393,7 @@ feed.addEventListener('click', e => {
     case 'later': { const on = taste.save(i, taste.later); protect(); b.outerHTML = laterButton(i); toast(on ? 'Saved for later' : 'Removed from Later'); break; }
     case 'playlist': { const on = taste.save(i, taste.playlist); protect(); b.outerHTML = songButton(i); toast(on ? 'Added to My playlist' : 'Taken off My playlist'); break; }
     case 'share': share(i); break;
+    case 'picture': picturePage(c); break;
     case 'read': readAll(i); break;
     case 'info': infoPage(i); break;
     case 'themes': themesPage(i.theme); break;
@@ -1589,9 +1656,9 @@ function gospelPage() {
     : `<blockquote>${esc(i.text)}</blockquote>${isBible(i) ? `<button type="button" class="ref" data-chapter="${esc(i.ref.replace(/ (\d+):(\d+)(?:-(\d+))?$/, (_, c, a, b) => `|${c}|${a}|${b || a}`))}">${esc(i.ref)}</button>` : `<p class="by">${esc(i.source)}<span>${esc(i.ref)}</span></p>`}`)).join(''));
 }
 const CONTACT = 'ScrollManna@gmail.com';
-function aboutPage() {
-  open(`<h1>About Manna</h1>
-    <p>Manna helps you replace doomscrolling with spiritual food. It is for anyone who wants less negative content on their phone and is seeking to grow in their relationship with Christ.</p>
+function aboutText() {
+  return `<p>Manna helps you replace doomscrolling with spiritual food. It is for anyone who wants less negative content on their phone and is seeking to grow in their relationship with Christ.</p>
+    <p>Manna is free to use. There is no account to make, no subscription and no ads of our own. Videos from YouTube can show YouTube’s ads.</p>
     <p>Scroll through Bible verses, prayers, devotionals, hymns, music, podcasts and short videos from Christian pastors, authors and artists. You can also read the whole Bible and learn what the gospel is.</p>
     <p>The name comes from Exodus 16, where God fed His people in the wilderness with manna, bread from heaven, day by day. We hope what you find here encourages you every day.</p>
     <h3>Where the words come from</h3>
@@ -1600,7 +1667,17 @@ function aboutPage() {
     <h3>Your privacy</h3>
     <p>Your likes, history and streak stay on this device. If you link devices, our server keeps a locked copy that only your code opens. The daily reminder stores your notification address, time and time zone until you switch it off. We count visits without knowing who you are, and API.Bible counts chapters read in the NLT, NKJV and CSB with a random number.</p>
     <p><small>© 2026 ScrollManna. All rights reserved. Bible versions, quotes, music, videos and podcasts belong to their own publishers and authors, or are in the public domain.</small></p>
-    <p><small>${esc(ESV.copyright)} <a target="_blank" rel="noopener" href="https://www.esv.org/">www.esv.org</a></small></p>`);
+    <p><small>${esc(ESV.copyright)} <a target="_blank" rel="noopener" href="https://www.esv.org/">www.esv.org</a></small></p>`;
+}
+const aboutPage = () => open(`<h1>About Manna</h1>${aboutText()}`);
+// The words about giving are the person's own.
+const supportPage = () => open('<h1>Support Us</h1><p>If you’ve been blessed by Manna and would like the work to continue, consider supporting us so we can keep improving it and sharing the Gospel with others.</p><p>Manna is free to use either way.</p><p><a class="more" href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support Manna</a></p>');
+// How to save Manna to this device, for Profile. Nothing once it is saved.
+function installPart() {
+  if (PREVIEW || inApp) return '';
+  const steps = guideSteps();
+  return dropdown('install-part', 'Add to home screen', `<div class="guide"><p>It opens like an app, with one tap. Free, with no account.</p>${!steps ? '<p>Look in your browser’s menu for <b>Install</b>, <b>Add to Dock</b> or <b>Add to Home screen</b>.</p>'
+    : steps.length ? `<ol>${steps.map(([i, t]) => `<li><span>${t}</span>${i}</li>`).join('')}</ol>` : '<button type="button" class="more" id="install">Install</button>'}</div>`);
 }
 const RESOURCES = [
   ['Blue Letter Bible', 'Greek and Hebrew, commentaries, cross references', 'https://www.blueletterbible.org/'],
@@ -1746,7 +1823,9 @@ function profilePage(note = '') {
     ${dropdown('settings-part', 'Settings', settingsList())}
     ${dropdown('likes-part', 'My likes', any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}<button type="button" id="reset" class="more">Start over</button>` : '<p>Nothing yet. Give a few cards a thumbs up or down and your likes will show here.</p>')}
     ${dropdown('hidden-part', 'Hidden', hiddenList())}
-    ${PREVIEW ? '' : dropdown('devices-part', 'Your other devices', devicesList('', note))}`);
+    ${PREVIEW ? '' : dropdown('devices-part', 'Your other devices', devicesList('', note))}
+    ${installPart()}
+    ${dropdown('about-part', 'About Manna', aboutText())}`);
 }
 // ---------- one profile on several devices ----------
 // See link.js. The code is made here, saved or emailed by the person, and entered on the other device.
@@ -2756,7 +2835,7 @@ function symbolsMenu() {
 }
 function pagesMenu() {
   $('menu').innerHTML = `<button type="button" id="arrange">${icon(SLIDERS)}Edit sections</button>`
-    + '<button type="button" id="about">About</button><button type="button" data-kind="gospel">The Gospel</button><button type="button" id="resources">Resources</button><a href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support Us</a><button type="button" id="settings">Settings</button>'
+    + '<button type="button" id="about">About</button><button type="button" data-kind="gospel">The Gospel</button><button type="button" id="resources">Resources</button><button type="button" id="support">Support Us</button><button type="button" id="settings">Settings</button>'
     + `<button type="button" id="mode" role="switch" aria-checked="${document.documentElement.dataset.mode === 'dark'}">Dark mode<i></i></button>`;
 }
 for (const id of ['kinds', 'menu']) $(id).addEventListener('click', e => {
@@ -2766,7 +2845,7 @@ for (const id of ['kinds', 'menu']) $(id).addEventListener('click', e => {
   if (b.id === 'mode') { const dark = b.ariaChecked !== 'true'; b.ariaChecked = dark; return setMode(dark); }
   const listed = $('menu').classList.contains('list');
   menu(false);
-  if (b.id === 'symbol-here') { if (!listed) symbolsMenu(); } else if (b.id === 'section') sectionList(); else if (b.id === 'picked-theme') themesPage(theme); else if (b.id === 'about') aboutPage(); else if (b.id === 'settings') settingsPage(); else if (b.id === 'arrange') sectionsPage(); else if (b.id === 'resources') resourcesPage(); else show(b.dataset.kind);
+  if (b.id === 'symbol-here') { if (!listed) symbolsMenu(); } else if (b.id === 'section') sectionList(); else if (b.id === 'picked-theme') themesPage(theme); else if (b.id === 'about') aboutPage(); else if (b.id === 'support') supportPage(); else if (b.id === 'settings') settingsPage(); else if (b.id === 'arrange') sectionsPage(); else if (b.id === 'resources') resourcesPage(); else show(b.dataset.kind);
 });
 // The menu: the pages. The sections stand in the top row. It opens from the name of the app, on a computer from a button of its own at the far right.
 const wide = matchMedia('(min-width:860px) and (hover:hover)'), opener = () => $(wide.matches ? 'burger' : 'name');
@@ -2834,7 +2913,7 @@ function guide() {
   if (!steps) return;
   if ($('opening') || sheet.open || !$('menu').hidden || !$('bible').hidden || now < 1 && Date.now() - linked < 45e3 || fresh && looked < 10) return setTimeout(guide, 5000);  // not over something they are doing, a card someone sent them, or the first ten cards of someone new
   note('manna-guide', [...(note('manna-guide') || '').split(' ').filter(Boolean), Taste.day(new Date())].slice(-3).join(' '));
-  open(`<img src="icons/icon-192.png" alt=""><h1>Save Manna to your ${/Android|iP(hone|od|ad)/.test(agent) || isIPad ? 'home screen' : 'computer'}</h1><p>It opens like an app, with one tap.</p>`
+  open(`<img src="icons/icon-192.png" alt=""><h1>Save Manna to your ${/Android|iP(hone|od|ad)/.test(agent) || isIPad ? 'home screen' : 'computer'}</h1><p>It opens like an app, with one tap. It’s free.</p>`
     + (steps.length ? `<ol>${steps.map(([i, t]) => `<li><span>${t}</span>${i}</li>`).join('')}</ol>` : '<button type="button" class="more" id="install">Install</button>')
     + '<button type="button" class="later" id="later">Not now</button>');
   sheet.className = 'guide';
