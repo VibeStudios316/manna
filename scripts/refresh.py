@@ -185,6 +185,18 @@ def free_music():
     save('free_music.json', rows)
     print(len(rows), 'songs without ads')
 
+def blurb(it):
+    """The first lines of what the publisher says about an episode, as it is written there."""
+    text = it.findtext('description') or it.findtext(ITUNES + 'summary') or ''
+    for part in re.split(r'</p>|<br\s*/?>|\n', text):
+        part = ' '.join(html.unescape(re.sub(r'<[^>]+>', ' ', part)).split())
+        if len(part) >= 40 and '://' not in part: break
+    else: return ''
+    if len(part) <= 260: return part
+    cut = part[:260]
+    end = max(cut.rfind(c) for c in ('. ', '? ', '! '))
+    return cut[:end + 1] if end > 80 else cut[:cut.rfind(' ')] + '…'
+
 def seconds(s):
     n = 0
     for part in (s or '').strip().split(':'):
@@ -207,7 +219,7 @@ def show(name, url, theme):
         date = email.utils.parsedate_to_datetime(it.findtext('pubDate')).date().isoformat() if it.findtext('pubDate') else ''
         link = (it.findtext('link') or '').strip().replace('http://', 'https://', 1)
         rows.append({'id': 'c-' + key, 'theme': theme, 'title': title, 'source': name, 'audio': audio, 'date': date,
-                     'seconds': seconds(it.findtext(ITUNES + 'duration')), **({'link': link} if link.startswith('https://') else {})})
+                     'seconds': seconds(it.findtext(ITUNES + 'duration')), **({'about': blurb(it)} if blurb(it) and fits(blurb(it)) else {}), **({'link': link} if link.startswith('https://') else {})})
     return sorted(rows, key=lambda r: r['date'], reverse=True)
 
 # 'Who Is Jesus? (Part 2 of 6)' belongs to the series 'who is jesus'. seriesOf in app.js does the same.
@@ -329,6 +341,13 @@ def once(rows):
         if key not in best or r['views'] > best[key]['views']: best[key] = r
     return [r for r in rows if best[r['source'], re.sub(r'\W', '', r['title'].lower())] is r]
 
+def upright(row):
+    try: urllib.request.urlopen(urllib.request.Request(f"https://i.ytimg.com/vi/{row['video']}/oardefault.jpg", method='HEAD'), timeout=20)
+    except urllib.error.HTTPError as e:
+        if e.code == 404: row['flat'] = True
+    except OSError: pass
+    return row
+
 def shorts():
     before, rows = old('shorts.json'), []
     for handle, (name, theme) in SHORTS.items():
@@ -359,6 +378,9 @@ def shorts():
     best = sorted(rows, key=lambda r: -r['views'])[:200]
     with cf.ThreadPoolExecutor(6) as pool: list(pool.map(liked, [r for r in best if 'likes' not in r or datetime.date.today().weekday() == 6]))
     print(sum('likes' in r for r in best), 'of the', len(best), 'most watched Shorts have their likes')
+    seen = {r['video'] for r in before}
+    with cf.ThreadPoolExecutor(8) as pool:  # a few have no upright picture: the app is told, so it does not ask for it
+        for r in pool.map(upright, [r for r in rows if r['video'] not in seen]): pass
     save('shorts.json', rows)
 
 # Channels whose newest longer videos come in by themselves, next to the ones picked by hand in videos.txt.

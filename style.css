@@ -672,3 +672,10 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 [data-calm] .acts :is([data-do=up], [data-do=down], [data-do=picture], [data-do=pause]), [data-calm] .card .kind button, [data-calm] .card .info[data-do=info] { display:none; }
 #menu button svg { width:20px; height:20px; margin-right:10px; vertical-align:-4px; }
 #menu hr { border:0; border-top:1px solid var(--line); margin:6px 8px; }
+/* A few lines of what an episode is about, in its publisher's own words. */
+.about { font-size:15px; font-weight:500; line-height:1.4; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+@media (max-height:700px) { .card .about { display:none; } }
+/* A big screen has room for a bigger video. */
+@media (min-width:860px) and (min-height:700px) {
+  .card:is(.video, .music):not(.upright) .body { width:min(1200px, 100%, (100dvh - var(--bar) - var(--dock) - 230px) * 16 / 9 + 96px); }
+}

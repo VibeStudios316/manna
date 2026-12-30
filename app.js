@@ -100,7 +100,7 @@ const BODY = {
     : `${devoHead(i)}<p class="read${i.poem ? ' verse' : ''}">${esc(i.poem ? i.text : clip(i.text || '', room(i)))}</p>${choices(!i.poem && (i.text || '').length > room(i) || i.title && i.quote ? '<button type="button" class="more" data-do="read">Read it all</button>' : '')}<p class="by">${devoBy(i)}</p>`),
   author: i => `<blockquote class="big ${size(i.text)}${LINES(i)}">${esc(clip(i.text, 430))}</blockquote>${i.text.length > 430 ? '<button type="button" class="more" data-do="read">Read it all</button>' : ''}<p class="by">${writer(i)}<span>${esc(i.ref)}</span></p>`,
   hymn: i => `<h2>${esc(i.title)}</h2><p class="read verse">${esc(i.stanzas[0])}</p>${i.stanzas.length > 1 ? '<button type="button" class="more" data-do="read">All verses</button>' : ''}<p class="by">${writer(i)}</p>`,
-  podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${singer(i)}<span>${i.year ? `Recorded in ${i.year}` : i.kind === 'music' ? 'No ads' : played.left(i.id) || mins(i.seconds)}</span></p><div class="from">${infoAndLater(i)}${i.kind === 'music' ? songButton(i) : ''}</div>${PREVIEW
+  podcast: i => `<h2>${esc(i.title)}</h2><p class="by">${singer(i)}<span>${i.year ? `Recorded in ${i.year}` : i.kind === 'music' ? 'No ads' : played.left(i.id) || mins(i.seconds)}</span></p>${i.about ? `<p class="about">${esc(i.about)}</p>` : ''}<div class="from">${infoAndLater(i)}${i.kind === 'music' ? songButton(i) : ''}</div>${PREVIEW
     ? `<a class="more" target="_blank" rel="noopener" href="${esc(i.audio)}">Listen</a>`
     : `<div class="player"><button type="button" data-do="play" aria-label="Play">${icon(PLAY)}</button><input type="range" min="0" max="1000" value="${Math.round(1000 * played.part(i.id))}" aria-label="Position"><output>${played.at(i.id) ? clock(played.at(i.id)) : mins(i.seconds)}</output></div>`}`,
   video: (i, b) => `<div class="frame${i.tall ? ' tall' : ''}${credit(i) && ' credited'}${taste.autoplay && !PREVIEW && !tube.small ? ' auto' : ''}">${poster(i, b)}</div><h2 class="small">${esc(i.title)}</h2><div class="from"><p class="by">${singer(i)}</p>${infoAndLater(i)}${i.kind === 'music' ? songButton(i) : ''}</div>${credit(i)}`,
@@ -506,6 +506,7 @@ function tubeFrame(i, loud) {
   f.onload = () => {
     f.classList.add('ready');
     f.contentWindow.postMessage('{"event":"listening","id":1,"channel":"widget"}', TUBE);
+    f.contentWindow.postMessage('{"event":"command","func":"addEventListener","args":["onError"]}', TUBE);
   };
   if (loud) f.className = 'live';
   return f;
@@ -517,7 +518,7 @@ function tubeFrame(i, loud) {
 // than 200 by 200, nor anything in front of it, so on a low screen the song stops instead.
 const tube = { item: null, card: null, frame: null, small: false, back: false, paused: false, runs: false, at: 0, long: 0, heard: 0 };
 const ROOM = 600;
-const song = () => tube.item && (tube.small || tube.card?.runs && heardIn(tube.card)) ? tube.item : null;  // the song on YouTube that can be heard
+const song = () => tube.item && (tube.small || tube.card?.runs && (heardIn(tube.card) || tube.card.hushed)) ? tube.item : null;  // the song on YouTube that can be heard
 const current = () => song() || onAir;
 const say = (func, ...args) => tube.frame?.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), TUBE);
 const frameOf = c => tube.card === c ? tube.frame : c.el.querySelector('.frame iframe');
@@ -545,7 +546,7 @@ function startSong(c, quiet) {
   if (quiet && tube.small && !same && (back || only !== 'music')) return waits(c);  // the song that is on goes first, until someone swipes to another one in the Music section
   const loud = same && tube.small || !quiet && sound;
   if (tube.card) unpin();
-  c.tapped = loud; c.runs = same && tube.runs; c.asked = 0;
+  c.tapped = loud; c.runs = same && tube.runs; c.asked = 0; c.hushed = false;
   tube.card = c; tube.small = false;
   tube.frame?.classList.toggle('live', loud);
   if (!same) loadSong(c.item, loud);
@@ -557,7 +558,7 @@ const waits = c => c.el.querySelector('.frame')?.classList.remove('auto');  // s
 function unpin() { clearTimeout(tube.card.liked); tube.card.el.querySelector('.frame')?.classList.remove('auto', 'wait'); tube.card = null; }
 // The song's card goes out of view.
 function leaveSong() {
-  const on = song() && !tube.paused && innerHeight >= ROOM;
+  const on = song() && !tube.card?.hushed && !tube.paused && innerHeight >= ROOM;
   if (!on) return closeSong();
   unpin();
   tube.small = true;
@@ -632,7 +633,8 @@ addEventListener('message', e => {
   if (e.origin !== TUBE) return;
   const mine = tube.frame && e.source === tube.frame.contentWindow, c = mine ? tube.card : cards[now], f = mine ? tube.frame : c && frameOf(c);
   if (!f || e.source !== f.contentWindow) return;
-  let m; try { m = JSON.parse(e.data); m = m.event === 'onStateChange' ? { playerState: m.info } : m.info; } catch {}
+  let m; try { m = JSON.parse(e.data); m = m.event === 'onStateChange' ? { playerState: m.info } : m.event === 'onError' ? { error: m.info } : m.info; } catch {}
+  if ([2, 100, 101, 150].includes(m?.error)) return unplayable(mine ? tube.item : c.item);
   if (!m || typeof m !== 'object') return;
   if (mine) { tubeSays(m); if (!c || tube.card !== c) return; }
   if (m.playerState === 1) subtitles(f, (func, ...args) => tell(c, func, args));
@@ -648,6 +650,24 @@ addEventListener('message', e => {
   // Someone used YouTube's own sound button.
   if (typeof m.muted === 'boolean' && c.runs && f.classList.contains('live') && performance.now() - (c.told || 0) > 1000 && m.muted === heardIn(c)) { c.tapped = true; setSound(!m.muted); }
 });
+// YouTube would not play it: taken down, not allowed in other apps, or blocked in this country. It is not shown on this device
+// again, and something else takes its place.
+function unplayable(i) {
+  if (!i || taste.skip.includes(i.id)) return;
+  taste.drop(i);
+  const c = cards.find(c => c.item === i);
+  if (tube.item === i) { if (tube.small) return hop(1); closeSong(); }
+  if (!c) return;
+  c.el.querySelector('iframe')?.remove();
+  const pool = items.filter(x => x.kind === i.kind && !taste.skip.includes(x.id) && !taste.hides(x) && (!taste.adfree || !isVideo(x)));
+  const other = taste.pick(pool.filter(x => !cards.some(k => k.item === x)), i.kind);
+  if (!other) return;
+  clearTimeout(c.liked); clearTimeout(c.heard);
+  c.item = other; c.enjoyed = false; dress(c);
+  if (c.full) fill(c);
+  if (c === cards[now] && taste.autoplay) startVideo(c, true);
+  toast('That one can’t be played where you are, so here is another.');
+}
 // A video belongs in the history once it has played for a few seconds, not when it was only scrolled past.
 function heard(c) { clearTimeout(c.heard); c.heard = setTimeout(() => played.add(c.item), 5000); }
 function stopVideo(c) { if (tube.card === c) return leaveSong(); if (shortCard === c) stopShort(); clearTimeout(c.liked); clearTimeout(c.heard); c.el.querySelector('iframe')?.remove(); c.el.querySelector('.frame')?.classList.remove('wait'); }
@@ -1047,7 +1067,7 @@ $('air-back').innerHTML = icon(BACK); $('air-next').innerHTML = icon(NEXT);
 const inList = i => i.kind === 'music' && !i.live;
 function airMarks() {
   const i = current();
-  $('air-acts').hidden = !i;
+  $('air-acts').hidden = !i || cards[now]?.item === i && $('bible').hidden;  // its card is in view, with the same buttons
   if (!i) return;
   const v = taste.votes[i.id]?.v, on = { up: v === 1, down: v === -1, save: taste.saved.includes(i.id), playlist: taste.playlist.includes(i.id) };
   for (const b of document.querySelectorAll('[data-air-do]')) {
@@ -1460,7 +1480,7 @@ feed.addEventListener('click', e => {
     case 'book': openBible(b.dataset.book, 1); break;
     case 'chapter': { const [, book, n, from, to] = /^(.+?) (\d+)(?::(\d+)(?:[-,] ?(\d+)\b(?!:))?)?/.exec(i.ref); openBible(book.replace('Psalms', 'Psalm'), +n, +(from || 0), +(to || from || 0)); break; }
     case 'play': toggleAudio(c); break;
-    case 'sound': { const on = !heardIn(c); if (on) c.tapped = true; setSound(on); break; }
+    case 'sound': { const on = !heardIn(c); if (on) c.tapped = true; c.hushed = !on && song() === c.item; setSound(on); break; }
     case 'pause': pauseShort(c); break;
     case 'video': startVideo(c, false); break;
   }
@@ -1734,9 +1754,9 @@ async function listParts(i) {
 function infoPage(i) {
   keepPlace();
   const series = seriesOf(i);
-  const link = (url, open) => `<p class="link">${esc(url)}</p><p class="tries"><a class="more" target="_blank" rel="noopener" href="${esc(url)}">${open}</a><button type="button" class="more" data-copy="${esc(url)}">Copy link</button></p>`;
+  const link = (url, open) => `<p class="tries"><a class="more" target="_blank" rel="noopener" href="${esc(url)}">${open}</a><button type="button" class="more" data-copy="${esc(url)}">Copy link</button></p>`;
   const date = i.date && new Date(i.date + 'T12:00').toLocaleDateString('en-US', { dateStyle: 'long' });
-  open(`<h2>${esc(i.title)}</h2><p class="by">${singer(i)}<span>${esc([i.live ? 'Live radio' : KINDS[i.kind].one, date, i.live ? '' : mins(i.seconds)].filter(Boolean).join(', '))}</span></p>${credit(i)}${i.live || i.links ? '' : laterHere(i)}
+  open(`<h2>${esc(i.title)}</h2><p class="by">${singer(i)}<span>${esc([i.live ? 'Live radio' : KINDS[i.kind].one, date, i.live ? '' : mins(i.seconds)].filter(Boolean).join(', '))}</span></p>${credit(i)}${i.about ? `<p>${esc(i.about)}</p>` : ''}${i.live || i.links ? '' : laterHere(i)}
     ${series ? `<h3>All parts of ${esc(series.name)}</h3><ul id="parts" data-of="${esc(i.id)}"><li>Loading…</li></ul>` : ''}
     ${isVideo(i) ? link(watch(i), 'Open in YouTube') : i.live ? `<p>Plays the station’s own live stream.</p>${link(i.link, 'Open the station’s site')}` : i.kind === 'music' ? `<p>${i.year ? `Recorded in ${i.year}. It is in the public domain and comes from the <a target="_blank" rel="noopener" href="${esc(i.from)}">National Jukebox of the Library of Congress</a>.` : licence(i)}</p>${link(i.link, 'Open the page')}`
       : `${i.link ? `<h3>Episode page</h3>${link(i.link, 'Open the page')}<h3>Audio file</h3>` : ''}${link(i.audio, 'Open the audio')}`}`);
