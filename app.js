@@ -431,6 +431,7 @@ function repaint(same) {  // same: the pictures stay, in their colours for light
   }
   if (cards[now]) tint(cards[now]);
 }
+let looked = 0, topicsSoon = 0;  // cards seen since Manna was opened
 const here = new IntersectionObserver(es => {
   for (const e of es) {
     const c = e.target.card;
@@ -438,17 +439,17 @@ const here = new IntersectionObserver(es => {
     now = cards.indexOf(c);
     if (!c.full) fill(c);
     tint(c);
-    if (!c.shown) { c.shown = true; if (c.item !== END) taste.show(c.item); taste.visit(); }
+    if (!c.shown) { c.shown = true; looked++; if (c.item !== END) taste.show(c.item); taste.visit(); }
     if (isVideo(c.item) && taste.autoplay && !PREVIEW) c.item.kind === 'short' ? startVideo(c, true) : tube.item ? startVideo(c, true) : c.timer = setTimeout(() => startVideo(c, true), 500);
     if (now >= cards.length - 5) more();
     fetchThumbs(); bringNext(); readyAudio(c.item);
-    if (!isVideo(c.item) && !$('ask')) ahead();
+    if (!isVideo(c.item)) ahead();
+    clearTimeout(topicsSoon); topicsSoon = setTimeout(askTopics, 900);  // once the card has come to rest
   }
 }, { root: feed, threshold: .51 });  // YouTube asks that a video starts only once more than half of it can be seen
 
 // ---------- players ----------
 function startVideo(c, quiet) {
-  if ($('ask')) return;  // the question about topics lies over the feed
   if (tube.small && c.item.kind !== 'music') { if (quiet) return waits(c); closeSong(); }  // only one video at a time: a tap on this one ends the song
   if (c.item.kind === 'short') return startShort(c, !quiet);
   if (c.item.kind === 'music') return startSong(c, quiet);
@@ -2789,7 +2790,7 @@ function guide() {
   if (PREVIEW || inApp || note('manna-saved') || !guideDue() || document.hidden) return;
   const steps = guideSteps();
   if (!steps) return;
-  if ($('opening') || sheet.open || !$('menu').hidden || !$('bible').hidden || now < 1 && Date.now() - linked < 45e3) return setTimeout(guide, 5000);  // not over something they are doing, or a card someone sent them
+  if ($('opening') || sheet.open || !$('menu').hidden || !$('bible').hidden || now < 1 && Date.now() - linked < 45e3 || fresh && looked < 10) return setTimeout(guide, 5000);  // not over something they are doing, a card someone sent them, or the first ten cards of someone new
   note('manna-guide', [...(note('manna-guide') || '').split(' ').filter(Boolean), Taste.day(new Date())].slice(-3).join(' '));
   open(`<img src="icons/icon-192.png" alt=""><h1>Save Manna to your ${/Android|iP(hone|od|ad)/.test(agent) || isIPad ? 'home screen' : 'computer'}</h1><p>It opens like an app, with one tap.</p>`
     + (steps.length ? `<ol>${steps.map(([i, t]) => `<li><span>${t}</span>${i}</li>`).join('')}</ol>` : '<button type="button" class="more" id="install">Install</button>')
@@ -2836,10 +2837,10 @@ function onScreen(box) {
   return Math.max(0, performance.now() - Math.max(from, visible));
 }
 let sunUp = false;
-function opened(ask) {
+function opened() {
   const box = $('opening');
   if (!box) return;
-  const end = () => { if (sunUp) return; sunUp = true; ask ? askTopics(box) : leave(box); };
+  const end = () => { if (sunUp) return; sunUp = true; leave(box); };
   box.addEventListener('click', end);
   if (hurry) return end();
   const wait = () => { const left = SUNRISE - onScreen(box); left > 0 ? setTimeout(wait, Math.max(left, 50)) : end(); };
@@ -2848,29 +2849,19 @@ function opened(ask) {
 let hurry = false;  // tapped before the feed was there
 $('opening')?.addEventListener('click', () => { hurry = true; });
 function leave(box) {
-  $('ask')?.remove();
-  for (const id of ['top', 'window', 'tabs', 'steps']) $(id).inert = false;
   box.className = 'gone';
   setTimeout(() => box.remove(), 320);
 }
 const topicList = () => `<div class="topics" role="group" aria-label="Topics">${Object.entries(TOPICS).map(([k, t]) => `<button type="button" data-topic="${k}" aria-pressed="${taste.topics.includes(k)}">${t.name}</button>`).join('')}</div>`;
 const pressed = box => [...box.querySelectorAll('[data-topic][aria-pressed=true]')].map(b => b.dataset.topic);
-function askTopics(box) {
-  for (const id of ['top', 'window', 'tabs', 'steps']) $(id).inert = true;
-  box.insertAdjacentHTML('beforeend', `<div id="ask" role="dialog" aria-labelledby="ask-title"><h1 id="ask-title" tabindex="-1">What would you like more of?</h1><p>Manna is an endless feed of Bible verses, prayers and teaching, to scroll instead of social media.</p>${topicList()}<button type="button" class="more" id="topics-go" disabled>Show my feed</button><button type="button" class="later" id="topics-skip">Skip</button></div>`);
-  box.classList.add('asks');
-  const lift = () => { const h = $('ask')?.offsetHeight; if (h) box.style.setProperty('--lift', `${h - box.clientHeight * .4}px`); };  // 40% is --ground in style.css
-  lift(); addEventListener('resize', lift);
-  $('ask-title').focus({ preventScroll: true });
-  $('ask').addEventListener('click', e => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    if (b.dataset.topic) { b.ariaPressed = b.ariaPressed !== 'true'; $('topics-go').disabled = !pressed(box).length; return; }
-    removeEventListener('resize', lift);
-    taste.choose(b.id === 'topics-go' ? pressed(box) : []);
-    leave(box);
-    if (taste.topics.length) restart(dayVerse());
-  });
+// Someone new sees the feed first. After about five cards comes the question what they would like more of, on a card without a video if there is one soon.
+function askTopics() {
+  if (note('manna-topics') !== 'due' || $('opening') || sheet.open || !$('menu').hidden || !$('bible').hidden || document.hidden) return;
+  const c = cards[now];
+  if (looked < 6 || c && isVideo(c.item) && looked < 9) return;
+  note('manna-topics', 'asked'); taste.asked = true; taste.keep();
+  open(`<h1>What would you like more of?</h1><p>Pick as many as you like. You can change them in Settings.</p>${topicList()}<button type="button" class="more" id="later">Keep scrolling</button>`);
+  sheet.className = 'guide';
 }
 function topicsPage() { open(`<h1>Topics</h1><p>Choose what you would like more of. Your thumbs count more and more as you use them.</p>${topicList()}`); }
 $('page').addEventListener('click', e => {
@@ -2890,7 +2881,7 @@ $('page').addEventListener('click', e => {
   for (const i of [...played.list.map(e => e.item), ...Object.values(taste.kept).map(lapse)]) if (!all.has(i.id) || i.abbr && i.text && taste.saved.includes(i.id)) all.set(i.id, i);  // a verse saved in another version keeps its words; what has left the feed still opens from Saved and History
   const first = await shared();
   const place = !first && location.hash !== '#bible' && lastPlace();
-  $('loading').remove(); if (place) goBack(place); else { chips(); restart(first); } opened(!first && !invited && fresh && !taste.asked); setTimeout(ahead, 1500); setTimeout(guide, 2500);
+  $('loading').remove(); if (place) goBack(place); else { chips(); restart(first); } if (!first && !invited && fresh && !taste.asked) note('manna-topics', 'due'); opened(); setTimeout(ahead, 1500); setTimeout(guide, 2500);
   if (location.hash === '#bible') { history.replaceState(null, '', './'); openBible(); }  // back from signing in
   if (inApp) protect();
   for (const rows of await Promise.all(slow)) load(rows); await loadBooks(); chips();
