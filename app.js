@@ -1212,9 +1212,12 @@ async function picturePage(card) {
     const canvas = await drawPicture(card), file = new File([await new Promise(ok => canvas.toBlob(ok, 'image/png'))], 'manna.png', { type: 'image/png' });
     // Sending opens the phone's own menu, which only comes right after a tap, so the picture is made first.
     const send = !!navigator.canShare?.({ files: [file] });
-    open(`<h1>Your picture</h1><img class="picture" alt="The card as a picture"><p class="tries"><button type="button" class="more" id="picture-save">Save picture</button>${send ? '<button type="button" class="more" id="picture-send">Send picture</button>' : ''}</p>${matchMedia('(pointer: coarse)').matches ? '<p><small>To put it in your photos, press and hold the picture.</small></p>' : ''}`);
+    open(`<h1>Your picture</h1><img class="picture" alt="The card as a picture"><p class="tries"><button type="button" class="more" id="picture-save">Save picture</button>${send ? '<button type="button" class="more" id="picture-send">Send picture</button>' : ''}</p>${matchMedia('(pointer: coarse)').matches ? '<p><small>You can also press and hold the picture to save it.</small></p>' : ''}`);
     $('page').querySelector('.picture').src = canvas.toDataURL('image/png');
+    // An iPhone lets a page into Photos only through its own menu, with "Save Image".
+    const apple = /iP(hone|od|ad)/.test(agent) || isIPad;
     $('picture-save').onclick = () => {
+      if (apple && send) { toast('Tap “Save Image” to put it in Photos.'); return navigator.share({ files: [file] }).catch(() => {}); }
       const a = document.createElement('a');
       a.href = URL.createObjectURL(file); a.download = file.name; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
