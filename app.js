@@ -2611,7 +2611,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 function slide(from, to, ms) { return still.matches ? null : feed.animate({ transform: [`translateX(${from})`, `translateX(${to})`] }, { duration: ms, easing: 'ease-out' }); }
 // Goes to the section on the right (1) or left (-1) in the row at the top. False at either end.
 function turn(d) {
-  const row = [...$('kinds').querySelectorAll('[data-kind]')].map(b => b.dataset.kind), to = row[row.indexOf(only) + d];
+  const row = sectionsHere().map(([k]) => k), to = row[row.indexOf(only) + d];
   if (to === undefined) return false;
   show(to);
   slide(`${d * 100}%`, '0', 220);
@@ -2697,11 +2697,17 @@ function tabs() {
   for (const t of ['feed', 'shorts', 'bible']) $('tab-' + t).ariaCurrent = t === here ? 'page' : null;
   $('tabs').style.setProperty('--at', ['feed', 'shorts', 'bible'].indexOf(here));
 }
+const sectionsHere = () => [['', 'For you'], ...taste.sections().filter(k => !taste.hidden.includes(k) && items.some(i => i.kind === k)).map(k => [k, KINDS[k].name])];
+// With data-row="one" in index.html, a screen too narrow for the row gets one button with the name of the section. It opens the list.
+const roomy = matchMedia('(min-width:700px)'), oneButton = () => document.body.dataset.row === 'one' && !roomy.matches;
+function sectionList() { open(`<h1>Sections</h1>${pickList('kind', sectionsHere(), theme ? null : only)}`); }
+$('page').addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (b) { sheet.close(); show(b.dataset.kind); } });
+roomy.addEventListener('change', () => chips());
 function chips() {
   tabs(); genres();
-  const row = [['', 'For you'], ...taste.sections().filter(k => !taste.hidden.includes(k) && items.some(i => i.kind === k)).map(k => [k, KINDS[k].name])];
+  const row = sectionsHere();
   const at = k => k === only && !theme;  // a picked category stands next to its section
-  $('kinds').innerHTML = row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${at(k)}">${n}</button>${theme && k === only ? `<button type="button" id="picked-theme" aria-haspopup="dialog" aria-pressed="true">${capital(theme)}</button>` : ''}`).join('');
+  $('kinds').innerHTML = oneButton() ? `<button type="button" id="section" aria-haspopup="dialog" aria-label="${theme ? capital(theme) : row.find(([k]) => k === only)?.[1] || KINDS[only].name}, choose a section">${theme ? capital(theme) : row.find(([k]) => k === only)?.[1] || KINDS[only].name}${icon('<path d="m6 9.500 6 6 6-6"/>')}</button>` : row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${at(k)}">${n}</button>${theme && k === only ? `<button type="button" id="picked-theme" aria-haspopup="dialog" aria-pressed="true">${capital(theme)}</button>` : ''}`).join('');
   $('menu').innerHTML = `<button type="button" id="arrange">${icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>')}Edit sections</button>`
     + '<button type="button" id="about">About</button><button type="button" data-kind="gospel">The Gospel</button><button type="button" id="resources">Resources</button><a href="https://buymeacoffee.com/scrollmanna" target="_blank" rel="noopener">Support Us</a><button type="button" id="settings">Settings</button>'
     + `<button type="button" id="mode" role="switch" aria-checked="${document.documentElement.dataset.mode === 'dark'}">Dark mode<i></i></button>`;
@@ -2712,7 +2718,7 @@ for (const id of ['kinds', 'menu']) $(id).addEventListener('click', e => {
   if (!b) return;
   if (b.id === 'mode') { const dark = b.ariaChecked !== 'true'; b.ariaChecked = dark; return setMode(dark); }
   menu(false);
-  if (b.id === 'picked-theme') themesPage(theme); else if (b.id === 'about') aboutPage(); else if (b.id === 'settings') settingsPage(); else if (b.id === 'arrange') sectionsPage(); else if (b.id === 'resources') resourcesPage(); else show(b.dataset.kind);
+  if (b.id === 'section') sectionList(); else if (b.id === 'picked-theme') themesPage(theme); else if (b.id === 'about') aboutPage(); else if (b.id === 'settings') settingsPage(); else if (b.id === 'arrange') sectionsPage(); else if (b.id === 'resources') resourcesPage(); else show(b.dataset.kind);
 });
 // The menu: the pages. The sections stand in the top row. It opens from the name of the app, on a computer from a button of its own at the far right.
 const wide = matchMedia('(min-width:860px) and (hover:hover)'), opener = () => $(wide.matches ? 'burger' : 'name');
