@@ -134,6 +134,10 @@ const isVideo = i => i.kind === 'video' || i.kind === 'music' && !i.audio && !i.
 const THEMES = ['comfort', 'courage', 'faith', 'forgiveness', 'gospel', 'grace', 'gratitude', 'hope', 'humor', 'love', 'peace', 'praise', 'strength', 'wisdom'];
 const capital = s => s[0].toUpperCase() + s.slice(1);
 let theme = '';
+// What a search found, to scroll through as a feed for a while: the words, the cards of each type, and the type that is picked.
+let hunt = null, scrollable = null;
+const HUNTED = [['verse', 'Verses', ['verse']], ['short', 'Shorts', ['short']], ['author', 'Quotes', ['author']], ['video', 'Videos', ['video']], ['prayer', 'Prayers', ['prayer']],
+  ['podcast', 'Podcasts', ['podcast']], ['song', 'Songs', ['music', 'hymn']], ['devotional', 'Devotionals', ['devotional']]];
 function tag(i) {
   if (i.part || i.day) return `<span>${esc(i.part || 'Proverbs for the day')}</span>`;
   const music = !!i.genre?.length, name = music ? GENRES[inTune(i) || i.genre[0]] : !theme && taste.why(i) || capital(i.theme);
@@ -279,6 +283,7 @@ $('adfree').onclick = () => {
 // The first cards of someone new show what there is: something to read at once, then mostly the most popular Shorts.
 const MIX = ['verse', 'short', 'short', 'author', 'short', 'short', 'prayer', 'short', 'short', 'verse'], fresh = !Object.keys(taste.seen).length;
 function more(n = 8) {
+  if (hunt) return;  // what was found comes to an end
   if (only === 'devotional') {  // these come to an end, and the last card says so
     if (cards.at(-1)?.item === END) return;
     for (const i of readings()) if (!cards.some(c => c.item.id === i.id)) { taste.took(i); add(i); }
@@ -309,6 +314,7 @@ function more(n = 8) {
 }
 // After a vote, drop the cards that have not been reached yet and pick them again.
 function rethink() {
+  if (hunt) return;
   const keep = now + 1;
   lastBgs = cards.slice(0, keep).slice(-6).map(c => c.bg);
   for (const c of cards.splice(keep)) { near.unobserve(c.el); here.unobserve(c.el); c.el.remove(); }
@@ -320,7 +326,7 @@ function rethink() {
 // Each section keeps its cards and the place in them until it is refreshed, so that a swipe sideways and back loses nothing.
 const decks = new Map();
 let dealt = '';  // which section the cards in the feed belong to
-const deckName = () => JSON.stringify([only, theme, look, ...(only === 'music' ? [taste.adfree, ...tunes] : [])]);
+const deckName = () => JSON.stringify([only, theme, look, ...(hunt ? [hunt.q, hunt.type] : []), ...(only === 'music' ? [taste.adfree, ...tunes] : [])]);
 function putAway() {
   if (!cards.length || dealt === deckName()) return;
   const at = Math.max(0, Math.min(cards.length - 1, Math.round(feed.scrollTop / feed.clientHeight))), from = Math.max(0, at - 40);
@@ -347,6 +353,10 @@ let verses = [];  // as they came, in the Berean Standard Bible
 function dayVerse() { const v = verses.length && Taste.verseOf(verses); return v && !taste.hides?.(v) && !taste.skip.includes(v.id) && taste.votes[v.id]?.v !== -1 ? all.get(v.id) : undefined; }
 function restart(first) {
   clearFeed();
+  if (hunt) {
+    for (const i of hunted()) { if (!all.has(i.id)) all.set(i.id, i); add(i); }
+    return measure();
+  }
   const today = Taste.day(new Date()), verse = !only && !theme && dayVerse();
   if (!first && verse && note('manna-verse') !== today) first = verse;
   if (first) {
@@ -871,7 +881,7 @@ let lastDay = new Date().getDate();
 document.addEventListener('visibilitychange', () => {  // left open overnight
   if (document.hidden || lastDay === new Date().getDate()) return;
   lastDay = new Date().getDate();
-  loadBooks().then(() => { if (only === 'devotional' || !only && !theme && !onAir && !tube.small && !sheet.open && $('bible').hidden) restart(); });
+  loadBooks().then(() => { if (only === 'devotional' || !hunt && !only && !theme && !onAir && !tube.small && !sheet.open && $('bible').hidden) restart(); });
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) taste.visit(); });
 document.addEventListener('visibilitychange', () => rest(document.hidden || sheet.open || !$('bible').hidden));
@@ -1284,7 +1294,7 @@ addEventListener('hashchange', async () => {
   const item = await shared();
   if (!item) return;
   if (sheet.open) sheet.close();
-  closeBible(); only = theme = ''; chips(); restart(item);
+  closeBible(); hunt = null; only = theme = ''; chips(); restart(item);
 });
 // After a reload, Manna opens where it was: the section, the card, the Bible. A new visit begins as always.
 const PLACE = 'manna-place';
@@ -1461,6 +1471,7 @@ function goTo(item) {
   if (item.links) return gospelPage();
   if (sheet.open) sheet.close();
   closeBible();
+  if (hunt) show('');
   if (only && only !== item.kind || theme && theme !== item.theme) { only = only && item.kind === 'short' ? 'short' : ''; theme = ''; chips(); restart(); }
   lastBgs = cards.slice(0, now + 1).slice(-6).map(c => c.bg);
   for (const c of cards.splice(now + 1)) { near.unobserve(c.el); here.unobserve(c.el); c.el.remove(); }
@@ -1580,7 +1591,12 @@ function results() {
   };
   const verses = ref ? search.chapter(ref.book, ref.chapter).filter(v => !ref.from || v.verse >= ref.from && v.verse <= ref.to) : r.bible;
   const found = GROUPS.map(([name, kinds]) => part(name, r.items.filter(i => kinds.includes(i.kind)), itemRow, 4)).join('');
-  out.innerHTML = (r.related.length && !ref ? `<p>Also looking for ${esc(r.related.slice(0, 6).join(', '))}.</p>` : '')
+  const wanted = i => !i.links && !(i.kind === 'music' && apart(i)) && !(taste.votes[i.id]?.v < 0) && !taste.hides(i) && (i.kind !== 'music' || !taste.adfree || !!i.audio);
+  // Manna's own verse cards first, then the others from the Bible.
+  const picked = r.items.filter(i => i.kind === 'verse'), had = new Set(picked.map(i => i.ref));
+  const cardsOf = [...picked, ...verses.filter(v => !had.has(v.ref)).map(v => ({ id: `b-${v.ref}`, kind: 'verse', theme: THEMES.includes(q.toLowerCase()) ? q.toLowerCase() : 'faith', text: v.text, ref: v.ref, source: BSB.title })), ...r.items.filter(i => i.kind !== 'verse')];
+  scrollable = { q, lists: HUNTED.map(([type, name, kinds]) => ({ type, name, list: cardsOf.filter(i => kinds.includes(i.kind) && wanted(i)).slice(0, 60) })).filter(t => t.list.length) };
+  out.innerHTML = (scrollable.lists.length ? '<p><button type="button" class="more" id="hunt">Scroll these as a feed</button></p>' : '') + (r.related.length && !ref ? `<p>Also looking for ${esc(r.related.slice(0, 6).join(', '))}.</p>` : '')
     + (ready ? part('Bible', verses, ref ? v => verseRow(v) : verseRow, ref ? 200 : 6) : bibleLoad ? '<p>Opening the Bible…</p>' : '<p>The Bible could not load. Check your connection and search again.</p>')
     + found || nothing(q);
 }
@@ -1589,6 +1605,20 @@ let typing;
 $('page').addEventListener('input', e => { if (e.target.id === 'tongue') tongues(); if (e.target.id === 'q') { lastSearch = e.target.value; shown = {}; clearTimeout(typing); typing = setTimeout(() => $('q') && results(), 180); } });
 $('page').addEventListener('submit', e => { if (!$('q')) return; e.preventDefault(); clearTimeout(typing); results(); $('q').blur(); });
 $('find').onclick = searchPage;
+$('page').addEventListener('click', e => { if (e.target.id !== 'hunt' || !scrollable) return; sheet.close(); closeBible(); hunting(scrollable, ''); });
+// With every type, they take turns, so that the feed begins with a verse and not with a video.
+function hunted() {
+  const one = hunt.lists.find(t => t.type === hunt.type);
+  if (one) return one.list;
+  const mixed = [];
+  for (let n = 0; n < 60; n++) for (const { list } of hunt.lists) if (list[n]) mixed.push(list[n]);
+  return mixed;
+}
+function hunting(what, type) {
+  putAway();
+  hunt = { q: what.q, lists: what.lists, type }; only = theme = '';
+  chips(); restart();
+}
 
 // ---------- sheets ----------
 sheet.addEventListener('close', () => { if (sheet.contains($('toast'))) document.body.append($('toast')); });
@@ -2114,7 +2144,9 @@ for (const type of ['touchend', 'touchcancel']) $('page').addEventListener(type,
 });
 function show(kind, about = '') {
   if (kind === 'gospel') return gospelPage();  // a page, not a feed
-  if (kind === only && about === theme && now > 0) return toTop();
+  const was = hunt;
+  if (was) { putAway(); hunt = null; }
+  else if (kind === only && about === theme && now > 0) return toTop();
   only = kind; theme = about; chips(); if (!bringBack()) restart();
   const row = $('kinds'), b = row.querySelector('[aria-pressed=true]');
   if (b) row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2;
@@ -2810,6 +2842,16 @@ $('page').addEventListener('click', e => { const b = e.target.closest('[data-kin
 roomy.addEventListener('change', () => chips());
 function chips() {
   tabs(); genres();
+  $('types').hidden = !hunt;
+  if (hunt) document.body.setAttribute('data-genres', '');  // room for the second row
+  if (hunt) {
+    const chip = (type, name) => `<button type="button" data-type="${type}" aria-pressed="${hunt.type === type}">${name}</button>`;
+    $('kinds').innerHTML = `<button type="button" id="hunt-off" aria-label="Leave the search results">${esc(clip(hunt.q, 16))} ✕</button>`;
+    $('types').innerHTML = chip('', 'All') + hunt.lists.map(t => chip(t.type, t.name)).join('');
+    $('types').querySelector('[aria-pressed=true]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    if ($('menu').hidden) pagesMenu();
+    return;
+  }
   const row = sectionsHere();
   const at = k => k === only && !theme;  // a picked category stands next to its section
   const here = theme ? capital(theme) : row.find(([k]) => k === only)?.[1] || KINDS[only].name, few = document.body.dataset.row;
@@ -2842,13 +2884,15 @@ function pagesMenu() {
     + '<button type="button" id="about">About</button><button type="button" data-kind="gospel">The Gospel</button><button type="button" id="resources">Resources</button><button type="button" id="support">Support Us</button><button type="button" id="settings">Settings</button>'
     + `<button type="button" id="mode" role="switch" aria-checked="${document.documentElement.dataset.mode === 'dark'}">Dark mode<i></i></button>`;
 }
-for (const id of ['kinds', 'menu']) $(id).addEventListener('click', e => {
+for (const id of ['kinds', 'types', 'menu']) $(id).addEventListener('click', e => {
   if (e.target.closest('a')) menu(false);
   const b = e.target.closest('button');
   if (!b) return;
   if (b.id === 'mode') { const dark = b.ariaChecked !== 'true'; b.ariaChecked = dark; return setMode(dark); }
   const listed = $('menu').classList.contains('list');
   menu(false);
+  if (b.id === 'hunt-off') return show('');
+  if (b.dataset.type !== undefined) return b.dataset.type === hunt.type ? toTop() : hunting(hunt, b.dataset.type);
   if (b.id === 'symbol-here') { if (!listed) symbolsMenu(); } else if (b.id === 'section') sectionList(); else if (b.id === 'picked-theme') themesPage(theme); else if (b.id === 'about') aboutPage(); else if (b.id === 'support') supportPage(); else if (b.id === 'settings') settingsPage(); else if (b.id === 'arrange') sectionsPage(); else if (b.id === 'resources') resourcesPage(); else show(b.dataset.kind);
 });
 // The menu: the pages. The sections stand in the top row. It opens from the name of the app, on a computer from a button of its own at the far right.

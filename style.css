@@ -652,3 +652,12 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 @media (max-width:359px) { #page #songs span:has(.pic) { padding-right:0; } #page #songs .pic { display:none; } }
 .picture { display:block; width:100%; max-width:360px; height:auto; max-height:60dvh; object-fit:contain; margin:0 auto 14px; border-radius:14px; }
 #page div.guide { text-align:left; }
+#hunt { width:100%; background:var(--pen); color:var(--paper); }
+#kinds #hunt-off { opacity:1; font-weight:700; white-space:nowrap; }
+#types { position:absolute; top:var(--bar); left:0; right:0; height:44px; display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; padding:0 8px; }
+#types[hidden] { display:none; }
+#types::-webkit-scrollbar { display:none; }
+#types button { flex:none; height:44px; padding:0 10px; font-size:15px; font-weight:600; opacity:.75; }
+#types button:first-child { margin-left:auto; }
+#types button:last-child { margin-right:auto; }
+#types [aria-pressed=true] { opacity:1; font-weight:700; text-decoration:underline; text-decoration-thickness:3px; text-underline-offset:7px; }
