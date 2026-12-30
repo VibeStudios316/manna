@@ -23,7 +23,7 @@ CHANNELS = {'Desiring God', 'The Gospel Coalition', 'Gospel in Life', 'Grace to 
             'Gavin Ortlund', 'Sean McDowell', 'THE BEAT by Allen Parr', 'Daily Disciple', 'Spoken Gospel', 'Got Questions Ministries', 'Union Theology', 'Stand to Reason', 'Cross Examined',
             'Every Woman a Theologian', 'The Village Church - Flower Mound',
             'Chip Ingram', 'HarperChristian Resources', 'Focus on the Family', 'wheatoncollege', 'NavPress', 'LaityLodge', 'Fuller Seminary',
-            'Regent College (Vancouver, BC)', 'Vision Video', 'OMF International', 'Tim Timmons'}
+            'Regent College (Vancouver, BC)', 'Vision Video', 'OMF International', 'Tim Timmons', 'The Elisabeth Elliot Foundation'}
 # Channels for scripts/music.txt only. NAMES gives the artist where the channel is called something else.
 MUSIC = {'Alan Jackson - Topic', 'Alison Krauss - Topic', 'Andrae Crouch - Topic', 'Andrew Peterson - Topic', 'Audio Adrenaline - Topic', 'Big Daddy Weave',
          'Billy Blue Records', 'Brooklyn Tabernacle Choir - Topic', 'Caroline Cobb', 'Casting Crowns', 'Celtic Worship', 'David Im', 'Ellie Holcomb',
@@ -51,7 +51,7 @@ MUSIC = {'Alan Jackson - Topic', 'Alison Krauss - Topic', 'Andrae Crouch - Topic
          'Passion - Topic', 'Paul Baloche - Topic', 'Reuben Morgan - Topic', 'Rick Founds - Topic', 'Robin Mark - Topic', 'Selah - Topic',
          'Seventh Day Slumber - Topic', 'Steve Hindalong - Topic', 'Stuart Townend - Topic', 'Tim Hughes - Topic', 'Todd Agnew - Topic',
          'Tommy Walker - Topic', 'Travis Cottrell - Topic', 'William Earl - Topic'}
-NAMES = {'Kari Jobe Carnes - Topic': 'Kari Jobe', 'FrancescaBattistelli': 'Francesca Battistelli', 'KathrynScottVEVO': 'Kathryn Scott',
+NAMES = {'The Elisabeth Elliot Foundation': 'Elisabeth Elliot', 'Kari Jobe Carnes - Topic': 'Kari Jobe', 'FrancescaBattistelli': 'Francesca Battistelli', 'KathrynScottVEVO': 'Kathryn Scott',
          'United States Air Force Singing Sergeants - Topic': 'U.S. Air Force Band Singing Sergeants', 'USAF The Singing Sergeants - Topic': 'U.S. Air Force Band Singing Sergeants',
          'The United States Air Force Band': 'U.S. Air Force Band', 'US Navy Band Sea Chanters Chorus - Topic': 'U.S. Navy Band Sea Chanters', 'United States Navy Band': 'U.S. Navy Band',
          'wheatoncollege': 'Wheaton College', 'LaityLodge': 'Laity Lodge', 'Regent College (Vancouver, BC)': 'Regent College',
@@ -73,7 +73,10 @@ SHOWS = [('Ask Pastor John', 'https://feed.desiringgod.org/ask-pastor-john.rss',
          ('Renewing Your Mind', 'https://renewingyourmind.ligonier.org/rss', 'faith'),  # the old feed, feeds.ligonier.org, stopped in 2024 and names this one
          ('Things Unseen with Sinclair Ferguson', 'https://thingsunseen.libsyn.com/rss', 'comfort'),
          ('Truth For Life with Alistair Begg', 'https://feeds.feedburner.com/TruthForLife', 'gospel'),
-         ('Living on the Edge with Chip Ingram', 'https://media.rss.com/livingontheedge-daily/feed.xml', 'strength')]
+         ('Living on the Edge with Chip Ingram', 'https://media.rss.com/livingontheedge-daily/feed.xml', 'strength'),
+         ('The Elisabeth Elliot Podcast', 'https://feedpress.me/ee-podcast', 'peace')]
+# Episodes of one show that stay out by title: about dating and the bedroom, and talks for or by other people.
+LEAVE_SHOW = {'The Elisabeth Elliot Podcast': re.compile(r"virgin|sexual|gothard|valerie|\breal m[ea]n\b|submission", re.I)}
 PER_SHOW = 20
 # Channel address on YouTube -> name shown in the app, and the topic used when a title does not suggest one.
 SHORTS = {'desiringGod': ('Desiring God', 'faith'), 'ligonier': ('Ligonier Ministries', 'faith'), 'gospelinlife': ('Gospel in Life', 'gospel'),
@@ -194,6 +197,8 @@ def show(name, url, theme):
     for it in ET.fromstring(get(url)).iter('item'):
         enc, title = it.find('enclosure'), html.unescape((it.findtext('title') or '').strip())
         about = ' '.join(it.findtext(k) or '' for k in ('description', ITUNES + 'summary', ITUNES + 'subtitle', ITUNES + 'keywords'))
+        title = re.sub(r'\s*[|–-]\s*(The )?(Gateway to Joy|GTJ) Podcast.*$', '', title)
+        if name in LEAVE_SHOW and LEAVE_SHOW[name].search(title): continue
         if enc is None or not title or not fits(title, about) or (it.findtext(ITUNES + 'explicit') or '').strip().lower() in ('yes', 'true', 'explicit'): continue
         audio = enc.get('url', '').replace('http://', 'https://', 1)
         if not audio.startswith('https://'): continue
