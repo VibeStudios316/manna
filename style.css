@@ -454,7 +454,7 @@ dialog .more { background:var(--pen); color:var(--paper); margin-top:12px; }
 
 /* How to save Manna to the home screen */
 dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-bottom:12px; text-align:center; }
-.guide img { width:60px; height:60px; border-radius:14px; display:block; margin:0 auto 10px; }
+.guide img { width:60px; height:60px; border-radius:14px; display:block; margin:0 0 10px calc(50% - 30px); }  /* auto would leave out the room of the X */
 .guide h1 { margin:0 auto 6px; font-size:26px; max-width:15em; }
 .guide p { margin:0 0 8px; }
 .guide ol { list-style:none; counter-reset:step; margin:0 auto; padding:0; max-width:420px; text-align:left; }
