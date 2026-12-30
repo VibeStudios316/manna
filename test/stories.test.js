@@ -14,6 +14,15 @@ test('every story points to verses that exist', () => {
     assert.ok(p && has(p.book, p.chapter, p.from) && has(p.book, p.last, p.to) && (p.last > p.chapter || p.to >= p.from), `${s.name}: ${ref}`);
   }
 });
+test('help is found by its words, and points to verses that exist', () => {
+  search.help = JSON.parse(read('data/help.json'));
+  for (const q of ['adultery', 'Divorce', 'broken trust', 'my spouse cheated', 'affair']) assert.strictEqual(search.findHelp(q).length, 1, q);
+  for (const q of ['trust God', 'life', 'peace']) assert.strictEqual(search.findHelp(q).length, 0, q);
+  for (const t of search.help) for (const ref of t.refs) {
+    const p = storyPlace(ref);
+    assert.ok(p && has(p.book, p.chapter, p.from) && has(p.book, p.last, p.to), ref);
+  }
+});
 test('a story is found by its name and by other words for it', () => {
   const first = q => search.findStories(q)[0]?.name;
   assert.strictEqual(first('david and goliath'), 'David and Goliath');

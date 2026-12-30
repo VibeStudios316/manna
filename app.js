@@ -1274,6 +1274,7 @@ async function shared() {
   history.replaceState(null, '', './');
   const find = async (file, kind) => (await get(file, kind)).find(r => r.id === id);
   const verse = id.match(/^b-(?:.*-)?([^-]+)_(\d+):(\d+)(?:.*?(\d+))?$/);
+  if (/^y-/.test(id) && !all.has(id)) await loadSearch();
   let item = all.get(id) || (id === 'gospel' ? items.find(i => i.kind === 'gospel') : null);
   if (verse) {
     await loadSearch();
@@ -1540,13 +1541,16 @@ const findable = () => search.loadItems(items.filter(i => i.kind !== 'verse' && 
 const loadYear = () => yearLoad ||= get('devotionals', 'devotional').then(rows => { if (!rows.length) yearLoad = null; load(rows); findable(); });
 function loadSearch() {
   findable();
-  bibleLoad ||= Promise.all(['data/bible.txt', 'data/stories.txt'].map(f => fetch(f).then(r => r.ok ? r.text() : Promise.reject()))).then(([t, told]) => {
+  bibleLoad ||= Promise.all(['data/bible.txt', 'data/stories.txt', 'data/help.json'].map(f => fetch(f).then(r => r.ok ? r.text() : Promise.reject()))).then(([t, told, help]) => {
     const known = new Set(items.filter(i => i.kind === 'verse').flatMap(i => {
       const m = /^(.+:)(\d+)(?:-(\d+))?$/.exec(i.ref);
       return m ? Array.from({ length: (m[3] || m[2]) - m[2] + 1 }, (_, n) => m[1] + (+m[2] + n)) : [];
     }));
     search.loadBible(t, known);
     search.loadStories(told);
+    search.help = JSON.parse(help);
+    // These talks are only for someone who looks for them, so they are not among the cards the feed picks from.
+    for (const t of search.help) for (const v of t.videos) if (!all.has(v.id)) all.set(v.id, v);
   }).catch(() => { bibleLoad = null; });
   return bibleLoad;
 }
@@ -1600,16 +1604,19 @@ function results() {
     return `<h3>${name} <small>${rows.length}</small></h3><ul>${rows.slice(0, n).map(x => row(x, r.marks)).join('')}</ul>${rows.length > n ? `<button type="button" class="more" data-more="${name}">Show more</button>` : ''}`;
   };
   const verses = ref ? search.chapter(ref.book, ref.chapter).filter(v => !ref.from || v.verse >= ref.from && v.verse <= ref.to) : r.bible;
+  const help = ref ? [] : search.findHelp(q).map(t => ({ ...t, talks: [...t.videos.map(v => v.id), ...t.ids].map(id => all.get(id)).filter(i => i && !(taste.votes[i.id]?.v < 0)) }));
+  const helpPart = help.map(t => `<h3>Help: ${esc(t.name)}</h3><p class="passages">${t.refs.map(ref => { const p = storyPlace(ref); return `<button type="button" data-chapter="${esc(p.book)}|${p.chapter}|${p.from}|${p.from}">${esc(ref)}</button>`; }).join('')}</p><ul>${t.talks.slice(0, shown.Help || 6).map(i => itemRow(i)).join('')}</ul>${t.talks.length > (shown.Help || 6) ? '<button type="button" class="more" data-more="Help">Show more</button>' : ''}`).join('');
   const stories = ref ? [] : search.findStories(q), told = shown.Stories || 3;
   const storyPart = stories.length ? `<h3>Bible stories <small>${stories.length}</small></h3><ul class="stories">${stories.slice(0, told).map(storyRow).join('')}</ul>${stories.length > told ? '<button type="button" class="more" data-more="Stories">Show more</button>' : ''}` : '';
   const found = GROUPS.map(([name, kinds]) => part(name, r.items.filter(i => kinds.includes(i.kind)), itemRow, 4)).join('');
   const wanted = i => !i.links && !(i.kind === 'music' && apart(i)) && !(taste.votes[i.id]?.v < 0) && !taste.hides(i) && (i.kind !== 'music' || !taste.adfree || !!i.audio);
   // Manna's own verse cards first, then the others from the Bible.
+  const helps = (ref ? [] : search.findHelp(q)).flatMap(t => [...t.videos.map(v => v.id), ...t.ids]).map(id => all.get(id)).filter(Boolean), first = new Set(helps.map(i => i.id));
   const picked = r.items.filter(i => i.kind === 'verse'), had = new Set(picked.map(i => i.ref));
-  const cardsOf = [...picked, ...verses.filter(v => !had.has(v.ref)).map(v => ({ id: `b-${v.ref}`, kind: 'verse', theme: THEMES.includes(q.toLowerCase()) ? q.toLowerCase() : 'faith', text: v.text, ref: v.ref, source: BSB.title })), ...r.items.filter(i => i.kind !== 'verse')];
+  const cardsOf = [...picked, ...verses.filter(v => !had.has(v.ref)).map(v => ({ id: `b-${v.ref}`, kind: 'verse', theme: THEMES.includes(q.toLowerCase()) ? q.toLowerCase() : 'faith', text: v.text, ref: v.ref, source: BSB.title })), ...helps, ...r.items.filter(i => i.kind !== 'verse' && !first.has(i.id))];
   scrollable = { q, lists: HUNTED.map(([type, name, kinds]) => ({ type, name, list: cardsOf.filter(i => kinds.includes(i.kind) && wanted(i)).slice(0, 60) })).filter(t => t.list.length) };
   out.innerHTML = (scrollable.lists.length ? '<p><button type="button" class="more" id="hunt">Scroll these as a feed</button></p>' : '') + (r.related.length && !ref ? `<p>Also looking for ${esc(r.related.slice(0, 6).join(', '))}.</p>` : '')
-    + storyPart + (ready ? part('Bible', verses, ref ? v => verseRow(v) : verseRow, ref ? 200 : 6) : bibleLoad ? '<p>Opening the Bible…</p>' : '<p>The Bible could not load. Check your connection and search again.</p>')
+    + helpPart + storyPart + (ready ? part('Bible', verses, ref ? v => verseRow(v) : verseRow, ref ? 200 : 6) : bibleLoad ? '<p>Opening the Bible…</p>' : '<p>The Bible could not load. Check your connection and search again.</p>')
     + found || nothing(q);
 }
 const back = () => lastSearch ? '<button type="button" id="back" class="more">Back to search</button>' : '';
@@ -3074,6 +3081,6 @@ if (!PREVIEW && 'serviceWorker' in navigator) navigator.serviceWorker.register('
 // Manna on a home screen also keeps the Bible, to be read offline. It is large, so it comes when the feed has long been there, and
 // someone who only looks at the page does not get it until they open the Bible or search. sw.js keeps what is fetched.
 if (inApp && !PREVIEW && 'caches' in window && !navigator.connection?.saveData) setTimeout(async () => {
-  for (const f of ['data/bible.txt', 'data/stories.txt', 'data/versions.json', 'data/languages.json']) if (!await caches.match(f).catch(() => true)) await fetch(f).then(r => r.text()).catch(() => {});
+  for (const f of ['data/bible.txt', 'data/stories.txt', 'data/help.json', 'data/versions.json', 'data/languages.json']) if (!await caches.match(f).catch(() => true)) await fetch(f).then(r => r.text()).catch(() => {});
 }, 20000);
 }

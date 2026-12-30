@@ -36,13 +36,18 @@ function storyPlace(ref) {
 const SMALL_WORDS = ['a', 'an', 'and', 'the', 'of', 'in', 'on', 'to', 'story', 'stories', 'bible'];
 
 class Search {
-  constructor() { this.verses = []; this.books = []; this.rows = []; this.stories = []; }
+  constructor() { this.verses = []; this.books = []; this.rows = []; this.stories = []; this.help = []; }
   // data/stories.txt: name | references, split by ";" | other words people might search for.
   loadStories(text) {
     this.stories = text.split('\n').filter(l => l.includes('|')).map(l => {
       const [name, refs, also = ''] = l.split('|');
       return { name, refs: refs.split(';').map(r => r.trim()), title: plain(name), look: plain(`${name} ${also} ${refs.replace(/[\d:;-]+/g, ' ')}`) };
     });
+  }
+  // data/help.json: hard things people look for help with, each with its words, passages, and talks.
+  findHelp(q) {
+    const look = plain(q);
+    return this.help.filter(t => t.words.some(w => look.includes(plain(w).trimEnd())));
   }
   // Stories whose name or other words hold every word that was typed, those named by them first.
   findStories(q) {

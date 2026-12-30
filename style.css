@@ -665,3 +665,5 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 .stories li { border-bottom:1px solid var(--line); }
 .stories .also { margin:-8px 0 8px; font-size:14px; display:flex; flex-wrap:wrap; align-items:center; gap:0 14px; }
 #page .stories .also button { width:auto; padding:6px 0; border:0; text-decoration:underline; }
+.passages { display:flex; flex-wrap:wrap; gap:0 16px; }
+#page .passages button { width:auto; padding:8px 0; border:0; text-decoration:underline; font-weight:600; }
