@@ -77,15 +77,17 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 #section svg { width:18px; height:18px; }
 #kinds:has(#section) ~ #burger { margin:0; }
 #find:has(~ #kinds #section) { order:1; margin:0 14px 0 0; }
-/* The symbols of all sections as one button, the open one marked, and a picked category with its name. */
+/* The symbols of the sections, the open one marked, and a picked category with its name. */
 #top:has(#symbols) { gap:10px; }
-#kinds:has(#symbols) { flex:1; min-width:0; padding:0 12px 0 0; }
+#kinds:has(#symbols) { flex:1; min-width:0; padding:0 6px 0 0; }
 #kinds:has(#symbols) ~ #burger { display:none; }
-#kinds #symbols { flex:1; min-width:0; overflow:hidden; display:flex; align-items:center; justify-content:space-between; gap:5px; padding:0; opacity:1; }
+#symbols { flex:1; min-width:0; overflow:hidden; display:flex; align-items:center; }
+#symbols button { flex:1 0 auto; min-width:28px; padding:0; display:grid; place-items:center; }
 #symbols svg { flex:none; width:22px; height:22px; }
-#symbols > svg { opacity:.75; }
-#symbols b { flex:none; display:flex; align-items:center; gap:5px; height:36px; padding:0 7px; border-radius:18px; background:color-mix(in srgb, currentColor 12%, transparent); font-size:15px; }
-#symbols.tight b svg + span { display:none; }
+#symbols #symbol-here { opacity:1; }
+#symbols b { display:flex; align-items:center; gap:5px; height:36px; padding:0 7px; border-radius:18px; background:color-mix(in srgb, currentColor 12%, transparent); font-size:15px; }
+#symbols.tight svg + span { display:none; }
+#symbols button:focus-visible { outline-offset:-3px; border-radius:14px; }
 #menu.list { left:auto; right:12px; width:min(220px, calc(100vw - 24px)); }
 #menu.list button { display:flex; align-items:center; gap:12px; }
 #menu.list svg { flex:none; width:22px; height:22px; margin:0; }

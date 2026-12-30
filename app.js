@@ -2732,7 +2732,9 @@ function chips() {
   const here = theme ? capital(theme) : row.find(([k]) => k === only)?.[1] || KINDS[only].name, few = document.body.dataset.row;
   $('kinds').innerHTML = roomy.matches || !few ? row.map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${at(k)}">${n}</button>${theme && k === only ? `<button type="button" id="picked-theme" aria-haspopup="dialog" aria-pressed="true">${capital(theme)}</button>` : ''}`).join('')
     : few === 'one' ? `<button type="button" id="section" aria-haspopup="dialog" aria-label="${here}, choose a section">${here}${icon('<path d="m6 9.500 6 6 6-6"/>')}</button>`
-    : `<button type="button" id="symbols" aria-expanded="false" aria-controls="menu" aria-label="${here}, choose a section">${row.some(([k]) => k === only) ? '' : `<b>${here}</b>`}${row.map(([k]) => k === only ? `<b>${icon(SYMBOLS[k])}${theme ? `<span>${here}</span>` : ''}</b>` : icon(SYMBOLS[k])).join('')}</button>`;
+    : `<div id="symbols">${(row.some(([k]) => k === only) ? row : [[only, here], ...row]).map(([k, n]) => k === only
+      ? `<button type="button" id="symbol-here" aria-expanded="false" aria-controls="menu" aria-current="true" aria-label="${here}, choose a section"><b>${SYMBOLS[k] ? icon(SYMBOLS[k]) : ''}${theme || !SYMBOLS[k] ? `<span>${here}</span>` : ''}</b></button>`
+      : `<button type="button" data-kind="${k}" aria-label="${n}" title="${n}">${icon(SYMBOLS[k])}</button>`).join('')}</div>`;
   fitSymbols();
   if ($('menu').hidden) pagesMenu();
 }
@@ -2741,15 +2743,15 @@ function fitSymbols() {
   const all = $('symbols'); if (!all) return;
   const over = () => all.scrollWidth > all.clientWidth + 1;
   if (over()) all.classList.add('tight');
-  for (const s of [...all.querySelectorAll(':scope > svg')].reverse()) { if (!over()) break; s.remove(); }
+  for (const s of [...all.querySelectorAll('[data-kind]')].reverse()) { if (!over()) break; s.remove(); }
 }
 addEventListener('resize', () => { if ($('symbols')) chips(); });
 document.fonts?.ready.then(() => { if ($('symbols')) chips(); });
-// The list under the symbols. It takes the place of the menu, so it closes the same way.
+// The list under the symbols, from a tap on the open one. The others lead straight to their section. It takes the place of the menu, so it closes the same way.
 function symbolsMenu() {
   $('menu').innerHTML = sectionsHere().map(([k, n]) => `<button type="button" data-kind="${k}" ${k === only && !theme ? 'aria-current="true"' : ''}>${icon(SYMBOLS[k])}${n}</button>`).join('')
     + `<button type="button" id="arrange">${icon(SLIDERS)}Edit sections</button>`;
-  menu(true); $('menu').classList.add('list'); opener().ariaExpanded = false; $('symbols').ariaExpanded = true;
+  menu(true); $('menu').classList.add('list'); opener().ariaExpanded = false; $('symbol-here').ariaExpanded = true;
   $('menu').querySelector('[aria-current], button').focus({ focusVisible: false });
 }
 function pagesMenu() {
@@ -2764,7 +2766,7 @@ for (const id of ['kinds', 'menu']) $(id).addEventListener('click', e => {
   if (b.id === 'mode') { const dark = b.ariaChecked !== 'true'; b.ariaChecked = dark; return setMode(dark); }
   const listed = $('menu').classList.contains('list');
   menu(false);
-  if (b.id === 'symbols') { if (!listed) symbolsMenu(); } else if (b.id === 'section') sectionList(); else if (b.id === 'picked-theme') themesPage(theme); else if (b.id === 'about') aboutPage(); else if (b.id === 'settings') settingsPage(); else if (b.id === 'arrange') sectionsPage(); else if (b.id === 'resources') resourcesPage(); else show(b.dataset.kind);
+  if (b.id === 'symbol-here') { if (!listed) symbolsMenu(); } else if (b.id === 'section') sectionList(); else if (b.id === 'picked-theme') themesPage(theme); else if (b.id === 'about') aboutPage(); else if (b.id === 'settings') settingsPage(); else if (b.id === 'arrange') sectionsPage(); else if (b.id === 'resources') resourcesPage(); else show(b.dataset.kind);
 });
 // The menu: the pages. The sections stand in the top row. It opens from the name of the app, on a computer from a button of its own at the far right.
 const wide = matchMedia('(min-width:860px) and (hover:hover)'), opener = () => $(wide.matches ? 'burger' : 'name');
@@ -2773,7 +2775,7 @@ function menu(open) {
   $('top').classList.toggle('open', open);
   opener().ariaExpanded = open;
   if ($('menu').classList.contains('list')) { $('menu').classList.remove('list'); pagesMenu(); }
-  if ($('symbols')) $('symbols').ariaExpanded = false;
+  if ($('symbol-here')) $('symbol-here').ariaExpanded = false;
 }
 function toggleMenu() {
   menu($('menu').hidden || $('menu').classList.contains('list'));
@@ -2791,7 +2793,7 @@ $('shade').onclick = () => menu(false);
 $('top').addEventListener('keydown', e => {
   if ($('menu').hidden) return;
   const rows = [...$('menu').children], d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-  if (e.key === 'Escape') { const from = $('menu').classList.contains('list') ? $('symbols') : opener(); menu(false); from.focus(); }
+  if (e.key === 'Escape') { const from = $('menu').classList.contains('list') ? $('symbol-here') : opener(); menu(false); from.focus(); }
   if (d) { e.preventDefault(); rows[(rows.indexOf(document.activeElement) + d + rows.length) % rows.length].focus(); }
   if (d || e.key === 'Escape') e.stopPropagation();
 });
