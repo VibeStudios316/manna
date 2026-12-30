@@ -1720,7 +1720,7 @@ function historyPage() {
 }
 function profilePage() {
   const rows = prefix => Object.entries(taste.w).filter(([k, v]) => k.startsWith(prefix) && Math.abs(v) >= .2)
-    .sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => {
+    .sort((a, b) => b[1] - a[1]).map(([k, v]) => {
       const name = k.slice(prefix.length);
       return `<li><span>${esc(prefix === 'kind:' ? KINDS[name]?.name : name)}</span><i><b class="${v < 0 ? 'less' : ''}" style="width:${Math.min(100, Math.abs(v) * 20)}%"></b></i><em>${v < 0 ? 'less' : 'more'}</em></li>`;
     }).join('');
@@ -1735,11 +1735,10 @@ function profilePage() {
     return `<li class="${used ? 'used' : ''}${today ? ' today' : ''}" aria-label="${today ? 'Today' : d.toLocaleDateString('en', { weekday: 'long' })}, ${used ? 'used' : 'still to come'}"><i>${used ? icon('<path d="m6 12.500 4 4 8-9"/>') : ''}</i>${d.toLocaleDateString('en', { weekday: 'short' })}</li>`;
   }).join('');
   open(`<h1>Profile</h1><section class="streak"><p><b>${current}</b> day streak</p><ul>${week}</ul><p>Longest streak: ${days(longest)}<br>Days with Manna: ${total}</p></section>
-    <h2>My likes</h2>${any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}` : '<p>Nothing yet. Give a few cards a thumbs up or down and your likes will show here.</p>'}
-    ${any ? '<button type="button" id="reset" class="more">Start over</button>' : ''}
+    <h2>Settings</h2><p>Theme, videos with or without sound, sections and devotionals.</p><button type="button" id="settings-too" class="more">Open Settings</button>
+    <details class="likes"><summary><h2>My likes</h2>${icon('<path d="m6 9.500 6 6 6-6"/>')}</summary>${any ? `<p>This is what the feed has learned from your thumbs, and from what you play or read.</p>${part('Kinds', 'kind:')}${part('Topics', 'theme:')}${part('People', 'source:')}<button type="button" id="reset" class="more">Start over</button>` : '<p>Nothing yet. Give a few cards a thumbs up or down and your likes will show here.</p>'}</details>
     ${hiddenCards().length || taste.blocked.length ? `<h2>Hidden</h2><p>A thumbs down hides a card. You can look at what is hidden and bring it back.</p><button type="button" id="hidden-too" class="more">See what is hidden${hiddenCards().length ? ` (${hiddenCards().length})` : ''}</button>` : ''}
-    ${PREVIEW ? '' : `<h2>Your other devices</h2><p>${link.code ? 'This device is linked. Your likes, saved items and settings are the same on all your devices.' : 'Bring your likes, saved items, playlist, history, streak and settings to another phone or computer.'}</p><button type="button" id="link-too" class="more">${link.code ? 'See my code' : 'Move or link my profile'}</button>`}
-    <h2>Settings</h2><p>Theme, videos with or without sound, sections and devotionals.</p><button type="button" id="settings-too" class="more">Open Settings</button>`);
+    ${PREVIEW ? '' : `<h2>Your other devices</h2><p>${link.code ? 'This device is linked. Your likes, saved items and settings are the same on all your devices.' : 'Bring your likes, saved items, playlist, history, streak and settings to another phone or computer.'}</p><button type="button" id="link-too" class="more">${link.code ? 'See my code' : 'Move or link my profile'}</button>`}`);
 }
 // ---------- one profile on several devices ----------
 // See link.js. The code is made here, saved or emailed by the person, and entered on the other device.
