@@ -14,7 +14,7 @@ concurrency: { group: pages, cancel-in-progress: false }
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: { name: github-pages, url: '${{ steps.site.outputs.page_url }}' }
+    environment: { name: github-pages, url: '${{ steps.site.outputs.page_url || steps.again.outputs.page_url }}' }
     steps:
       - uses: actions/checkout@v4
         with: { ref: main }
@@ -34,6 +34,14 @@ jobs:
           BACK=$BACK python3 -c 'import json, os; json.dump({"key": os.environ["YOUVERSION_APP_KEY"].strip(), "back": os.environ["BACK"]}, open("_site/youversion.json", "w"))'
       - uses: actions/upload-pages-artifact@v3  # a name of its own for each try: a second try used to find two and fail
         with: { name: 'github-pages-${{ github.run_attempt }}' }
+      # GitHub's publishing now and then fails for a minute or two. Wait and try again, so that nobody gets an email about it.
       - id: site
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+        with: { artifact_name: 'github-pages-${{ github.run_attempt }}' }
+      - if: steps.site.outcome == 'failure'
+        run: sleep 180
+      - id: again
+        if: steps.site.outcome == 'failure'
         uses: actions/deploy-pages@v4
         with: { artifact_name: 'github-pages-${{ github.run_attempt }}' }
