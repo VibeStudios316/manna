@@ -661,3 +661,7 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 #types button:first-child { margin-left:auto; }
 #types button:last-child { margin-right:auto; }
 #types [aria-pressed=true] { opacity:1; font-weight:700; text-decoration:underline; text-decoration-thickness:3px; text-underline-offset:7px; }
+#page .stories li > button { border-bottom:0; }
+.stories li { border-bottom:1px solid var(--line); }
+.stories .also { margin:-8px 0 8px; font-size:14px; display:flex; flex-wrap:wrap; align-items:center; gap:0 14px; }
+#page .stories .also button { width:auto; padding:6px 0; border:0; text-decoration:underline; }

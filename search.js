@@ -28,8 +28,29 @@ function lettersOff(a, b) {
   return old[b.length];
 }
 
+// Where a story's reference begins and ends: "Genesis 6:9-8:22", "Matthew 7:12".
+function storyPlace(ref) {
+  const m = /^(.+) (\d+):(\d+)(?:-(?:(\d+):)?(\d+))?$/.exec(ref);
+  return m ? { book: m[1], chapter: +m[2], from: +m[3], last: +(m[4] || m[2]), to: +(m[5] || m[3]) } : null;
+}
+const SMALL_WORDS = ['a', 'an', 'and', 'the', 'of', 'in', 'on', 'to', 'story', 'stories', 'bible'];
+
 class Search {
-  constructor() { this.verses = []; this.books = []; this.rows = []; }
+  constructor() { this.verses = []; this.books = []; this.rows = []; this.stories = []; }
+  // data/stories.txt: name | references, split by ";" | other words people might search for.
+  loadStories(text) {
+    this.stories = text.split('\n').filter(l => l.includes('|')).map(l => {
+      const [name, refs, also = ''] = l.split('|');
+      return { name, refs: refs.split(';').map(r => r.trim()), title: plain(name), look: plain(`${name} ${also} ${refs.replace(/[\d:;-]+/g, ' ')}`) };
+    });
+  }
+  // Stories whose name or other words hold every word that was typed, those named by them first.
+  findStories(q) {
+    const words = plain(q).trim().split(' ').filter(w => w && !SMALL_WORDS.includes(w));
+    if (!words.length) return [];
+    const score = s => words.every(w => s.look.includes(` ${w}`)) ? 1 + words.filter(w => s.title.includes(` ${w}`)).length * 2 + (s.title.includes(plain(q)) ? 10 : 0) : 0;
+    return this.stories.map(s => [s, score(s)]).filter(r => r[1]).sort((a, b) => b[1] - a[1]).map(r => r[0]);
+  }
   loadBible(text, favourites = new Set()) {
     for (const line of text.split('\n')) {
       const m = /^(.+) (\d+):(\d+)\t(.*\S)/.exec(line);
@@ -99,8 +120,8 @@ class Search {
     const rank = (list, of) => list.map((x, n) => [x, of(x), n]).filter(r => r[1]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(r => r[0]);
     const bible = rank(this.verses, v => { const s = score(v.look); return s && s + (v.known ? 4 : 0); });
     const items = rank(this.rows, r => { const s = score(r.look); return s && s + score(r.title); }).map(r => r.item);
-    const marks = new RegExp(`(?<![\\p{L}])(?:${words.filter(w => w.length > 1 || words.length === 1).concat([...related].map(o => o + '(?![\\p{L}])')).join('|')})[\\p{L}]*`, 'giu');
+    const marks = new RegExp(`(?<![\\p{L}])(?:${words.filter(w => words.length === 1 || w.length > 1 && !SMALL_WORDS.includes(w)).concat([...related].map(o => o + '(?![\\p{L}])')).join('|')})[\\p{L}]*`, 'giu');
     return { bible, items, related: [...related].filter(o => bible.some(v => v.look.includes(` ${o} `)) || this.rows.some(r => r.look.includes(` ${o} `))), marks };
   }
 }
-if (typeof module !== 'undefined') module.exports = { Search, RELATED };
+if (typeof module !== 'undefined') module.exports = { Search, RELATED, storyPlace };

@@ -1540,12 +1540,13 @@ const findable = () => search.loadItems(items.filter(i => i.kind !== 'verse' && 
 const loadYear = () => yearLoad ||= get('devotionals', 'devotional').then(rows => { if (!rows.length) yearLoad = null; load(rows); findable(); });
 function loadSearch() {
   findable();
-  bibleLoad ||= fetch('data/bible.txt').then(r => r.ok ? r.text() : Promise.reject()).then(t => {
+  bibleLoad ||= Promise.all(['data/bible.txt', 'data/stories.txt'].map(f => fetch(f).then(r => r.ok ? r.text() : Promise.reject()))).then(([t, told]) => {
     const known = new Set(items.filter(i => i.kind === 'verse').flatMap(i => {
       const m = /^(.+:)(\d+)(?:-(\d+))?$/.exec(i.ref);
       return m ? Array.from({ length: (m[3] || m[2]) - m[2] + 1 }, (_, n) => m[1] + (+m[2] + n)) : [];
     }));
     search.loadBible(t, known);
+    search.loadStories(told);
   }).catch(() => { bibleLoad = null; });
   return bibleLoad;
 }
@@ -1570,6 +1571,15 @@ function around(text, marks) {
   const from = text.indexOf(' ', at - 70) + 1;
   return '…' + clip(text.slice(from), 170);
 }
+// A common story of the Bible: its name opens the first place it is told, and the other places stand beside it.
+const storyRow = s => {
+  const go = ref => { const p = storyPlace(ref); return `data-chapter="${esc(p.book)}|${p.chapter}|${p.from}|${p.from}"`; };
+  return `<li><button type="button" ${go(s.refs[0])}><b>${esc(s.name)}</b><small>${esc(s.refs[0])}</small></button>${s.refs.length > 1 ? `<p class="also">Also in ${s.refs.slice(1).map(r => `<button type="button" ${go(r)}>${esc(r)}</button>`).join('')}</p>` : ''}</li>`;
+};
+function storiesPage() {
+  const old = s => search.books.indexOf(storyPlace(s.refs[0]).book) < search.books.indexOf('Matthew');
+  open(`<h1>Bible stories</h1>${[['Old Testament', search.stories.filter(old)], ['New Testament', search.stories.filter(s => !old(s))]].map(([name, list]) => `<h3>${name} <small>${list.length}</small></h3><ul class="stories">${list.map(storyRow).join('')}</ul>`).join('')}`);
+}
 const verseRow = (v, marks) => `<li><button type="button" data-chapter="${esc(v.book)}|${v.chapter}|${v.verse}|${v.verse}"><small>${esc(v.ref)}</small>${mark(v.text, marks)}</button></li>`;
 const itemRow = (i, marks) => {
   const name = i.title || i.quote || (i.links && i.part), body = i.text || i.stanzas?.join(' ');
@@ -1582,7 +1592,7 @@ function nothing(q) {
 }
 function results() {
   const q = lastSearch.trim(), out = $('results');
-  if (!q) { out.innerHTML = `<p>Try a word, a reference such as John 3:16, or a name.</p><p class="tries">${['anxiety', 'forgiveness', 'Psalm 23', 'marriage', 'Spurgeon', 'grief'].map(t => `<button type="button" class="more" data-try="${t}">${t}</button>`).join('')}</p>`; return; }
+  if (!q) { out.innerHTML = `<p>Try a word, a reference such as John 3:16, or a name.</p><p class="tries">${['anxiety', 'forgiveness', 'Psalm 23', 'David and Goliath', 'marriage', 'Spurgeon', 'grief'].map(t => `<button type="button" class="more" data-try="${t}">${t}</button>`).join('')}</p><p><button type="button" class="more" id="all-stories">Browse Bible stories</button></p>`; return; }
   const ready = search.verses.length, ref = search.reference(q), r = search.find(q);
   const part = (name, rows, row, first) => {
     if (!rows.length) return '';
@@ -1590,6 +1600,8 @@ function results() {
     return `<h3>${name} <small>${rows.length}</small></h3><ul>${rows.slice(0, n).map(x => row(x, r.marks)).join('')}</ul>${rows.length > n ? `<button type="button" class="more" data-more="${name}">Show more</button>` : ''}`;
   };
   const verses = ref ? search.chapter(ref.book, ref.chapter).filter(v => !ref.from || v.verse >= ref.from && v.verse <= ref.to) : r.bible;
+  const stories = ref ? [] : search.findStories(q), told = shown.Stories || 3;
+  const storyPart = stories.length ? `<h3>Bible stories <small>${stories.length}</small></h3><ul class="stories">${stories.slice(0, told).map(storyRow).join('')}</ul>${stories.length > told ? '<button type="button" class="more" data-more="Stories">Show more</button>' : ''}` : '';
   const found = GROUPS.map(([name, kinds]) => part(name, r.items.filter(i => kinds.includes(i.kind)), itemRow, 4)).join('');
   const wanted = i => !i.links && !(i.kind === 'music' && apart(i)) && !(taste.votes[i.id]?.v < 0) && !taste.hides(i) && (i.kind !== 'music' || !taste.adfree || !!i.audio);
   // Manna's own verse cards first, then the others from the Bible.
@@ -1597,7 +1609,7 @@ function results() {
   const cardsOf = [...picked, ...verses.filter(v => !had.has(v.ref)).map(v => ({ id: `b-${v.ref}`, kind: 'verse', theme: THEMES.includes(q.toLowerCase()) ? q.toLowerCase() : 'faith', text: v.text, ref: v.ref, source: BSB.title })), ...r.items.filter(i => i.kind !== 'verse')];
   scrollable = { q, lists: HUNTED.map(([type, name, kinds]) => ({ type, name, list: cardsOf.filter(i => kinds.includes(i.kind) && wanted(i)).slice(0, 60) })).filter(t => t.list.length) };
   out.innerHTML = (scrollable.lists.length ? '<p><button type="button" class="more" id="hunt">Scroll these as a feed</button></p>' : '') + (r.related.length && !ref ? `<p>Also looking for ${esc(r.related.slice(0, 6).join(', '))}.</p>` : '')
-    + (ready ? part('Bible', verses, ref ? v => verseRow(v) : verseRow, ref ? 200 : 6) : bibleLoad ? '<p>Opening the Bible…</p>' : '<p>The Bible could not load. Check your connection and search again.</p>')
+    + storyPart + (ready ? part('Bible', verses, ref ? v => verseRow(v) : verseRow, ref ? 200 : 6) : bibleLoad ? '<p>Opening the Bible…</p>' : '<p>The Bible could not load. Check your connection and search again.</p>')
     + found || nothing(q);
 }
 const back = () => lastSearch ? '<button type="button" id="back" class="more">Back to search</button>' : '';
@@ -1605,6 +1617,7 @@ let typing;
 $('page').addEventListener('input', e => { if (e.target.id === 'tongue') tongues(); if (e.target.id === 'q') { lastSearch = e.target.value; shown = {}; clearTimeout(typing); typing = setTimeout(() => $('q') && results(), 180); } });
 $('page').addEventListener('submit', e => { if (!$('q')) return; e.preventDefault(); clearTimeout(typing); results(); $('q').blur(); });
 $('find').onclick = searchPage;
+$('page').addEventListener('click', async e => { if (e.target.id !== 'all-stories') return; await loadSearch(); if (search.stories.length) storiesPage(); else toast('The stories could not load. Check your connection.'); });
 $('page').addEventListener('click', e => { if (e.target.id !== 'hunt' || !scrollable) return; sheet.close(); closeBible(); hunting(scrollable, ''); });
 // With every type, they take turns, so that the feed begins with a verse and not with a video.
 function hunted() {
@@ -3061,6 +3074,6 @@ if (!PREVIEW && 'serviceWorker' in navigator) navigator.serviceWorker.register('
 // Manna on a home screen also keeps the Bible, to be read offline. It is large, so it comes when the feed has long been there, and
 // someone who only looks at the page does not get it until they open the Bible or search. sw.js keeps what is fetched.
 if (inApp && !PREVIEW && 'caches' in window && !navigator.connection?.saveData) setTimeout(async () => {
-  for (const f of ['data/bible.txt', 'data/versions.json', 'data/languages.json']) if (!await caches.match(f).catch(() => true)) await fetch(f).then(r => r.text()).catch(() => {});
+  for (const f of ['data/bible.txt', 'data/stories.txt', 'data/versions.json', 'data/languages.json']) if (!await caches.match(f).catch(() => true)) await fetch(f).then(r => r.text()).catch(() => {});
 }, 20000);
 }
