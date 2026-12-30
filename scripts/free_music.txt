@@ -101,7 +101,6 @@ jamendo-124096/01 | gospel,hymns | peace | Joshua Moore | What a Friend
 jamendo-124096/02 | gospel,hymns | faith | Joshua Moore | Blessed Assurance
 jamendo-124096/03 | gospel,hymns | comfort | Joshua Moore | It Is Well
 jamendo-124096/06 | gospel,worship | love | Joshua Moore | Jesus I Love You
-jamendo-124096/09 | gospel,prayer | peace | Joshua Moore | Prayer
 jamendo-622405 | gospel,instrumental | praise | Steve Zwart | Lift Every Voice and Sing (Improvisation)
 Brendan_Cross_You_are_the_light_EP/1You_are_the_Light | contemporary,rock | faith | Brendan William Cross | You Are the Light
 JeremyWestcottThisIsMyFather_sWorld | prayer,instrumental | praise | Jeremy Westcott

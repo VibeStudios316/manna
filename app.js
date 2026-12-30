@@ -637,6 +637,7 @@ addEventListener('message', e => {
   let m; try { m = JSON.parse(e.data); m = m.event === 'onStateChange' ? { playerState: m.info } : m.event === 'onError' ? { error: m.info } : m.info; } catch {}
   if ([2, 100, 101, 150].includes(m?.error)) return unplayable(mine ? tube.item : c.item);
   if (!m || typeof m !== 'object') return;
+  if (mine && again && m.playerState === 0) { say('seekTo', 0, true); say('playVideo'); return; }
   if (mine) { tubeSays(m); if (!c || tube.card !== c) return; }
   if (m.playerState === 1) subtitles(f, (func, ...args) => tell(c, func, args));
   if (m.playerState === 1 && !c.runs) {
@@ -986,6 +987,7 @@ function playAudio(i, part = null, player = null) {  // player: the one of the s
     showAudio();
   };
   a.onended = () => {
+    if (again && i.kind === 'music') { a.currentTime = 0; return a.play().catch(() => {}); }
     played.finish(i.id);
     const next = i.kind === 'music' && nextSong(i);
     if (next) playAudio(next, null, a); else stopAudio();
@@ -1124,7 +1126,7 @@ function drawAir() {
   // The bigger player goes along to the next song, and closes when nothing is on any more.
   if (sheet.open && $('air-now')) queueMicrotask(() => { if (sheet.open && $('air-now') && $('air-now').dataset.of !== onAir?.id) onAir ? airPage() : sheet.close(); });
   const songs = !!video || !reading() && !!onAir && inList(onAir), shape = on ? video && tube.small ? 'video' : songs ? 'songs' : 'one' : '';
-  $('air').classList.toggle('songs', songs); $('air').classList.toggle('video', shape === 'video'); $('air-video').hidden = shape !== 'video'; $('air-back').hidden = $('air-next').hidden = !songs;
+  $('air').classList.toggle('songs', songs); $('air').classList.toggle('video', shape === 'video'); $('air-video').hidden = shape !== 'video'; $('air-back').hidden = $('air-next').hidden = $('air-repeat').hidden = !songs;
   $('air-more').ariaLabel = video ? tube.small ? 'Show this song full size' : 'About this song' : reading() ? 'Open the Bible here' : 'Speed and sleep timer';
   if (on) $('air-title').textContent = video ? video.title : reading() ? `${inBook(reader.book)} ${reader.chapter}` : onAir.title;
   if (reading()) showTape();
@@ -1178,8 +1180,11 @@ function fullSong() {
   if (!c.full) fill(c);
   startSong(c, true);
 }
+// Repeat: the song that is on starts over when it ends, until the button is pressed again.
+let again = false;
 $('air').addEventListener('click', e => {
   const b = e.target.closest('button');
+  if (b?.id === 'air-repeat') { again = !again; b.ariaPressed = again; return toast(again ? 'This song will repeat' : 'Repeat is off'); }
   if (b?.dataset.airDo) return airDo(b);
   if (song()) {
     if (b?.id === 'air-back') hop(-1); else if (b?.id === 'air-next') hop(1); else if (b?.id === 'air-play') say(tube.paused ? 'playVideo' : 'pauseVideo');
