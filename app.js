@@ -2979,7 +2979,7 @@ function symbolsMenu() {
 function pagesMenu() {
   const sections = calm && !roomy.matches ? sectionsHere().map(([k, n]) => `<button type="button" data-kind="${k}" ${k === only && !theme ? 'aria-current="true"' : ''}>${icon(SYMBOLS[k])}${n}</button>`).join('') + '<hr>' : '';
   $('menu').innerHTML = sections + `<button type="button" id="arrange">${icon(SLIDERS)}Edit sections</button>`
-    + '<button type="button" id="resources">Resources</button><button type="button" data-kind="gospel">The Gospel</button><button type="button" id="about">About</button><button type="button" id="settings">Settings</button><button type="button" id="support">Support Us</button>'
+    + '<button type="button" data-kind="gospel">The Gospel</button><button type="button" id="about">About</button><button type="button" id="settings">Settings</button><button type="button" id="support">Support Us</button><button type="button" id="resources">Resources</button>'
     + `<button type="button" id="mode" role="switch" aria-checked="${document.documentElement.dataset.mode === 'dark'}">Dark mode<i></i></button>`;
 }
 for (const id of ['kinds', 'types', 'menu']) $(id).addEventListener('click', e => {
