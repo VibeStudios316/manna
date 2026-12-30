@@ -1210,15 +1210,16 @@ async function drawPicture(card) {
 async function picturePage(card) {
   try {
     const canvas = await drawPicture(card), file = new File([await new Promise(ok => canvas.toBlob(ok, 'image/png'))], 'manna.png', { type: 'image/png' });
-    open('<h1>Save as picture</h1><img class="picture" alt="The card as a picture"><button type="button" class="more">Save picture</button>');
+    // Sending opens the phone's own menu, which only comes right after a tap, so the picture is made first.
+    const send = !!navigator.canShare?.({ files: [file] });
+    open(`<h1>Your picture</h1><img class="picture" alt="The card as a picture"><p class="tries"><button type="button" class="more" id="picture-save">Save picture</button>${send ? '<button type="button" class="more" id="picture-send">Send picture</button>' : ''}</p>${matchMedia('(pointer: coarse)').matches ? '<p><small>To put it in your photos, press and hold the picture.</small></p>' : ''}`);
     $('page').querySelector('.picture').src = canvas.toDataURL('image/png');
-    // A phone's own menu has "Save Image". It only opens right after a tap, so the picture is made first.
-    $('page').querySelector('.more').onclick = () => {
-      if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {});
+    $('picture-save').onclick = () => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(file); a.download = file.name; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
     };
+    if (send) $('picture-send').onclick = () => navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') toast('Sharing is not available here.'); });
   } catch { toast('The picture could not be made here.'); }
 }
 // A reading of any day, by its id: r-jowett-12-27, r-light-12-27-morning, w-chambers-12-27.

@@ -468,7 +468,7 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 .guide li { counter-increment:step; display:flex; align-items:center; gap:14px; min-height:56px; padding:6px 0; border-bottom:1px solid var(--line); line-height:1.4; }
 .guide li::before { content:counter(step); flex:none; width:30px; height:30px; border-radius:50%; background:var(--pen); color:var(--paper); display:grid; place-items:center; font-weight:700; font-size:16px; }
 .guide li span { flex:1; font-size:17px; }
-.guide #page li b { display:inline; }
+.guide #page li b, #page .guide li b { display:inline; }
 .guide li svg { stroke-width:2.2; flex:none; width:44px; height:44px; padding:9px; border-radius:12px; background:var(--tint); }
 .guide .more { background:var(--pen); color:var(--paper); padding:0 32px; font-size:17px; }
 .guide .topics { margin-top:14px; }
