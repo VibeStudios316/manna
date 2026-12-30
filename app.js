@@ -2118,7 +2118,7 @@ function settingsList() {
     }).join('')}</div>
     <p id="art-too"${look === 'paintings' ? '' : ' hidden'}><button type="button" class="more">See the list of paintings</button></p>
     <h2>Videos</h2><label class="switch"><input type="checkbox" id="autoplay" ${taste.autoplay ? 'checked' : ''}> Play videos automatically</label>
-    <label class="switch"><input type="checkbox" id="loud" ${taste.loud ? 'checked' : ''}> Start videos with sound</label>
+    <label class="switch"><input type="checkbox" id="loud" ${taste.loud ? 'checked' : ''}> Sound after first tap</label>
     <label class="switch"><input type="checkbox" id="subtitles" ${taste.subtitles ? 'checked' : ''}> Subtitles from YouTube</label>
     ${remindBox()}
     <h2>Your feed</h2><button type="button" id="books-too" class="more">Daily devotionals</button> <button type="button" id="topics-too" class="more">Topics</button>`;
@@ -2456,6 +2456,10 @@ function closeBible() {
 }
 let drawing = 0, part = 0, partOf = '';  // part: which part of a chapter that comes in parts
 const footnotes = rows => { const all = rows.flatMap(r => (r.notes || []).map(n => `<li>${r.verse}: ${esc(n)}</li>`)); return all.length ? `<div class="notes" dir="auto"><b>Footnotes</b><ul>${all.join('')}</ul></div>` : ''; };
+// The Berean Standard Bible's own section headings, see scripts/build_headings.py. Other versions' words are shown without them.
+let headingsLoad = null;
+const headings = () => headingsLoad ||= fetch('data/headings.txt').then(r => r.ok ? r.text() : Promise.reject()).then(t => new Map(t.split('\n').map(l => l.split('\t'))))
+  .catch(() => { headingsLoad = null; return new Map(); });
 async function drawChapter(from = 0, to = 0, instead = '') {  // instead: why the BSB stands in for the version that was picked
   if (!instead && reader.wanted) { reader.version = reader.wanted; delete reader.wanted; }
   if (tape && tape.of !== hereNow()) stopTape();
@@ -2483,8 +2487,11 @@ async function drawChapter(from = 0, to = 0, instead = '') {  // instead: why th
     if (!rows.length && broken) { reader.wanted = version; reader.version = BSB; reader.top = top; return drawChapter(from, to, why); }
     if (!rows.length) { stopTape(); $('chapter').innerHTML = `${head}<p>${esc(why || 'This chapter is empty in this version.')}</p><p><button type="button" class="more" data-version="${BSB.id}">Read it in the ${BSB.title}</button></p>${end}`; return; }
   }
+  const titled = version.id === BSB.id ? await headings() : null;
+  if (turn !== drawing) return;
+  const title = v => { const t = titled?.get(`${book} ${n}:${v.verse}`); return t ? t.split(' / ').map(x => `<h2 class="section">${esc(x)}</h2>`).join('') : ''; };
   $('chapter').innerHTML = head + (instead && `<p class="instead">${esc(instead)} <button type="button" class="info" id="once-more">Try again</button></p>`)
-    + rows.map(v => `<p class="line${v.verse >= from && v.verse <= to ? ' marked' : ''}" data-verse="${v.verse}" role="button" tabindex="0" aria-pressed="false" lang="${esc(version.tag || 'en')}" dir="auto"><sup>${v.verse}</sup>${esc(v.text)}</p>`).join('') + footnotes(rows) + (more && `<div class="end">${more}</div>`) + end;
+    + rows.map(v => title(v) + `<p class="line${v.verse >= from && v.verse <= to ? ' marked' : ''}" data-verse="${v.verse}" role="button" tabindex="0" aria-pressed="false" lang="${esc(version.tag || 'en')}" dir="auto"><sup>${v.verse}</sup>${esc(v.text)}</p>`).join('') + footnotes(rows) + (more && `<div class="end">${more}</div>`) + end;
   paint(); offerTape();
   const at = from && $('chapter').querySelector(`[data-verse="${from}"]`);
   if (at) at.scrollIntoView({ block: 'center' }); else $('bible').scrollTop = top;
@@ -3172,6 +3179,6 @@ if (!PREVIEW && 'serviceWorker' in navigator) navigator.serviceWorker.register('
 // Manna on a home screen also keeps the Bible, to be read offline. It is large, so it comes when the feed has long been there, and
 // someone who only looks at the page does not get it until they open the Bible or search. sw.js keeps what is fetched.
 if (inApp && !PREVIEW && 'caches' in window && !navigator.connection?.saveData) setTimeout(async () => {
-  for (const f of ['data/bible.txt', 'data/stories.txt', 'data/help.json', 'data/versions.json', 'data/languages.json']) if (!await caches.match(f).catch(() => true)) await fetch(f).then(r => r.text()).catch(() => {});
+  for (const f of ['data/bible.txt', 'data/headings.txt', 'data/stories.txt', 'data/help.json', 'data/versions.json', 'data/languages.json']) if (!await caches.match(f).catch(() => true)) await fetch(f).then(r => r.text()).catch(() => {});
 }, 20000);
 }

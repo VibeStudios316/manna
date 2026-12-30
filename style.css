@@ -698,3 +698,4 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 @media (max-height:620px) { #air.songs:not(.video) :is(#air-back, #air-play, #air-next) { width:40px; order:0; } #air.songs:not(.video) #air-more { padding-left:10px; text-align:left; } }
 @media (prefers-reduced-transparency:reduce) { #air { background:var(--orb); } }
 .card .frame:not(.tall) { min-height:0; }  /* stays 16:9, whatever is in it */
+#chapter h2.section { font-size:calc(var(--read, 19px) * 1.05); line-height:1.3; margin:1.2em 0 .5em; }
