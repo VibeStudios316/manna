@@ -2139,6 +2139,7 @@ $('page').addEventListener('click', e => {
     else { const fromSearch = !!$('q'); readAll(i); if (fromSearch) $('page').insertAdjacentHTML('afterbegin', back()); }
   }
   if (chapter) { const [book, ...n] = chapter.split('|'); openBible(book, ...n.map(Number)); }
+  if (planTap(b)) return;
   if (b.dataset.book) chooseChapter(b.dataset.book);
   if (b.id === 'all-books') chooseBook();
   if (group) { shown[group] = (shown[group] || 6) + 40; results(); }
@@ -2406,6 +2407,7 @@ const COLORS = { ffec5b: 'Yellow', b4ffc1: 'Green', bbf4ff: 'Blue', ffdca7: 'Ora
 const reader = { book: 'John', chapter: 1, size: 19, saved: [], version: BSB };
 try { Object.assign(reader, JSON.parse(store?.getItem('manna-bible') || '{}')); } catch {}
 if (!Array.isArray(reader.quiet)) reader.quiet = [];  // commentary writers switched off
+if (!reader.plans || typeof reader.plans !== 'object') reader.plans = {};  // the reading plans started: { id: { done: [day numbers] } }
 reader.saved = Array.isArray(reader.saved) ? reader.saved.filter(proper).map(lapse) : [];
 if (!Number.isInteger(reader.version?.id) || reader.version.file && reader.version.file !== KJV.file) reader.version = BSB;
 // Whoever read or highlighted in a version before the NIV became the first one stays with it.
@@ -2474,8 +2476,8 @@ async function drawChapter(from = 0, to = 0, instead = '') {  // instead: why th
   $('bar').querySelector('[data-turn="-1"]').disabled = !nextChapter(-1);
   $('bar').querySelector('[data-turn="1"]').disabled = !next;
   const head = `${from && lastSearch ? '<p><button type="button" class="more" id="results-back">Back to search</button></p>' : ''}<h1 dir="auto">${esc(inBook(book))} ${n}</h1>
-    <p class="how"><button type="button" id="listen" hidden></button><button type="button" id="version" aria-label="Version: ${esc(version.abbr)}, ${esc(version.title)}. Change">Version: ${esc(version.abbr)}</button>${yv.key ? `<button type="button" id="account">${yv.user ? 'YouVersion account' : 'Sign in with YouVersion'}</button>` : ''}</p>`;
-  const before = nextChapter(-1), end = `<div class="end">${before ? `<button type="button" class="more" data-turn="-1">← ${esc(niceBook(before[0]))} ${before[1]}</button>` : ''}${next ? `<button type="button" class="more" data-turn="1">${esc(niceBook(next[0]))} ${next[1]} →</button>` : ''}</div><div class="end"><a class="more" target="_blank" rel="noopener" href="${esc(blueLetter(book, n))}">Study in Blue Letter Bible</a></div><small>${esc(version.title)}. ${PUBLISHERS.reduce((t, [name, , url]) => t.replace(name, w => `<a target="_blank" rel="noopener" href="${url}">${w}</a>`), esc(version.copyright))}${version.api ? ` The text comes from ${VIA}.` : ''}</small>`;
+    <p class="how"><button type="button" id="listen" hidden></button><button type="button" id="version" aria-label="Version: ${esc(version.abbr)}, ${esc(version.title)}. Change">Version: ${esc(version.abbr)}</button><button type="button" id="plans">${activePlans().length ? 'My plan' : 'Reading plans'}</button>${yv.key ? `<button type="button" id="account">${yv.user ? 'YouVersion account' : 'Sign in with YouVersion'}</button>` : ''}</p>`;
+  const planned = planFoot(book, n), before = nextChapter(-1), end = `${planned}<div class="end">${before ? `<button type="button" class="more" data-turn="-1">← ${esc(niceBook(before[0]))} ${before[1]}</button>` : ''}${next && !planned.includes(`data-read="${esc(next[0])}|${next[1]}|`) ? `<button type="button" class="more" data-turn="1">${esc(niceBook(next[0]))} ${next[1]} →</button>` : ''}</div><div class="end"><a class="more" target="_blank" rel="noopener" href="${esc(blueLetter(book, n))}">Study in Blue Letter Bible</a></div><small>${esc(version.title)}. ${PUBLISHERS.reduce((t, [name, , url]) => t.replace(name, w => `<a target="_blank" rel="noopener" href="${url}">${w}</a>`), esc(version.copyright))}${version.api ? ` The text comes from ${VIA}.` : ''}</small>`;
   const pieces = parts(version, code(book, n));
   if (from) part = Math.max(0, pieces.findIndex(([a, b]) => from >= a && from <= b)); else if (partOf !== hereNow()) part = 0;
   partOf = hereNow();
@@ -2716,13 +2718,77 @@ function turnChapter(d) {
 }
 function chooseBook() {
   const list = (a, b) => `<div class="books">${search.books.slice(a, b).filter(k => !reader.version.shelf || shelf(k)).map(k => `<button type="button" data-book="${esc(k)}" ${k === reader.book ? 'aria-current="true"' : ''}>${esc(niceBook(k))}</button>`).join('')}</div>`;
-  open(`<h1>Books</h1>${/<button/.test(list(0, 39)) ? `<h3>Old Testament</h3>${list(0, 39)}` : ''}<h3>New Testament</h3>${list(39)}`);
+  open(`${bibleTabs('books')}<h1>Books</h1>${/<button/.test(list(0, 39)) ? `<h3>Old Testament</h3>${list(0, 39)}` : ''}<h3>New Testament</h3>${list(39)}`);
 }
 function chooseChapter(book) {
   const n = chaptersIn(book);
   if (n === 1) return openBible(book, 1);
   open(`<button type="button" class="more" id="all-books">All books</button><h2>${esc(niceBook(book))}</h2><div class="numbers">${Array.from({ length: n }, (_, k) => `<button type="button" data-chapter="${esc(book)}|${k + 1}" ${book === reader.book && k + 1 === reader.chapter ? 'aria-current="true"' : ''}>${k + 1}</button>`).join('')}</div>`);
 }
+// Reading plans, see plans.js.
+const planCache = {};
+const planDays = id => planCache[id] ||= Plans.days(id, search.verses);
+const doneIn = id => reader.plans[id]?.done || [];
+const bibleTabs = on => `<div class="chips tabs2">${[['books', 'Books'], ['plans', 'Plans']].map(([k, t]) => `<button type="button" class="more" data-tab="${k}" aria-pressed="${k === on}">${t}</button>`).join('')}</div>`;
+const planBar = (done, all) => `<progress max="${all}" value="${done}" aria-label="${done} of ${all} days done"></progress><small>${done} of ${all} days done</small>`;
+// The plan being read: the one opened last, else any that is under way.
+const activePlans = () => Plans.LIST.filter(p => reader.plans[p.id]).sort((a, b) => (b.id === reader.reading) - (a.id === reader.reading));
+function plansPage() {
+  const card = p => {
+    const on = reader.plans[p.id], days = planDays(p.id), d = on && Plans.next(doneIn(p.id), days.length);
+    return `<li><button type="button" data-plan="${p.id}"><b>${p.name}</b><span>${!on ? p.about : d ? `Day ${d}: ${esc(Plans.label(days[d - 1], niceBook))}` : 'Finished'}</span></button></li>`;
+  };
+  const mine = activePlans(), rest = Plans.LIST.filter(p => !reader.plans[p.id]);
+  open(`${bibleTabs('plans')}<h1>Reading plans</h1>${mine.length ? `<h3>Yours</h3><ul class="plans">${mine.map(card).join('')}</ul>` : ''}${rest.length ? `<h3>${mine.length ? 'More plans' : 'Choose a plan'}</h3><ul class="plans">${rest.map(card).join('')}</ul>` : ''}`);
+}
+// One plan, showing one of its days: the next one, unless another was tapped.
+function planPage(id, day = 0) {
+  const p = Plans.LIST.find(x => x.id === id), days = planDays(id), on = reader.plans[id], done = new Set(doneIn(id));
+  const d = day || Plans.next([...done], days.length) || days.length;
+  const chapters = days[d - 1].map(([b, n]) => `<button type="button" data-read="${esc(b)}|${n}|${id}">${esc(niceBook(b))} ${n}</button>`).join('');
+  open(`${bibleTabs('plans')}<h2>${p.name}</h2>${on ? planBar(done.size, days.length) : `<p>${p.about}</p>`}
+    <h3>Day ${d}${done.has(d) ? ', done' : ''}</h3><div class="books">${chapters}</div>
+    ${on ? `<button type="button" class="more" data-mark="${id}|${d}">${done.has(d) ? 'Mark as not done' : `Mark day ${d} done`}</button>
+    <details${day ? ' open' : ''}><summary>All ${days.length} days</summary><div class="numbers">${days.map((_, k) => `<button type="button" data-planday="${id}|${k + 1}" class="${done.has(k + 1) ? 'done' : ''}" aria-label="Day ${k + 1}${done.has(k + 1) ? ', done' : ''}" ${k + 1 === d ? 'aria-current="true"' : ''}>${k + 1}</button>`).join('')}</div></details>
+    <p><button type="button" class="info" data-stop="${id}">Stop this plan</button></p>` : `<button type="button" class="more" data-start="${id}">Start this plan</button>`}`);
+}
+// Under a chapter that belongs to today's reading: the way on to the next one, or marking the day done.
+function planFoot(book, n) {
+  for (const p of activePlans()) {
+    const days = planDays(p.id), d = Plans.next(doneIn(p.id), days.length);
+    const k = d ? days[d - 1].findIndex(([b, c]) => b === book && c === n) : -1;
+    if (k < 0) {
+      // Just finished: the chapter the day before ended with leads on to the next day.
+      const last = d > 1 && days[d - 2].at(-1);
+      if (!last || last[0] !== book || last[1] !== n) continue;
+      const [b, c] = days[d - 1][0];
+      return `<div class="planned"><small>${p.name}: day ${d - 1} done</small><button type="button" class="more" data-read="${esc(b)}|${c}|${p.id}">Start day ${d}: ${esc(niceBook(b))} ${c} →</button></div>`;
+    }
+    const next = days[d - 1][k + 1];
+    return `<div class="planned"><small>${p.name}: day ${d} of ${days.length}</small>${next
+      ? `<button type="button" class="more" data-read="${esc(next[0])}|${next[1]}|${p.id}">Next: ${esc(niceBook(next[0]))} ${next[1]} →</button>`
+      : `<button type="button" class="more" data-mark="${p.id}|${d}">Mark day ${d} done</button>`}</div>`;
+  }
+  return '';
+}
+function planTap(b) {
+  const { tab, plan, planday, read, mark, start, stop } = b.dataset;
+  if (tab) tab === 'plans' ? plansPage() : chooseBook();
+  else if (plan) planPage(plan);
+  else if (planday) planPage(planday.split('|')[0], +planday.split('|')[1]);
+  else if (read) { const [book, n, id] = read.split('|'); reader.reading = id; openBible(book, +n); }
+  else if (start) { reader.plans[start] = { done: [] }; reader.reading = start; keepReader(); planPage(start); redraw(); }
+  else if (stop) { const was = reader.plans[stop]; delete reader.plans[stop]; keepReader(); plansPage(); redraw(); toast('Plan stopped.', () => { reader.plans[stop] = was; keepReader(); if (sheet.open) plansPage(); redraw(); }); }
+  else if (mark) {
+    const [id, d] = mark.split('|'), list = doneIn(id), had = list.includes(+d);
+    reader.plans[id] = { ...reader.plans[id], done: had ? list.filter(x => x !== +d) : [...list, +d] };
+    reader.reading = id; keepReader();
+    if (sheet.open) planPage(id); else toast(Plans.next(doneIn(id), planDays(id).length) ? `Day ${d} done.` : 'You finished the plan.');
+    redraw();
+  } else return false;
+  return true;
+}
+const redraw = () => { if (!$('bible').hidden) { reader.top = $('bible').scrollTop; drawChapter(); } };
 // Tapping verses picks them, and shows what can be done with them.
 const runs = list => list.reduce((r, n) => { const last = r.at(-1); if (last && last[1] === n - 1) last[1] = n; else r.push([n, n]); return r; }, []);
 function passagePicked() {
@@ -2816,6 +2882,8 @@ $('bible').addEventListener('click', e => {
   const line = e.target.closest('.line'), b = e.target.closest('button');
   if (line) return pick(+line.dataset.verse);
   if (!b) return;
+  if (b.id === 'plans') return plansPage();
+  if (planTap(b)) return;
   if (b.id === 'listen' || b.id === 'tape-play') playTape();
   if (b.id === 'tape-off') stopTape();
   if (b.dataset.turn) turnChapter(+b.dataset.turn);
