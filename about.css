@@ -6,3 +6,7 @@ h1, h2 { font-family: "Young Serif", Georgia, serif; font-weight: 400; line-heig
 h2 { margin-top: 36px; }
 a { color: #a33c4b; }
 .go { display: inline-block; margin-top: 16px; padding: 12px 24px; border-radius: 99px; background: #5c2143; color: #fff; text-decoration: none; }
+.lead { font-size: 22px; }
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 32px; }
+figure { margin: 0; text-align: center; font-size: 15px; }
+figure img { display: block; width: 100%; height: auto; margin-bottom: 6px; border-radius: 18px; box-shadow: 0 6px 24px #3b1a2e33; }
