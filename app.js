@@ -2796,7 +2796,7 @@ function chooseChapter(book) {
 const planCache = {};
 const planDays = id => planCache[id] ||= Plans.days(id, search.verses);
 const doneIn = id => reader.plans[id]?.done || [];
-const bibleTabs = on => `<div class="chips tabs2">${[['books', 'Books'], ['plans', 'Plans'], ['saved', 'Saved']].map(([k, t]) => `<button type="button" class="more" data-tab="${k}" aria-pressed="${k === on}">${t}</button>`).join('')}</div>`;
+const bibleTabs = on => `<div class="chips tabs2">${[['books', 'Books'], ['saved', 'Saved'], ['plans', 'Plans']].map(([k, t]) => `<button type="button" class="more" data-tab="${k}" aria-pressed="${k === on}">${t}</button>`).join('')}</div>`;
 // The verses saved in the Bible, the last one first. A tap opens the chapter there.
 function versesPage() {
   const list = reader.saved.filter(i => taste.saved.includes(i.id)).reverse();
