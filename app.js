@@ -1214,7 +1214,9 @@ function toast(t, undo, ms = undo ? 7000 : 2200) {
   }
   clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').className = '', ms);
 }
-const licence = ({source, licence: l}) => /^licenses\/by/.test(l)
+const licence = ({source, licence: l}) => l === 'permission'
+  ? `By ${esc(source)}, shared through Worship Start and used with their permission.`
+  : /^licenses\/by/.test(l)
   ? `Shared by ${esc(source)} under the <a target="_blank" rel="noopener" href="https://creativecommons.org/${esc(l)}/">Creative Commons Attribution${l.includes('by-sa') ? '-ShareAlike' : ''} ${esc(l.split('/')[2])}</a> license.`
   : `Sung or played by ${esc(source)} and in the public domain.`;
 const label = i => isVideo(i) || i.audio ? i.source : i.theme;

@@ -1,5 +1,5 @@
 // Keeps the app and its text readable offline. The network comes first, so updates show up on the next visit.
-const CACHE = 'manna-198';
+const CACHE = 'manna-199';
 const FILES = ['./', 'style.css', 'move.js', 'scenes.js', 'taste.js', 'search.js', 'youversion.js', 'link.js', 'plans.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'fonts/figtree.woff2', 'fonts/young-serif.woff2',
   ...['gospel', 'verses', 'bible_prayers', 'author_prayers', 'hymns', 'library', 'passages', 'shorts', 'videos', 'free_music', 'radio', 'podcasts', 'proverbs'].map(f => `data/${f}.json`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' })))).then(() => self.skipWaiting())));
@@ -34,7 +34,7 @@ async function load(request, keep) {
 }
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url), font = u.hostname.startsWith('fonts.'), signin = u.pathname.endsWith('/signin.html');
-  if (e.request.method !== 'GET' || (u.origin !== location.origin && !font)) return;
+  if (e.request.method !== 'GET' || (u.origin !== location.origin && !font) || u.pathname.includes('/music/')) return;  // songs are too big to keep
   if (signin) { if (location.origin === OLD) e.respondWith(load(e.request, { cache: 'no-cache' })); return; }  // never kept
   // The browser may hold a file for ten minutes. Ask whether it changed, so the page and its code are always the same version.
   e.respondWith(load(e.request, font ? {} : { cache: 'no-cache' }).then(r => {

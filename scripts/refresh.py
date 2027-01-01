@@ -182,6 +182,7 @@ def free_music():
                    'seconds': seconds(best['length']) or round(float(best['length'])), 'link': band or 'https://archive.org/details/' + name}
             row |= {'year': year, 'from': 'https://www.loc.gov/item/' + about['external-identifier']} if jukebox else {'licence': free}
         rows.append(row | {'theme': theme, 'source': artist, 'genre': genre.split(','), 'title': title[0] if title else cased(row['title'])})
+    rows += old('worshipstart.json')  # shared with Manna by permission, hosted here in music/
     save('free_music.json', rows)
     print(len(rows), 'songs without ads')
 
