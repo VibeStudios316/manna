@@ -724,3 +724,22 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 /* The long words in About, folded away */
 #page .fine summary::after { content:"+"; margin-left:8px; font-size:22px; }
 #page .fine[open] summary::after { content:"−"; }
+
+/* Fonts that are easier to read, picked in Settings. They load only when picked. */
+@font-face { font-family:"Atkinson"; font-weight:400 500; font-display:swap; src:url(fonts/atkinson-400.woff2) format("woff2"); }
+@font-face { font-family:"Atkinson"; font-weight:600 700; font-display:swap; src:url(fonts/atkinson-700.woff2) format("woff2"); }
+@font-face { font-family:"Atkinson"; font-weight:400 500; font-display:swap; src:url(fonts/atkinson-ext-400.woff2) format("woff2"); unicode-range:U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family:"Atkinson"; font-weight:600 700; font-display:swap; src:url(fonts/atkinson-ext-700.woff2) format("woff2"); unicode-range:U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family:"OpenDyslexic"; font-weight:400 500; font-display:swap; src:url(fonts/opendyslexic-400.otf) format("opentype"); }
+@font-face { font-family:"OpenDyslexic"; font-weight:600 700; font-display:swap; src:url(fonts/opendyslexic-700.otf) format("opentype"); }
+html[data-font=atkinson] body, html[data-font=atkinson] body * { font-family:"Atkinson", system-ui, sans-serif !important; }
+html[data-font=opendyslexic] body, html[data-font=opendyslexic] body * { font-family:"OpenDyslexic", system-ui, sans-serif !important; }
+#page [data-sample=""] { font-family:Figtree, system-ui, sans-serif !important; }
+#page [data-sample=atkinson] { font-family:"Atkinson", sans-serif !important; }
+#page [data-sample=opendyslexic] { font-family:"OpenDyslexic", sans-serif !important; }
+/* Saved verses and the voices that read */
+#page .saved-verses button, #page .voices button { display:block; width:100%; place-items:normal; padding:12px 0; border:0; border-bottom:1px solid var(--line); background:none; text-align:left; cursor:pointer; }
+#page .saved-verses :is(span, small), #page .voices small { display:block; }
+#page .saved-verses small, #page .voices small { opacity:.7; }
+#page .voices button[aria-pressed=true] { font-weight:700; }
+#page .voices button[aria-pressed=true]::after { content:" ✓"; }

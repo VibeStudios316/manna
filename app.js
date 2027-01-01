@@ -2140,12 +2140,20 @@ function artPage() {
     `<h3>${name}</h3>${Object.values(ART).filter(a => a.times.split(' ')[0] === t).map(a => `<p><a target="_blank" rel="noopener" href="https://americanart.si.edu/collections/search/artwork/?id=${a.link}">${esc(a.title)}</a><br>${esc(a.by)}${a.year ? `, ${a.year}` : ''}</p>`).join('')}`).join('')}`);
 }
 function settingsPage() { open(`<h1>Settings</h1>${settingsList()}`); }
+// Letters that are easier to read for some: kept on this device.
+const FONTS = [['', 'Standard'], ['atkinson', 'Atkinson Hyperlegible'], ['opendyslexic', 'OpenDyslexic']];
+function setFont(k) {
+  if (FONTS.some(f => f[0] && f[0] === k)) document.documentElement.dataset.font = k; else delete document.documentElement.dataset.font;
+  try { k ? store?.setItem('manna-font', k) : store?.removeItem('manna-font'); } catch {}
+}
+try { setFont(store?.getItem('manna-font') || ''); } catch {}
 function settingsList() {
   return `<h2 id="theme">Theme</h2><div class="looks" role="radiogroup" aria-labelledby="theme">${Object.entries(LOOKS).map(([k, l]) => {
       const b = { place: Array.isArray(l.places) ? l.places[0] : Object.keys(l.places)[0], hue: 0, seed: 11 }, c = sceneFor(b, k);
       return `<label><input type="radio" name="look" value="${k}" ${k === look ? 'checked' : ''}><i style="background:linear-gradient(${c.sky} 45%,${c.low})">${drawScene(b, k)}</i>${l.name}</label>`;
     }).join('')}</div>
     <p id="art-too"${look === 'paintings' ? '' : ' hidden'}><button type="button" class="more">See the list of paintings</button></p>
+    <h2>Font</h2><div class="topics" role="radiogroup" aria-label="Font">${FONTS.map(([k, n]) => `<label class="switch"><input type="radio" name="font" value="${k}" ${k === (document.documentElement.dataset.font || '') ? 'checked' : ''}> <span data-sample="${k}">${n}</span></label>`).join('')}</div>
     <h2>Videos</h2><label class="switch"><input type="checkbox" id="autoplay" ${taste.autoplay ? 'checked' : ''}> Play videos automatically</label>
     <label class="switch"><input type="checkbox" id="loud" ${taste.loud ? 'checked' : ''}> Sound after first tap</label>
     <label class="switch"><input type="checkbox" id="subtitles" ${taste.subtitles ? 'checked' : ''}> Subtitles from YouTube</label>
@@ -2201,7 +2209,7 @@ $('page').addEventListener('click', e => {
   if (e.target.id === 'books-too') booksPage();
   if (e.target.id === 'reset') { taste.reset(); decks.clear(); profileAgain(); rethink(); toast('The feed has forgotten your likes'); }
 });
-$('page').addEventListener('change', e => { if (e.target.name === 'look') { setLook(e.target.value); $('art-too').hidden = look !== 'paintings'; } if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } if (e.target.id === 'subtitles') { taste.subtitles = e.target.checked; taste.keep(); subtitlesNow(); } if (e.target.id === 'loud') { taste.loud = e.target.checked; taste.keep(); setSound(taste.loud); }
+$('page').addEventListener('change', e => { if (e.target.name === 'font') setFont(e.target.value); if (e.target.name === 'look') { setLook(e.target.value); $('art-too').hidden = look !== 'paintings'; } if (e.target.id === 'autoplay') { taste.autoplay = e.target.checked; taste.keep(); } if (e.target.id === 'subtitles') { taste.subtitles = e.target.checked; taste.keep(); subtitlesNow(); } if (e.target.id === 'loud') { taste.loud = e.target.checked; taste.keep(); setSound(taste.loud); }
   if (e.target.id === 'remind') switchReminder(e.target);
   if (e.target.id === 'remind-time' && e.target.value) { remind.time = e.target.value.slice(0, 5); keepRemind(); if (remind.on) setReminder().then(() => remindNote(`You will get a verse every day at ${timeOf(remind.time)}.`), () => remindNote('The new time could not be saved. Check your connection and try again.')); } });
 $('close').onclick = () => sheet.close();
@@ -2544,13 +2552,42 @@ const hereNow = () => `${reader.version.id}/${code(reader.book, reader.chapter)}
 // An iPhone only plays sound that starts right at the tap. This moment of silence holds the place while the recording is looked up.
 const SILENCE = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
 async function canListen(version, book) {
-  const part = version.id === BSB.id ? yv.key && 'full' : version.file || version.esv || version.api ? '' : await yv.recorded(version.id).catch(() => '');
+  const part = version.id === BSB.id ? 'full' : version.file || version.esv || version.api ? '' : await yv.recorded(version.id).catch(() => '');
   return part === 'new_testament' ? search.books.indexOf(book) > 38 : part === 'old_testament' ? search.books.indexOf(book) < 39 : !!part;
 }
 async function offerTape() {
   const of = hereNow(), can = await canListen(reader.version, reader.book);
   if (of === hereNow() && $('listen')) { $('listen').hidden = !can; tapeIcon(); }
 }
+// The Berean Standard Bible has more readers than YouVersion's one: their recordings are public domain (CC0) and come from
+// openbible.com. They have no verse times, so no verse is marked while they read. [name, what ends the file's name]
+const READERS = { souer: ['Bob Souer', ''], hays: ['Barry Hays', '_H'], gilbert: ['Jordan Gilbert', '_G'] };
+const voiceOf = version => { const v = reader.voice?.[version.id]; return version.id === BSB.id && (Object.hasOwn(READERS, v) || !yv.key) ? (Object.hasOwn(READERS, v) ? v : 'souer') : v; };
+async function recording(version, book, chapter) {
+  const who = voiceOf(version), passage = code(book, chapter);
+  if (version.id !== BSB.id || !Object.hasOwn(READERS, who)) return yv.spoken(version.id, passage, who);
+  const [name, end] = READERS[who], [b] = passage.split('.'), n = String(search.books.indexOf(book) + 1).padStart(2, '0');
+  const short = b.replace(/[A-Z]/g, (c, k) => k && /[A-Z]/.test(b[k - 1]) ? c.toLowerCase() : c);  // JHN is Jhn, 1SA is 1Sa
+  return { url: `https://openbible.com/audio/${who}/BSB_${n}_${short}_${String(chapter).padStart(3, '0')}${end}.mp3`, title: `Berean Standard Bible, read by ${name}`, copyright: 'Public domain (CC0), openbible.com', timings: [] };
+}
+// Who reads, and whether the page moves along.
+async function voicePage() {
+  const version = reader.version;
+  open('<h1>Voice</h1><p id="voices">Loading…</p>');
+  const theirs = yv.key ? await yv.voices(version.id).catch(() => []) : [];
+  if (!$('voices')) return;
+  const list = [...theirs.map((t, k) => [t.stable_id || t.id, t.title + (t.dramatized ? ' (drama)' : ''), k ? '' : 'Marks each verse']), ...(version.id === BSB.id ? Object.entries(READERS).map(([k, [name]]) => [k, name, '']) : [])];
+  const now = voiceOf(version) || list[0]?.[0];
+  $('voices').outerHTML = `<ul class="voices">${list.map(([k, name, note]) => `<li><button type="button" data-voice-of="${esc(k)}" aria-pressed="${k === now}">${esc(name)}${note && `<small>${note}</small>`}</button></li>`).join('') || '<li>No recording for this version.</li>'}</ul>
+    <label class="switch"><input type="checkbox" id="autoscroll" ${reader.still ? '' : 'checked'}> Scroll the page as it reads</label>`;
+}
+$('page').addEventListener('click', e => {
+  const b = e.target.closest('[data-voice-of]');
+  if (!b) return;
+  reader.voice = { ...reader.voice, [reader.version.id]: b.dataset.voiceOf }; keepReader(); sheet.close();
+  if (tape) { $('tape-by')?.remove(); tape.a.pause(); loadTape(); }
+});
+$('page').addEventListener('change', e => { if (e.target.id === 'autoscroll') { reader.still = !e.target.checked; keepReader(); } });
 function tapeIcon() {
   const on = tape && !tape.a.paused;
   showTape();
@@ -2575,7 +2612,7 @@ async function loadTape(at = 0, again = false) {
   t.url = ''; t.again = again;
   $('tape').querySelector('input').value = 0; $('tape').querySelector('output').textContent = at ? clock(at) : 'Loading';
   try {
-    const got = await yv.spoken(version.id, code(book, chapter));
+    const got = await recording(version, book, chapter);
     if (tape !== t || t.of !== of) return;
     Object.assign(t, got);
     t.a.src = got.url;
@@ -2618,10 +2655,16 @@ function follow() {
     const on = spoken.some(([from, to]) => +p.dataset.verse >= from && +p.dataset.verse <= to);
     if (on === p.classList.contains('spoken')) continue;
     p.classList.toggle('spoken', on);
-    if (!on || a.paused || picked.size || Date.now() - handled < 6000) continue;
-    const r = p.getBoundingClientRect();
-    if (r.top < 130 || r.bottom > innerHeight - 130) p.scrollIntoView({ block: 'center', behavior: still.matches ? 'auto' : 'smooth' });
+    if (!on || a.paused || picked.size || reader.still || Date.now() - handled < 6000) continue;
+    p.scrollIntoView({ block: 'center', behavior: still.matches ? 'auto' : 'smooth' });
   }
+  // A recording without verse times: the page keeps pace with how far the reading is.
+  if (timings.length || !a.duration || a.paused || picked.size || reader.still || Date.now() - handled < 6000) return;
+  const lines = $('chapter').querySelectorAll('.line');
+  if (!lines.length) return;
+  const box = $('bible'), top = lines[0].getBoundingClientRect().top, end = lines[lines.length - 1].getBoundingClientRect().bottom;
+  const by = top + (end - top) * a.currentTime / a.duration - innerHeight * .45;
+  if (Math.abs(by) > 30 && (by > 0 || box.scrollTop > 0)) box.scrollBy({ top: by, behavior: still.matches ? 'auto' : 'smooth' });
 }
 $('tape').querySelector('input').oninput = e => { if (tape?.url && tape.a.duration) { tape.a.currentTime = tape.a.duration * e.target.value / 1000; follow(); } };
 for (const t of ['touchmove', 'wheel', 'keydown']) $('bible').addEventListener(t, () => { handled = Date.now(); }, { passive: true });
@@ -2753,7 +2796,15 @@ function chooseChapter(book) {
 const planCache = {};
 const planDays = id => planCache[id] ||= Plans.days(id, search.verses);
 const doneIn = id => reader.plans[id]?.done || [];
-const bibleTabs = on => `<div class="chips tabs2">${[['books', 'Books'], ['plans', 'Plans']].map(([k, t]) => `<button type="button" class="more" data-tab="${k}" aria-pressed="${k === on}">${t}</button>`).join('')}</div>`;
+const bibleTabs = on => `<div class="chips tabs2">${[['books', 'Books'], ['plans', 'Plans'], ['saved', 'Saved']].map(([k, t]) => `<button type="button" class="more" data-tab="${k}" aria-pressed="${k === on}">${t}</button>`).join('')}</div>`;
+// The verses saved in the Bible, the last one first. A tap opens the chapter there.
+function versesPage() {
+  const list = reader.saved.filter(i => taste.saved.includes(i.id)).reverse();
+  open(`${bibleTabs('saved')}<h1>Saved verses</h1>${list.length ? `<ul class="saved-verses">${list.map(i => {
+    const [, book, c, from, to = from] = /^(.+) (\d+):(\d+)(?:.*?(\d+))?$/.exec(i.ref) || [];
+    return `<li><button type="button" ${book ? `data-chapter="${esc(book)}|${c}|${from}|${to}"` : ''}><b>${esc(i.ref)}</b>${i.text ? `<span>${esc(clip(i.text, 160))}</span>` : ''}<small>${esc(i.source)}</small></button></li>`;
+  }).join('')}</ul>` : '<p>Nothing here yet. Tap a verse, then Save.</p>'}`);
+}
 const planBar = (done, all) => `<progress max="${all}" value="${done}" aria-label="${done} of ${all} days done"></progress><small>${done} of ${all} days done</small>`;
 // The plan being read: the one opened last, else any that is under way.
 const activePlans = () => Plans.LIST.filter(p => reader.plans[p.id]).sort((a, b) => (b.id === reader.reading) - (a.id === reader.reading));
@@ -2797,7 +2848,7 @@ function planFoot(book, n) {
 }
 function planTap(b) {
   const { tab, plan, planday, read, mark, start, stop } = b.dataset;
-  if (tab) tab === 'plans' ? plansPage() : chooseBook();
+  if (tab) tab === 'plans' ? plansPage() : tab === 'saved' ? versesPage() : chooseBook();
   else if (plan) planPage(plan);
   else if (planday) planPage(planday.split('|')[0], +planday.split('|')[1]);
   else if (read) { const [book, n, id] = read.split('|'); reader.reading = id; openBible(book, +n); }
@@ -2910,6 +2961,7 @@ $('bible').addEventListener('click', e => {
   if (planTap(b)) return;
   if (b.id === 'listen' || b.id === 'tape-play') playTape();
   if (b.id === 'tape-off') stopTape();
+  if (b.id === 'tape-voice') voicePage();
   if (b.dataset.turn) turnChapter(+b.dataset.turn);
   if (b.dataset.part) { part = +b.dataset.part; reader.top = 0; drawChapter(); }
   if (b.id === 'version') versionPage();

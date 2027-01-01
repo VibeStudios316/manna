@@ -142,9 +142,14 @@ class YouVersion {
   async recorded(version) { return (this.key && !YV_HIDDEN.includes(version) && (await this.list()).find(v => v.id === version)?.audio) || ''; }
   // One chapter read aloud: { url, title, copyright, timings: [[verse, verse, from second, to second]] }. The address
   // works for a while only, so it is not kept. A recording's number can change too, so it is asked for once a visit.
-  async spoken(version, passage) {
-    const tapes = this.tapes ||= {}, [book, n] = passage.split('.');
-    const list = tapes[version] ||= (await this.call(`/v1/audio-bibles?bible_id=${version}`))?.data || [];
+  async voices(version) {
+    const tapes = this.tapes ||= {};
+    const all = tapes[version] ||= (await this.call(`/v1/audio-bibles?bible_id=${version}`))?.data || [];
+    return all.filter(t => !/synthetic/i.test(t.title));  // only people read in Manna
+  }
+  async spoken(version, passage, pick) {  // pick: the recording chosen before, see voices
+    const [book, n] = passage.split('.'), chosen = t => (t.stable_id || t.id) === pick;
+    const list = [...await this.voices(version)].sort((a, b) => chosen(b) - chosen(a));
     let missing = Object.assign(new Error('No recording'), { status: 404 });
     for (const t of list) {  // the most complete comes first, plain reading before drama
       try {
