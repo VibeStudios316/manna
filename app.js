@@ -2552,7 +2552,7 @@ const hereNow = () => `${reader.version.id}/${code(reader.book, reader.chapter)}
 // An iPhone only plays sound that starts right at the tap. This moment of silence holds the place while the recording is looked up.
 const SILENCE = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
 async function canListen(version, book) {
-  const part = version.id === BSB.id || version.esv ? 'full' : version.file || version.api ? '' : await yv.recorded(version.id).catch(() => '');
+  const part = version.id === BSB.id || version.id === WEB || version.esv ? 'full' : version.file || version.api ? '' : await yv.recorded(version.id).catch(() => '');
   return part === 'new_testament' ? search.books.indexOf(book) > 38 : part === 'old_testament' ? search.books.indexOf(book) < 39 : !!part;
 }
 async function offerTape() {
@@ -2561,6 +2561,7 @@ async function offerTape() {
 }
 // The Berean Standard Bible has more readers than YouVersion's one: their recordings are public domain (CC0) and come from
 // openbible.com. They have no verse times, so no verse is marked while they read. [name, what ends the file's name]
+const WEB = 206;
 const READERS = { souer: ['Bob Souer', ''], hays: ['Barry Hays', '_H'], gilbert: ['Jordan Gilbert', '_G'] };
 const voiceOf = version => { const v = reader.voice?.[version.id]; return version.id === BSB.id && (Object.hasOwn(READERS, v) || !yv.key) ? (Object.hasOwn(READERS, v) ? v : 'souer') : v; };
 async function recording(version, book, chapter) {
@@ -2570,6 +2571,8 @@ async function recording(version, book, chapter) {
     if (!r.ok) throw Object.assign(new Error(`The ESV server answered ${r.status}`), { status: r.status });
     return { url: (await r.json()).url, title: 'English Standard Version', copyright: 'Audio from Crossway', timings: [] };
   }
+  // The World English Bible: David Williams reads all of it, YouVersion's recording only the New Testament.
+  if (version.id === WEB && (who === 'williams' || search.books.indexOf(book) < 39)) return { url: `https://archive.org/download/whetstone-web-david-williams/${passage.replace('.', '_').replace(/_(\d+)$/, (m, c) => `_${c.padStart(3, '0')}`)}.mp3`, title: 'World English Bible, read by David Williams', copyright: 'Public domain, David Williams', timings: [] };
   if (version.id !== BSB.id || !Object.hasOwn(READERS, who)) return yv.spoken(version.id, passage, who);
   const [name, end] = READERS[who], [b] = passage.split('.'), n = String(search.books.indexOf(book) + 1).padStart(2, '0');
   const short = b.replace(/[A-Z]/g, (c, k) => k && /[A-Z]/.test(b[k - 1]) ? c.toLowerCase() : c);  // JHN is Jhn, 1SA is 1Sa
@@ -2579,9 +2582,10 @@ async function recording(version, book, chapter) {
 async function voicePage() {
   const version = reader.version;
   open('<h1>Voice</h1><p id="voices">Loading…</p>');
-  const theirs = yv.key && !version.esv ? await yv.voices(version.id).catch(() => []) : [];
+  const old = version.id === WEB && search.books.indexOf(reader.book) < 39;  // only David Williams reads this half
+  const theirs = yv.key && !version.esv && !old ? await yv.voices(version.id).catch(() => []) : [];
   if (!$('voices')) return;
-  const list = [...theirs.map((t, k) => [t.stable_id || t.id, t.title + (t.dramatized ? ' (drama)' : ''), k ? '' : 'Marks each verse']), ...(version.id === BSB.id ? Object.entries(READERS).map(([k, [name]]) => [k, name, '']) : [])];
+  const list = [...theirs.map((t, k) => [t.stable_id || t.id, t.title + (t.dramatized ? ' (drama)' : ''), k ? '' : 'Marks each verse']), ...(version.id === BSB.id ? Object.entries(READERS).map(([k, [name]]) => [k, name, '']) : []), ...(version.id === WEB ? [['williams', 'David Williams', '']] : [])];
   const now = voiceOf(version) || list[0]?.[0];
   $('voices').outerHTML = `<ul class="voices">${list.map(([k, name, note]) => `<li><button type="button" data-voice-of="${esc(k)}" aria-pressed="${k === now}">${esc(name)}${note && `<small>${note}</small>`}</button></li>`).join('') || `<li>${version.esv ? 'The ESV is read by Crossway’s own recording.' : 'No recording for this version.'}</li>`}</ul>
     <label class="switch"><input type="checkbox" id="autoscroll" ${reader.still ? '' : 'checked'}> Scroll the page as it reads</label>`;
