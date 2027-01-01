@@ -3186,6 +3186,26 @@ function offerReminder() {
 }
 setTimeout(offerReminder, 2500);
 
+// ---------- the New Year greeting ----------
+// Shown once, in the first week of 2027. The notification with the same words is in sw.js.
+async function toPlans() {
+  history.replaceState(null, '', './');
+  await openBible();
+  await loadSearch();
+  if (search.verses.length) plansPage();
+}
+function greet() {
+  if (PREVIEW || new Date() >= new Date(2027, 0, 8) || new Date() < new Date(2027, 0, 1) || note('manna-greeted')) return;
+  if ($('opening') || sheet.open || !$('menu').hidden || !$('bible').hidden || document.hidden) return setTimeout(greet, 3000);
+  note('manna-greeted', '2027');
+  open(`<img src="icons/icon-192.png" alt=""><h1>Happy New Year!</h1><p>Thank you for checking out Manna. New: Bible reading plans, such as the Bible in a year or John in 21 days.</p>
+    <button type="button" class="more" id="to-plans">See the reading plans</button><button type="button" class="later" id="later">Not now</button>`);
+  sheet.className = 'guide';
+}
+setTimeout(greet, 2000);
+$('page').addEventListener('click', e => { if (e.target.id === 'to-plans') { sheet.close(); toPlans(); } });
+addEventListener('hashchange', () => { if (location.hash === '#plans') toPlans(); });
+
 // ---------- opening ----------
 // The sunrise stays for this long after it has appeared, however long the page took to arrive. A tap ends it.
 const SUNRISE = still.matches ? 1900 : 2700;
@@ -3243,6 +3263,7 @@ $('page').addEventListener('click', e => {
   const place = !first && location.hash !== '#bible' && lastPlace();
   $('loading').remove(); if (place) goBack(place); else { chips(); restart(first); } if (!first && !invited && fresh && !taste.asked) note('manna-topics', 'due'); opened(); setTimeout(stir, 12000); setTimeout(guide, 2500);
   if (location.hash === '#bible') { history.replaceState(null, '', './'); openBible(); }  // back from signing in
+  if (location.hash === '#plans') toPlans();  // from the New Year notification
   if (inApp) protect();
   for (const rows of await Promise.all(slow)) load(rows); await loadBooks(); chips();
   if (only === 'devotional') { const id = place?.only === only && now < 1 ? place.id : cards[now]?.item.id; restart(); cards.find(c => c.item.id === id)?.el.scrollIntoView({ behavior: 'instant' }); }

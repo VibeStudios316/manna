@@ -86,6 +86,19 @@ export class Book extends DurableObject {
       this.sql.exec('DELETE FROM answers WHERE rowid NOT IN (SELECT rowid FROM answers ORDER BY rowid DESC LIMIT 20)');
     }));
   }
+  // The New Year greeting, sent once. Only to devices whose reminder for 1 January has gone already and where it is daytime:
+  // the others get the greeting with their reminder, see sw.js.
+  async greet(now = Date.now()) {
+    if (await this.ctx.storage.get('greeted-2027')) return { already: true };
+    const local = (t, zone) => new Intl.DateTimeFormat('sv-SE', { timeZone: zone, dateStyle: 'short', timeStyle: 'short' }).format(t);
+    const to = this.sql.exec('SELECT * FROM devices').toArray().filter(d => {
+      const here = local(now, d.zone), hour = +here.slice(11, 13);
+      return here.startsWith('2027-01-01') && hour >= 9 && hour < 21 && !local(d.due, d.zone).startsWith('2027-01-01');
+    }).slice(0, BATCH);
+    await this.ctx.storage.put('greeted-2027', now);
+    if (to.length) await this.send(to, now);
+    return { sent: to.length };
+  }
   // How many devices there are and how the last ones went. No addresses.
   async state() {
     return { now: new Date().toISOString(), ...this.sql.exec('SELECT COUNT(*) AS devices, MIN(due) AS due FROM devices').one(), alarm: await this.ctx.storage.getAlarm(),
@@ -177,6 +190,7 @@ export default {
     }
     const book = env.BOOK.get(env.BOOK.idFromName('all'));
     if (request.method === 'GET' && pathname === '/key') return say(200, { key: await book.key() });
+    if (request.method === 'GET' && pathname === '/greet') return say(200, await book.greet());
     if (request.method === 'GET' && pathname === '/state') return say(200, await book.state());
     if (request.method !== 'POST' || !['/remind', '/stop'].includes(pathname)) return say(404, { error: 'Not found' });
     const raw = await request.text();

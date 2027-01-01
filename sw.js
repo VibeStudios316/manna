@@ -1,5 +1,5 @@
 // Keeps the app and its text readable offline. The network comes first, so updates show up on the next visit.
-const CACHE = 'manna-189';
+const CACHE = 'manna-190';
 const FILES = ['./', 'style.css', 'move.js', 'scenes.js', 'taste.js', 'search.js', 'youversion.js', 'link.js', 'plans.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'fonts/figtree.woff2', 'fonts/young-serif.woff2',
   ...['gospel', 'verses', 'bible_prayers', 'author_prayers', 'hymns', 'library', 'passages', 'shorts', 'videos', 'free_music', 'radio', 'podcasts', 'proverbs'].map(f => `data/${f}.json`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' })))).then(() => self.skipWaiting())));
@@ -53,11 +53,17 @@ self.addEventListener('push', e => e.waitUntil((async () => {
     const d = new Date(), day = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5), v = short[day * 389 % short.length];
     options = { body: v.text, data: v.id }; title = v.ref;
   } catch {}
+  // Once on 1 January 2027, the greeting stands in for the verse.
+  const now = new Date(), c = await caches.open(CACHE);
+  if (now.getFullYear() === 2027 && now.getMonth() === 0 && now.getDate() === 1 && !await c.match('data/greeted-2027')) {
+    await c.put('data/greeted-2027', new Response('yes'));
+    title = 'Happy New Year from Manna'; options = { body: 'Thank you for checking out Manna. New: Bible reading plans. Tap to choose one.', data: 'plans' };
+  }
   await self.registration.showNotification(title, { ...options, icon: 'icons/icon-192.png', tag: 'daily' });
 })()));
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const id = e.notification.data, to = new URL(id ? `./#read=${id}` : './', self.registration.scope).href;
+  const id = e.notification.data, to = new URL(id === 'plans' ? './#plans' : id ? `./#read=${id}` : './', self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window' }).then(async ws => {
     const w = ws.find(w => w.url.startsWith(self.registration.scope));
     if (!w) return self.clients.openWindow(to);
