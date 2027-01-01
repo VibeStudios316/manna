@@ -20,3 +20,12 @@ test('the server answers Manna only, hides the key and keeps nothing', async () 
   status = 429; assert.equal((await ask('JHN.3')).status, 429); status = 401; const no = await ask('JHN.3'); assert.equal(no.status, 502); assert.equal(await no.text(), '');
   status = 200; passages = []; assert.equal((await ask('JHN.3.99')).status, 404);
 });
+test('the recording is asked of Crossway and only its address comes back', async () => {
+  let asked, to = 'https://audio.example/a.mp3';
+  globalThis.fetch = async (u, o) => { asked = [String(u), o.redirect]; return new Response(null, { status: 302, headers: { Location: to } }); };
+  const env = { ESV_API_KEY: 'sekret', LIMIT: { limit: async () => ({ success: true }) } }, ask = p => worker.fetch(new Request('https://w.test/' + p, { headers: { Origin: 'https://scrollmanna.com' } }), env);
+  assert.deepEqual(await (await ask('audio/JHN.3')).json(), { url: to });
+  assert.match(asked[0], /passage\/audio\/\?q=John\+3$/); assert.equal(asked[1], 'manual');
+  assert.equal((await ask('audio/JUD.1')).status, 404);
+  to = 'https://audio.example/a.mp3?key=sekret'; assert.equal((await ask('audio/JHN.3')).status, 502);
+});

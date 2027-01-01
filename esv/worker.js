@@ -44,11 +44,17 @@ export default {
     const say = (status, body = '') => new Response(body, { status, headers: { 'Access-Control-Allow-Origin': SITE, Vary: 'Origin', 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8' } });
     if (request.headers.get('Origin') !== SITE) return say(403);
     if (request.method !== 'GET') return say(405);
-    const q = reference(new URL(request.url).pathname.slice(1));
+    // /JHN.3 gives the words, /audio/JHN.3 the address of Crossway's recording of them.
+    const path = new URL(request.url).pathname.slice(1), audio = path.startsWith('audio/'), q = reference(audio ? path.slice(6) : path);
     if (!q) return say(404);
     if (!bare(env.ESV_API_KEY)) return say(503);
     if (!(await env.LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') || '' })).success) return say(429);
     if (!await room(env, request.headers.get('CF-Connecting-IP') || '')) return say(429);
+    if (audio) {  // Crossway answers with the place of the MP3, which the app's player then fetches itself
+      const a = await fetch(`https://api.esv.org/v3/passage/audio/?${new URLSearchParams({ q })}`, { headers: { Authorization: `Token ${bare(env.ESV_API_KEY)}` }, redirect: 'manual' }).catch(() => null);
+      const url = a?.headers.get('Location') || '';
+      return url.startsWith('https://') && !url.includes(bare(env.ESV_API_KEY)) ? say(200, JSON.stringify({ url })) : say(a?.status === 429 ? 429 : 502);
+    }
     const r = await fetch(`https://api.esv.org/v3/passage/html/?${new URLSearchParams({ q, ...LOOK })}`, { headers: { Authorization: `Token ${bare(env.ESV_API_KEY)}` } }).catch(() => null);
     if (!r?.ok) return say(r?.status === 429 ? 429 : 502);
     const text = (await r.json()).passages?.join('') || '';

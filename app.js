@@ -2552,7 +2552,7 @@ const hereNow = () => `${reader.version.id}/${code(reader.book, reader.chapter)}
 // An iPhone only plays sound that starts right at the tap. This moment of silence holds the place while the recording is looked up.
 const SILENCE = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
 async function canListen(version, book) {
-  const part = version.id === BSB.id ? 'full' : version.file || version.esv || version.api ? '' : await yv.recorded(version.id).catch(() => '');
+  const part = version.id === BSB.id || version.esv ? 'full' : version.file || version.api ? '' : await yv.recorded(version.id).catch(() => '');
   return part === 'new_testament' ? search.books.indexOf(book) > 38 : part === 'old_testament' ? search.books.indexOf(book) < 39 : !!part;
 }
 async function offerTape() {
@@ -2565,6 +2565,11 @@ const READERS = { souer: ['Bob Souer', ''], hays: ['Barry Hays', '_H'], gilbert:
 const voiceOf = version => { const v = reader.voice?.[version.id]; return version.id === BSB.id && (Object.hasOwn(READERS, v) || !yv.key) ? (Object.hasOwn(READERS, v) ? v : 'souer') : v; };
 async function recording(version, book, chapter) {
   const who = voiceOf(version), passage = code(book, chapter);
+  if (version.esv) {  // Crossway's own recording, through Manna's ESV server
+    const pieces = parts(version, passage), r = await fetch(`${ESV_SERVER}audio/${passage}${pieces.length ? '.' + pieces[part].join('-') : ''}`);
+    if (!r.ok) throw Object.assign(new Error(`The ESV server answered ${r.status}`), { status: r.status });
+    return { url: (await r.json()).url, title: 'English Standard Version', copyright: 'Audio from Crossway', timings: [] };
+  }
   if (version.id !== BSB.id || !Object.hasOwn(READERS, who)) return yv.spoken(version.id, passage, who);
   const [name, end] = READERS[who], [b] = passage.split('.'), n = String(search.books.indexOf(book) + 1).padStart(2, '0');
   const short = b.replace(/[A-Z]/g, (c, k) => k && /[A-Z]/.test(b[k - 1]) ? c.toLowerCase() : c);  // JHN is Jhn, 1SA is 1Sa
@@ -2574,11 +2579,11 @@ async function recording(version, book, chapter) {
 async function voicePage() {
   const version = reader.version;
   open('<h1>Voice</h1><p id="voices">Loading…</p>');
-  const theirs = yv.key ? await yv.voices(version.id).catch(() => []) : [];
+  const theirs = yv.key && !version.esv ? await yv.voices(version.id).catch(() => []) : [];
   if (!$('voices')) return;
   const list = [...theirs.map((t, k) => [t.stable_id || t.id, t.title + (t.dramatized ? ' (drama)' : ''), k ? '' : 'Marks each verse']), ...(version.id === BSB.id ? Object.entries(READERS).map(([k, [name]]) => [k, name, '']) : [])];
   const now = voiceOf(version) || list[0]?.[0];
-  $('voices').outerHTML = `<ul class="voices">${list.map(([k, name, note]) => `<li><button type="button" data-voice-of="${esc(k)}" aria-pressed="${k === now}">${esc(name)}${note && `<small>${note}</small>`}</button></li>`).join('') || '<li>No recording for this version.</li>'}</ul>
+  $('voices').outerHTML = `<ul class="voices">${list.map(([k, name, note]) => `<li><button type="button" data-voice-of="${esc(k)}" aria-pressed="${k === now}">${esc(name)}${note && `<small>${note}</small>`}</button></li>`).join('') || `<li>${version.esv ? 'The ESV is read by Crossway’s own recording.' : 'No recording for this version.'}</li>`}</ul>
     <label class="switch"><input type="checkbox" id="autoscroll" ${reader.still ? '' : 'checked'}> Scroll the page as it reads</label>`;
 }
 $('page').addEventListener('click', e => {
@@ -2626,7 +2631,10 @@ async function loadTape(at = 0, again = false) {
   }
 }
 async function nextTape() {
-  const t = tape, to = nextChapter(1);
+  const t = tape, pieces = parts(reader.version, code(reader.book, reader.chapter));
+  // Six short books come in two parts in the ESV: the second follows the first.
+  if (part + 1 < pieces.length) { part++; reader.top = 0; drawChapter(); return loadTape(); }
+  const to = nextChapter(1);
   if (!to || !await canListen(reader.version, to[0])) return stopTape();
   if (tape !== t) return;
   [reader.book, reader.chapter] = to; reader.top = 0;
