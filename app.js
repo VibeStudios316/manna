@@ -1797,9 +1797,18 @@ function aboutText() {
     <p>Every verse names the Bible version it is taken from. Prayers come from the Bible or from historic Christian prayer books. The older books, such as Spurgeon’s, are in the public domain, and newer authors appear only in short quotes. Every prayer, quote and devotional names its author or source. Videos and podcasts play from the ministries that made them.</p>
     <h3>Contact Us</h3><p class="link">${CONTACT}</p><p class="tries"><a class="more" href="mailto:${CONTACT}">Send an email</a><button type="button" class="more" data-copy="${CONTACT}">Copy address</button></p>
     <h3>Your privacy</h3>
-    <p>Your likes, history and streak stay on this device. If you link devices, our server keeps a locked copy that only your code opens. The daily reminder stores your notification address, time and time zone until you switch it off. We count visits without knowing who you are, and API.Bible counts chapters read in the NLT, NKJV and CSB with a random number.</p>
+    <p>No account needed. Your likes and history stay on your device.</p>
+    <details class="fine"><summary>Privacy details</summary>
+    <p>If you link devices, our server keeps a locked copy that only your code opens.</p>
+    <p>For the daily reminder we keep your notification address, time and time zone until you switch it off or leave it unused for over a year.</p>
+    <p>We count visits without knowing who you are. API.Bible counts NLT, NKJV and CSB chapters with a random number.</p>
+    <p>To stop abuse, our server keeps a scrambled form of your network address for up to a day.</p>
+    <p>Videos, podcasts and Bible versions come from other services, such as YouTube, which can see your network address, as with any website.</p>
+    </details>
+    <details class="fine"><summary>Copyright</summary>
     <p><small>© 2026 ScrollManna. All rights reserved. Bible versions, quotes, music, videos and podcasts belong to their own publishers and authors, or are in the public domain.</small></p>
-    <p><small>${esc(ESV.copyright)} <a target="_blank" rel="noopener" href="https://www.esv.org/">www.esv.org</a></small></p>`;
+    <p><small>${esc(ESV.copyright)} <a target="_blank" rel="noopener" href="https://www.esv.org/">www.esv.org</a></small></p>
+    </details>`;
 }
 const aboutPage = () => open(`<h1>About Manna</h1>${aboutText()}`);
 // The words about giving are the person's own.

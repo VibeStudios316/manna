@@ -720,3 +720,6 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 #page .numbers .done { background:var(--pen); color:var(--paper); opacity:.55; }
 #page .numbers [aria-current] { opacity:1; outline:2px solid var(--pen); outline-offset:2px; }
 #chapter .planned { display:grid; justify-items:center; gap:8px; margin:28px 0 -8px; text-align:center; }
+/* The long words in About, folded away */
+#page .fine summary::after { content:"+"; margin-left:8px; font-size:22px; }
+#page .fine[open] summary::after { content:"−"; }
