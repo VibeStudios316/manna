@@ -2060,7 +2060,7 @@ if (!PREVIEW) { invite(); addEventListener('hashchange', invite); setTimeout(kee
 // notifications, the time and the time zone. Without an address here, the reminder stays out of Settings.
 const REMINDER = 'https://manna-reminder.scrollmanna.workers.dev';
 let remind = { on: false, time: '08:00', sent: '' };
-try { const r = JSON.parse(store?.getItem('manna-remind') || '{}'); if (/^\d\d:\d\d$/.test(r.time)) remind = { on: r.on === true, time: r.time, sent: String(r.sent || '') }; } catch {}
+try { const r = JSON.parse(store?.getItem('manna-remind') || '{}'); if (/^\d\d:\d\d$/.test(r.time)) remind = { on: r.on === true, time: r.time, sent: String(r.sent || ''), at: +r.at || 0 }; } catch {}
 const keepRemind = () => { try { store?.setItem('manna-remind', JSON.stringify(remind)); } catch {} };
 const canRemind = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const post = async (path, body) => { const r = await fetch(REMINDER + path, body && { method: 'POST', body: JSON.stringify(body) }); if (!r.ok) throw new Error(r.status); return r.json(); };
@@ -2073,9 +2073,9 @@ async function subscribe() {
 // Tells the server the time. Also at every start, in case the phone has moved to another time zone or has a new address.
 async function setReminder() {
   const { endpoint } = await subscribe(), o = { endpoint, time: remind.time, zone: Intl.DateTimeFormat().resolvedOptions().timeZone }, text = JSON.stringify(o);
-  if (text === remind.sent) return;
+  if (text === remind.sent && Date.now() - remind.at < 30 * 864e5) return;  // also once a month, or the server drops it in the end
   await post('/remind', o);
-  remind.sent = text; keepRemind();
+  remind.sent = text; remind.at = Date.now(); keepRemind();
 }
 async function stopReminder() {
   const old = await (await navigator.serviceWorker.ready).pushManager.getSubscription();

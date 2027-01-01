@@ -13,6 +13,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
       - run: python3 -u scripts/check_version.py "$VERSION" "$FIRST" "$COUNT" "$PAUSE"
         env: { YOUVERSION_APP_KEY: '${{ secrets.YOUVERSION_APP_KEY }}', VERSION: '${{ inputs.version }}', FIRST: '${{ inputs.first }}', COUNT: '${{ inputs.count }}', PAUSE: '${{ inputs.pause }}' }

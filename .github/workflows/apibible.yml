@@ -9,14 +9,16 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', API_BIBLE_KEY: '${{ secrets.API_BIBLE_KEY }}' }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
       - name: Look at the key
+        env: { API_BIBLE_KEY: '${{ secrets.API_BIBLE_KEY }}' }
         run: |
           [ -n "$API_BIBLE_KEY" ] || { echo "::error title=API.Bible::There is no API_BIBLE_KEY yet."; exit 1; }
           node apibible/look.mjs
+      - run: npm ci --prefix tools/wrangler  # the exact packages in the lock file, with no secret in sight
       - working-directory: apibible
+        env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', API_BIBLE_KEY: '${{ secrets.API_BIBLE_KEY }}' }
         run: |
-          npx --yes wrangler@4.177.0 deploy
-          echo "$API_BIBLE_KEY" | tr -d '[:space:]' | npx --yes wrangler@4.177.0 secret put API_BIBLE_KEY
+          ../tools/wrangler/node_modules/.bin/wrangler deploy
+          echo "$API_BIBLE_KEY" | tr -d '[:space:]' | ../tools/wrangler/node_modules/.bin/wrangler secret put API_BIBLE_KEY

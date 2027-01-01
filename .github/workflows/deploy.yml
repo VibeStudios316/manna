@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: '${{ steps.site.outputs.page_url || steps.again.outputs.page_url }}' }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with: { ref: main }
       - run: mkdir _site && cp -r *.html *.css *.js manifest.webmanifest robots.txt sitemap.xml icons fonts data _site/
       - name: Name the code after its version  # so a page never runs with the code of another version
@@ -32,16 +32,16 @@ jobs:
           [ "$code" = 400 ] && BACK=https://vibestudios316.github.io/manna/signin.html
           echo "Sign-in comes back to $BACK ($code)"
           BACK=$BACK python3 -c 'import json, os; json.dump({"key": os.environ["YOUVERSION_APP_KEY"].strip(), "back": os.environ["BACK"]}, open("_site/youversion.json", "w"))'
-      - uses: actions/upload-pages-artifact@v3  # a name of its own for each try: a second try used to find two and fail
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa  # v3, a name of its own for each try: a second try used to find two and fail
         with: { name: 'github-pages-${{ github.run_attempt }}' }
       # GitHub's publishing now and then fails for a minute or two. Wait and try again, so that nobody gets an email about it.
       - id: site
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e  # v4
         continue-on-error: true
         with: { artifact_name: 'github-pages-${{ github.run_attempt }}' }
       - if: steps.site.outcome == 'failure'
         run: sleep 180
       - id: again
         if: steps.site.outcome == 'failure'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e  # v4
         with: { artifact_name: 'github-pages-${{ github.run_attempt }}' }

@@ -30,3 +30,14 @@ class_name = "Visits"
 [[migrations]]
 tag = "v3"
 new_sqlite_classes = ["Visits"]
+
+# New reminders and changes, and the owner's pages: each far rarer than the rest.
+[[ratelimits]]
+name = "REMIND"
+namespace_id = "3164"
+simple = { limit = 5, period = 60 }
+
+[[ratelimits]]
+name = "OWNER"
+namespace_id = "3165"
+simple = { limit = 10, period = 60 }

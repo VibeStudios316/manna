@@ -6,3 +6,11 @@ compatibility_date = "2026-12-01"
 name = "LIMIT"
 namespace_id = "3161"
 simple = { limit = 40, period = 60 }
+
+[[durable_objects.bindings]]
+name = "COUNT"
+class_name = "Count"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Count"]

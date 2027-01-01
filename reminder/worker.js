@@ -9,7 +9,7 @@ const SITE = 'https://scrollmanna.com';
 const MOST = 20000;  // devices
 const BATCH = 40;  // sent in one go: a free Worker may make 50 requests at a time
 // Only the notification services of the browsers, so that nobody can make this server call another address.
-const SERVICES = /^https:\/\/([\w-]+\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com)\//;
+const SERVICES = /^https:\/\/([\w-]+\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com)\/\S{20,}$/;
 
 const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const text = o => b64(new TextEncoder().encode(JSON.stringify(o)));
@@ -28,11 +28,32 @@ export function next(time, zone, now = Date.now()) {
   }
 }
 
+const HOUR = 36e5, DAY = 864e5;
+const NEW = 3e5;  // how big a profile may be when it is made; one that exists may grow to BIG
+// Whose network an address belongs to: one home or phone gets a whole block of the long kind of address.
+export function network(ip) {
+  if (!ip.includes(':')) return ip;
+  const [a, b] = ip.split('::').map(x => x ? x.split(':') : []);
+  return [...a, ...Array(Math.max(0, 8 - a.length - (b?.length || 0))).fill('0'), ...(b || [])].slice(0, 4).join(':');
+}
+// The body as text, or null when it is longer than `most` bytes. Stops reading there.
+export async function body(request, most) {
+  if (+request.headers.get('Content-Length') > most) return null;
+  const parts = [];
+  let size = 0;
+  for await (const p of request.body || []) { if ((size += p.byteLength) > most) return null; parts.push(p); }
+  return new Blob(parts).text();
+}
+const hex = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+
 export class Book extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS devices (endpoint TEXT PRIMARY KEY, time TEXT NOT NULL, zone TEXT NOT NULL, due INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS by_due ON devices (due); CREATE TABLE IF NOT EXISTS answers (at INTEGER, service TEXT, answer INTEGER, why TEXT)');
+    // renewed: when the app last gave its time. failed: refusals in a row. good: when a service last took one. counts: see admit.
+    this.sql.exec('CREATE TABLE IF NOT EXISTS renewed (endpoint TEXT PRIMARY KEY, at INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS failed (endpoint TEXT PRIMARY KEY, n INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS good (service TEXT PRIMARY KEY, at INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS counts (k TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS refused (day TEXT, why TEXT, n INTEGER NOT NULL, PRIMARY KEY (day, why))');
+    this.sql.exec('INSERT OR IGNORE INTO renewed SELECT endpoint, ? FROM devices', Date.now());  // those from before this was kept
   }
   // The key pair that proves to the notification services who is sending. It is made here once and the private half never leaves.
   async keys() {
@@ -49,16 +70,44 @@ export class Book extends DurableObject {
     const [first] = this.sql.exec('SELECT MIN(due) AS due FROM devices').toArray();
     if (first?.due) await this.ctx.storage.setAlarm(first.due); else await this.ctx.storage.deleteAlarm();
   }
-  async remind(endpoint, time, zone) {
+  // A network address, scrambled with a word that changes every day.
+  async who(ip, now = Date.now()) {
+    const day = dayOf(now);
+    let salt = await this.ctx.storage.get('salt');
+    if (salt?.day !== day) await this.ctx.storage.put('salt', salt = { day, word: crypto.randomUUID() });
+    return (await hex(salt.word + network(ip))).slice(0, 32);
+  }
+  // One more of something, if every [name, most, how long] still has room. A count ends with its hour or day (UTC).
+  admit(limits, why, now = Date.now()) {
+    this.sql.exec('DELETE FROM counts WHERE until <= ?', now);
+    if (limits.some(([k, most]) => (this.sql.exec('SELECT n FROM counts WHERE k = ?', k).toArray()[0]?.n || 0) >= most)) {
+      this.sql.exec('INSERT INTO refused VALUES (?, ?, 1) ON CONFLICT (day, why) DO UPDATE SET n = n + 1', dayOf(now), why);
+      this.sql.exec('DELETE FROM refused WHERE day < ?', dayOf(now - 30 * DAY));
+      return false;
+    }
+    for (const [k, , long] of limits) this.sql.exec('INSERT INTO counts VALUES (?, 1, ?) ON CONFLICT (k) DO UPDATE SET n = n + 1', k, (Math.floor(now / long) + 1) * long);
+    return true;
+  }
+  async newProfile(ip) { return this.admit([[`p:${await this.who(ip)}`, 10, DAY], ['p', 500, DAY]], 'new profile'); }
+  // True when kept, false when there is no room, null when too many new ones came from here or from everywhere.
+  async remind(endpoint, time, zone, ip = '') {
     const known = this.sql.exec('SELECT 1 FROM devices WHERE endpoint = ?', endpoint).toArray().length;
-    if (!known && this.sql.exec('SELECT COUNT(*) AS n FROM devices').one().n >= MOST) return false;
+    if (!known) {
+      if (this.sql.exec('SELECT COUNT(*) AS n FROM devices').one().n >= MOST) return false;
+      if (!this.admit([[`r:${await this.who(ip)}`, 10, DAY], ['r', 200, HOUR]], 'new reminder')) return null;
+    }
     this.sql.exec('INSERT OR REPLACE INTO devices VALUES (?, ?, ?, ?)', endpoint, time, zone, next(time, zone));
+    this.sql.exec('INSERT OR REPLACE INTO renewed VALUES (?, ?)', endpoint, Date.now());
     await this.plan();
     return true;
   }
-  async stop(endpoint) { this.sql.exec('DELETE FROM devices WHERE endpoint = ?', endpoint); await this.plan(); }
+  forget(endpoint) { for (const t of ['devices', 'renewed', 'failed']) this.sql.exec(`DELETE FROM ${t} WHERE endpoint = ?`, endpoint); }
+  async stop(endpoint) { this.forget(endpoint); await this.plan(); }
   async alarm() {
-    const now = Date.now(), due = this.sql.exec('SELECT * FROM devices WHERE due <= ? ORDER BY due LIMIT ?', now, BATCH).toArray();
+    const now = Date.now();
+    // A phone whose app has not given its time for over a year is gone.
+    for (const d of this.sql.exec('SELECT endpoint FROM renewed WHERE at < ?', now - YEAR).toArray()) this.forget(d.endpoint);
+    const due = this.sql.exec('SELECT * FROM devices WHERE due <= ? ORDER BY due LIMIT ?', now, BATCH).toArray();
     // Tomorrow is set before sending, so that a failure in between never sends the same one twice.
     for (const d of due) this.sql.exec('UPDATE devices SET due = ? WHERE endpoint = ?', next(d.time, d.zone, now), d.endpoint);
     await this.plan();
@@ -76,33 +125,26 @@ export class Book extends DurableObject {
       let answer = 0, why = '';
       try {
         // Six hours is how long a phone that is switched off can still get it.
-        const r = await fetch(d.endpoint, { method: 'POST', headers: { TTL: '21600', Urgency: 'normal', 'Content-Length': '0', Authorization: await (passes[to] ||= pass(to)) } });
+        const r = await fetch(d.endpoint, { method: 'POST', redirect: 'manual', headers: { TTL: '21600', Urgency: 'normal', 'Content-Length': '0', Authorization: await (passes[to] ||= pass(to)) } });
         answer = r.status;
         why = r.ok ? '' : (await r.text()).slice(0, 200);
-        if (r.status === 404 || r.status === 410) this.sql.exec('DELETE FROM devices WHERE endpoint = ?', d.endpoint);  // switched off on the phone
+        if (r.status === 404 || r.status === 410) this.forget(d.endpoint);  // switched off on the phone
+        else if (r.ok) { this.sql.exec('INSERT OR REPLACE INTO good VALUES (?, ?)', to, now); this.sql.exec('DELETE FROM failed WHERE endpoint = ?', d.endpoint); }
+        // Refused three times in a row while the same service takes others: the address is no good. Never when it takes none,
+        // which would be this server's own fault.
+        else if ((r.status === 400 || r.status === 403) && this.sql.exec('SELECT 1 FROM good WHERE service = ? AND at > ?', to, now - 7 * DAY).toArray().length) {
+          this.sql.exec('INSERT INTO failed VALUES (?, 1) ON CONFLICT (endpoint) DO UPDATE SET n = n + 1', d.endpoint);
+          if (this.sql.exec('SELECT n FROM failed WHERE endpoint = ?', d.endpoint).one().n >= 3) this.forget(d.endpoint);
+        }
       } catch (e) { why = String(e).slice(0, 200); }
       // The last answers, without the address of the device, so that a fault can be found.
       this.sql.exec('INSERT INTO answers VALUES (?, ?, ?, ?)', now, to, answer, why);
       this.sql.exec('DELETE FROM answers WHERE rowid NOT IN (SELECT rowid FROM answers ORDER BY rowid DESC LIMIT 20)');
     }));
   }
-  // The New Year greeting, sent once. Only to devices whose reminder for 1 January has gone already and where it is daytime:
-  // the others get the greeting with their reminder, see sw.js.
-  async greet(now = Date.now()) {
-    if (await this.ctx.storage.get('greeted-2027')) return { already: true };
-    const local = (t, zone) => new Intl.DateTimeFormat('sv-SE', { timeZone: zone, dateStyle: 'short', timeStyle: 'short' }).format(t);
-    const to = this.sql.exec('SELECT * FROM devices').toArray().filter(d => {
-      const here = local(now, d.zone), hour = +here.slice(11, 13);
-      return here.startsWith('2027-01-01') && hour >= 9 && hour < 21 && !local(d.due, d.zone).startsWith('2027-01-01');
-    }).slice(0, BATCH);
-    await this.ctx.storage.put('greeted-2027', now);
-    if (to.length) await this.send(to, now);
-    return { sent: to.length };
-  }
-  // How many devices there are and how the last ones went. No addresses.
   async state() {
     return { now: new Date().toISOString(), ...this.sql.exec('SELECT COUNT(*) AS devices, MIN(due) AS due FROM devices').one(), alarm: await this.ctx.storage.getAlarm(),
-      times: this.sql.exec('SELECT time, COUNT(*) AS n FROM devices GROUP BY time ORDER BY n DESC LIMIT 5').toArray(), answers: this.sql.exec('SELECT * FROM answers ORDER BY rowid DESC').toArray() };
+      times: this.sql.exec('SELECT time, COUNT(*) AS n FROM devices GROUP BY time ORDER BY n DESC LIMIT 5').toArray(), answers: this.sql.exec('SELECT * FROM answers ORDER BY rowid DESC').toArray(), refused: this.sql.exec('SELECT * FROM refused ORDER BY day DESC, why').toArray() };
   }
 }
 
@@ -128,7 +170,7 @@ export class Profile extends DurableObject {
 
 // How many devices open Manna. Each says so once a day, and whether it was the first time; it sends nothing that tells one
 // from another, so only sums are kept. Days are counted in UTC, here and in app.js.
-const VISITS_KEY = '4edb01e25a835bf3846f3d8c295d0d2e6fad5f9fbb4514971a1525013a9fbd01';  // SHA-256 of the key in the owner's private link
+const OWNER_KEY = '11b08c00440ff690437cb7277d835d8bf10555d778d5e44e624ac488d44de926';  // SHA-256 of the owner's key: 32 random bytes, so the fingerprint gives nothing away
 const dayOf = t => new Date(t).toISOString().slice(0, 10);
 export class Visits extends DurableObject {
   constructor(ctx, env) {
@@ -162,43 +204,56 @@ export default {
     const headers = { 'Access-Control-Allow-Origin': SITE, 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin', 'Cache-Control': 'no-store' };
     const say = (status, body) => Response.json(body, { status, headers });
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+    const ip = request.headers.get('CF-Connecting-IP') || '', owner = async key => await hex(key) === OWNER_KEY;
+    if (request.method === 'GET' && (pathname === '/visits' || pathname === '/state')) {
+      if (!(await env.OWNER.limit({ key: network(ip) })).success) return new Response('Too often', { status: 429 });
+    }
+    if (request.method === 'GET' && pathname === '/state') {
+      if (!await owner((request.headers.get('Authorization') || '').replace(/^Bearer /, ''))) return new Response('Not allowed', { status: 401 });
+      return Response.json(await env.BOOK.get(env.BOOK.idFromName('all')).state(), { headers: { 'Cache-Control': 'no-store' } });
+    }
     if (request.method === 'GET' && pathname === '/visits') {
-      const given = new TextEncoder().encode(new URL(request.url).searchParams.get('key') || ''), hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', given))].map(b => b.toString(16).padStart(2, '0')).join('');
-      if (hash !== VISITS_KEY) return new Response('Not found', { status: 404 });
+      if (!await owner(new URL(request.url).searchParams.get('key') || '')) return new Response('Not found', { status: 404 });
       return new Response(visitsPage(await env.VISITS.get(env.VISITS.idFromName('all')).list()), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'" } });
     }
     if (request.headers.get('Origin') !== SITE) return say(403, { error: 'Only for Manna' });
     if (request.method === 'POST' && pathname.startsWith('/profile/')) {
-      if (!(await env.LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') || '' })).success) return say(429, { error: 'Too often' });
-      const raw = +request.headers.get('Content-Length') > BIG ? '' : await request.text();
+      if (!(await env.LIMIT.limit({ key: ip })).success) return say(429, { error: 'Too often' });
+      const raw = await body(request, BIG);
+      if (raw === null) return say(413, { error: 'Too big' });
       let o = null;
-      try { o = raw.length <= BIG && JSON.parse(raw); } catch {}
+      try { o = JSON.parse(raw); } catch {}
       if (!/^[\w-]{43}$/.test(o?.id)) return say(400, { error: 'Not a profile' });
       const profile = env.PROFILE.get(env.PROFILE.idFromName(o.id));
       if (pathname === '/profile/drop') { await profile.drop(); return say(200, { ok: true }); }
       if (pathname === '/profile/read') { const p = await profile.read(o.have); return p ? say(200, p) : say(404, { error: 'No such profile' }); }
       if (pathname !== '/profile/write' || !Number.isInteger(o.after) || o.after < 0 || typeof o.data !== 'string' || !/^[\w-]{20,}$/.test(o.data)) return say(400, { error: 'Not a profile' });
+      if (!o.after) {
+        if (o.data.length > NEW) return say(413, { error: 'Too big' });
+        if (!await env.BOOK.get(env.BOOK.idFromName('all')).newProfile(ip)) return say(429, { error: 'Too often' });
+      }
       const p = await profile.write(o.after, o.data);
       return p ? say(p.late ? 409 : 200, p) : say(404, { error: 'No such profile' });
     }
     if (request.method === 'POST' && pathname === '/visit') {
       if (!(await env.LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') || '' })).success) return say(429, { error: 'Too often' });
-      const said = await request.text();
+      const said = await body(request, 20);
       if (said !== '{"first":true}' && said !== '{"first":false}') return say(400, { error: 'Not a visit' });
       await env.VISITS.get(env.VISITS.idFromName('all')).add(said.includes('true'));
       return say(200, { ok: true });
     }
     const book = env.BOOK.get(env.BOOK.idFromName('all'));
     if (request.method === 'GET' && pathname === '/key') return say(200, { key: await book.key() });
-    if (request.method === 'GET' && pathname === '/greet') return say(200, await book.greet());
-    if (request.method === 'GET' && pathname === '/state') return say(200, await book.state());
     if (request.method !== 'POST' || !['/remind', '/stop'].includes(pathname)) return say(404, { error: 'Not found' });
-    const raw = await request.text();
+    if (!(await env.REMIND.limit({ key: network(ip) })).success) return say(429, { error: 'Too often' });
+    const raw = await body(request, 3000);
+    if (raw === null) return say(413, { error: 'Too big' });
     let o = null;
-    try { o = raw.length < 3000 && JSON.parse(raw); } catch {}
+    try { o = JSON.parse(raw); } catch {}
     if (typeof o?.endpoint !== 'string' || o.endpoint.length > 1500 || !services.test(o.endpoint)) return say(400, { error: 'Not a notification address' });
     if (pathname === '/stop') { await book.stop(o.endpoint); return say(200, { ok: true }); }
-    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(o.time) || typeof o.zone !== 'string' || !proper(o.zone)) return say(400, { error: 'Not a time' });
-    return await book.remind(o.endpoint, o.time, o.zone) ? say(200, { ok: true }) : say(503, { error: 'Full' });
+    if (typeof o.time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(o.time) || typeof o.zone !== 'string' || !proper(o.zone)) return say(400, { error: 'Not a time' });
+    const kept = await book.remind(o.endpoint, o.time, o.zone, ip);
+    return kept ? say(200, { ok: true }) : kept === false ? say(503, { error: 'Full' }) : say(429, { error: 'Too often' });
   },
 };
