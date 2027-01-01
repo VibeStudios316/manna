@@ -336,6 +336,7 @@ dialog .chips [aria-pressed=false] { background:var(--tint); color:inherit; }
 #tape[hidden], .how [hidden] { display:none; }
 #tape button { flex:none; width:44px; height:44px; border-radius:50%; display:grid; place-items:center; }
 #tape svg { width:22px; height:22px; }
+#tape-speed { font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; border:1px solid var(--line); }
 #tape-play { background:var(--pen); color:var(--paper); }
 #tape input { flex:1; min-width:0; height:44px; accent-color:var(--pen); }
 #tape output { min-width:3.2em; text-align:right; font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; }

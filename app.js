@@ -2605,6 +2605,13 @@ function tapeIcon() {
   $('tape-play').innerHTML = icon(on ? PAUSE : PLAY); $('tape-play').ariaLabel = on ? 'Pause' : 'Play';
   if ($('listen')) $('listen').innerHTML = `${icon(on ? PAUSE : PLAY)}${on ? 'Pause' : 'Listen'}`;
 }
+// How fast the Bible is read, kept for next time. A new recording starts at the default rate, so both are set.
+const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
+function paceTape() {
+  const speed = SPEEDS.includes(reader.speed) ? reader.speed : 1;
+  $('tape-speed').textContent = `${speed}×`; $('tape-speed').ariaLabel = `Reading speed ${speed} times. Change`;
+  if (tape) tape.a.defaultPlaybackRate = tape.a.playbackRate = speed;
+}
 function playTape() {
   if (tape) { tape.a.paused ? tape.a.play().catch(() => {}) : tape.a.pause(); return; }
   stopAudio();
@@ -2616,6 +2623,7 @@ function playTape() {
   a.ontimeupdate = () => tape?.a === a && tape.url && follow();
   a.onerror = () => { if (tape?.a === a && tape.url) tape.again ? stopTape('The recording could not play. Check your connection.') : loadTape(a.currentTime, true); };  // its address may be too old
   $('tape').hidden = false;
+  paceTape();
   loadTape();
 }
 async function loadTape(at = 0, again = false) {
@@ -2627,6 +2635,7 @@ async function loadTape(at = 0, again = false) {
     if (tape !== t || t.of !== of) return;
     Object.assign(t, got);
     t.a.src = got.url;
+    paceTape();
     if (at) t.a.addEventListener('loadedmetadata', () => { t.a.currentTime = at; }, { once: true });
     t.a.play().catch(e => { if (e.name === 'NotAllowedError' && tape === t) tapeIcon(); });
     const about = $('chapter').querySelector('small');
@@ -2976,6 +2985,7 @@ $('bible').addEventListener('click', e => {
   if (b.id === 'listen' || b.id === 'tape-play') playTape();
   if (b.id === 'tape-off') stopTape();
   if (b.id === 'tape-voice') voicePage();
+  if (b.id === 'tape-speed') { reader.speed = SPEEDS[(SPEEDS.indexOf(reader.speed || 1) + 1) % SPEEDS.length]; keepReader(); paceTape(); }
   if (b.dataset.turn) turnChapter(+b.dataset.turn);
   if (b.dataset.part) { part = +b.dataset.part; reader.top = 0; drawChapter(); }
   if (b.id === 'version') versionPage();
