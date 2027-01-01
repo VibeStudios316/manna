@@ -613,6 +613,7 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 #songs span { min-width:0; padding:8px 0; line-height:1.3; overflow-wrap:anywhere; }
 #songs small { display:block; font-weight:400; }
 #page #songs [data-song=off] { background:none; }
+#page #songs [data-song=play] { display:block; place-items:normal; width:100%; height:auto; margin:0; border-radius:0; background:none; text-align:left; font:inherit; color:inherit; cursor:pointer; }
 
 /* Pages on a computer or tablet: a box in the middle that is only as high as it needs to be, with a title that stays */
 @media (min-width:700px) and (min-height:480px) {

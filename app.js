@@ -295,9 +295,9 @@ function more(n = 8) {
     for (const i of items.filter(i => i.genre?.includes('radio') && taste.votes[i.id]?.v !== -1).slice(cards.length)) { taste.took(i); add(i); }
     return;
   }
-  if (listOnly()) {  // in the person's order, and from the start again after the last
+  if (listOnly()) {  // in the person's order from the song that was tapped (begin), and round again after the last
     const list = playlist();
-    for (let k = 0; k < n && list.length && (list.length > 3 || cards.length < list.length); k++) { const i = list[cards.length % list.length]; taste.took(i); add(i); }
+    for (let k = 0; k < n && list.length && (list.length > 3 || cards.length < list.length); k++) { const i = list[(begin + cards.length) % list.length]; taste.took(i); add(i); }
     return;
   }
   const pool = theme ? items.filter(i => i.theme === theme) : items;
@@ -327,6 +327,7 @@ function rethink() {
 // Each section keeps its cards and the place in them until it is refreshed, so that a swipe sideways and back loses nothing.
 const decks = new Map();
 let dealt = '';  // which section the cards in the feed belong to
+let begin = 0;  // where in My playlist its cards start
 const deckName = () => JSON.stringify([only, theme, look, ...(hunt ? [hunt.q, hunt.type] : []), ...(only === 'music' ? [taste.adfree, ...tunes] : [])]);
 function putAway() {
   if (!cards.length || dealt === deckName()) return;
@@ -1900,18 +1901,30 @@ function laterPage() {
   const list = taste.later.map(id => all.get(id)).filter(Boolean);
   open(`${savedTabs('Later')}${list.length ? `<ul class="later-list">${list.map(i => `<li><button type="button" data-open="${esc(i.id)}">${small(i)}<small>${KINDS[i.kind].one}</small>${esc(nameOf(i))}<small>${esc([i.source, i.audio && (played.left(i.id) || mins(i.seconds))].filter(Boolean).join(', '))}</small></button><button type="button" data-done="${esc(i.id)}" aria-label="Remove ${esc(nameOf(i))}">${icon('<path d="M6 6l12 12M18 6 6 18"/>')}</button></li>`).join('')}</ul>` : '<p>Tap Later on a video, Short or podcast and it will wait for you here.</p>'}`);
 }
+// A tap on a song in My playlist: it plays at once, and the others follow in their order.
+function playFrom(id) {
+  const k = playlist().findIndex(i => i.id === id), i = playlist()[k];
+  if (!i) return toast(taste.adfree ? 'Ad-free is on, so songs from YouTube do not play. You can switch it off at the top of Music.' : 'This song cannot be played.');
+  sheet.close(); closeBible();
+  if (hunt) { putAway(); hunt = null; }
+  if (i.audio) closeSong(); else stopAudio();
+  only = 'music'; theme = ''; tunes = new Set(['mine']); begin = k; chips(); restart();
+  // Started within the tap itself, or a phone may keep it silent.
+  if (i.audio) playAudio(i, 0, audio || spent); else { setSound(true); if (innerHeight >= ROOM) playSong(i); }
+}
 // My playlist, in the order it plays.
 function playlistPage() {
   const list = taste.playlist.map(id => all.get(id)).filter(Boolean), arrow = (i, to) => `<button type="button" data-song="${to}" aria-label="Move ${esc(nameOf(i))} ${to}">${icon(to === 'up' ? '<path d="m6 15 6-6 6 6"/>' : '<path d="m6 9 6 6 6-6"/>')}</button>`;
   open(`${savedTabs('Playlist')}${list.length ? `<button type="button" class="more" id="play-list">Play my playlist</button><ul id="songs" class="sections">${list.map((i, n) => `<li data-id="${esc(i.id)}">
-      ${arrow(i, 'up')}${arrow(i, 'down')}<span>${small(i)}${esc(nameOf(i))}<small>${esc(i.source)}</small></span><button type="button" data-song="off" aria-label="Take ${esc(nameOf(i))} off the playlist">${icon('<path d="M6 6l12 12M18 6 6 18"/>')}</button></li>`).join('')}</ul>` : '<p>Tap Playlist on a song in Music and it will be kept here. You can then put the songs in your own order.</p>'}`);
+      ${arrow(i, 'up')}${arrow(i, 'down')}<span><button type="button" data-song="play">${small(i)}${esc(nameOf(i))}<small>${esc(i.source)}</small></button></span><button type="button" data-song="off" aria-label="Take ${esc(nameOf(i))} off the playlist">${icon('<path d="M6 6l12 12M18 6 6 18"/>')}</button></li>`).join('')}</ul>` : '<p>Tap Playlist on a song in Music and it will be kept here. You can then put the songs in your own order.</p>'}`);
   songEnds();
 }
 function songEnds() { const rows = [...document.querySelectorAll('#songs li')]; for (const b of document.querySelectorAll('#songs [data-song]')) b.disabled = b.dataset.song === 'up' && b.closest('li') === rows[0] || b.dataset.song === 'down' && b.closest('li') === rows.at(-1); }
 $('page').addEventListener('click', e => {
-  if (e.target.closest('#play-list')) { tunes = new Set(['mine']); now = -1; sheet.close(); return show('music'); }
+  if (e.target.closest('#play-list')) { tunes = new Set(['mine']); begin = 0; now = -1; sheet.close(); return show('music'); }
   const b = e.target.closest('[data-song]'), row = b?.closest('li'), what = b?.dataset.song;
   if (!b) return;
+  if (what === 'play') return playFrom(row.dataset.id);
   if (what === 'off') { const top = sheet.scrollTop; taste.save(all.get(row.dataset.id), taste.playlist); playlistPage(); sheet.scrollTop = top; if (listOnly()) rethink(); return; }
   const other = what === 'up' ? row.previousElementSibling : row.nextElementSibling;
   if (!other) return;
