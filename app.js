@@ -937,15 +937,17 @@ sheet.addEventListener('close', () => $('bible').hidden && rest(false));
 // bottom row (#air) shows what is on, and so does its card when that is in the feed.
 let audio = null, onAir = null, airs = '', nap = null, spent = null;  // the player, its item, what a station is doing, the sleep timer, and the player used last
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-function stopAudio() {
+function stopAudio(going) {  // going: the next recording follows in the same player, see below
   if (!audio) return;
   keepPlace();
   const a = audio, i = onAir;
   audio = onAir = null; spent = a; sleep(0);
-  a.onpause = a.onerror = null; a.pause(); a.removeAttribute('src'); a.load();
+  a.onpause = a.onerror = null;
+  // Off the screen a phone lets a player go on only if it is never emptied in between.
+  if (!going) { a.pause(); a.removeAttribute('src'); a.load(); }
   for (const c of cards) if (c.item === i && c.full) drawAudio(c);
   drawAir();
-  if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
+  if ('mediaSession' in navigator && !going) navigator.mediaSession.metadata = null;
 }
 function toggleAudio(c) {
   if (onAir === c.item) return pauseAudio();
@@ -965,7 +967,7 @@ function readyAudio(i) {
 function playAudio(i, part = null, player = null) {  // player: the one of the song before. A locked phone lets only that one go on.
   const timer = (onAir === i || player) && nap;  // the sleep timer stays when a station or the music goes on
   if (timer) nap = null;
-  stopAudio(); stopTape();
+  stopAudio(!!player && player === audio); stopTape();
   nap = timer || null;
   const a = player || (soon?.of === i ? soon : new Audio());
   soon = null;
