@@ -744,3 +744,12 @@ html[data-font=opendyslexic] body, html[data-font=opendyslexic] body * { font-fa
 #page .saved-verses small, #page .voices small { opacity:.7; }
 #page .voices button[aria-pressed=true] { font-weight:700; }
 #page .voices button[aria-pressed=true]::after { content:" ✓"; }
+/* The Bible read aloud: a chapter back or on, 15 seconds back or on, and the speed, all in the bar. */
+#tape-play, #tape-off { display:none !important; }
+#air :is(#air-b15, #air-f15, #air-speed)[hidden] { display:none; }
+#air svg text { font-size:7.500px; font-weight:700; fill:currentColor; stroke:none; text-anchor:middle; }
+#air #air-speed { width:48px; height:44px; font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; }
+#air.songs.read:not(.video) :is(#air-back, #air-b15, #air-play, #air-f15, #air-next) { order:2; width:52px; }
+#air.songs.read:not(.video) #air-speed { order:3; }
+#air.songs.read:not(.video) #air-more { flex-basis:calc(100% - 60px); padding-left:52px; text-align:center; }
+@media (max-width:350px) { #air.songs.read:not(.video) :is(#air-back, #air-b15, #air-play, #air-f15, #air-next) { width:44px; } }

@@ -1,5 +1,5 @@
 // Keeps the app and its text readable offline. The network comes first, so updates show up on the next visit.
-const CACHE = 'manna-201';
+const CACHE = 'manna-202';
 const FILES = ['./', 'style.css', 'move.js', 'scenes.js', 'taste.js', 'search.js', 'youversion.js', 'link.js', 'plans.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'fonts/figtree.woff2', 'fonts/young-serif.woff2',
   ...['gospel', 'verses', 'bible_prayers', 'author_prayers', 'hymns', 'library', 'passages', 'shorts', 'videos', 'free_music', 'radio', 'podcasts', 'proverbs'].map(f => `data/${f}.json`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' })))).then(() => self.skipWaiting())));

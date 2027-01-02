@@ -1074,7 +1074,7 @@ $('air-back').innerHTML = icon(BACK); $('air-next').innerHTML = icon(NEXT);
 const inList = i => i.kind === 'music' && !i.live;
 function airMarks() {
   const i = current();
-  $('air-acts').hidden = !i || cards[now]?.item === i && $('bible').hidden;  // its card is in view, with the same buttons
+  $('air-acts').hidden = !i || reading() && !song() || cards[now]?.item === i && $('bible').hidden;  // its card is in view, with the same buttons
   if (!i) return;
   const v = taste.votes[i.id]?.v, on = { up: v === 1, down: v === -1, save: taste.saved.includes(i.id), playlist: taste.playlist.includes(i.id) };
   for (const b of document.querySelectorAll('[data-air-do]')) {
@@ -1114,7 +1114,8 @@ function sameMarks(i) {
   airMarks();
 }
 // The Bible read aloud goes on too when the Bible is closed, and stands in the same bar.
-const reading = () => !!tape && $('bible').hidden;
+// Its controls are the bar's, also on the Bible tab. Music that plays while the reading is paused has the bar to itself.
+const reading = () => !!tape && !(tape.a.paused && audio && !audio.paused);
 function showTape() {
   if (!reading() || song()) return;
   const { a, url } = tape, on = !a.paused, b = $('air-play');
@@ -1128,8 +1129,10 @@ function drawAir() {
   airMarks();
   // The bigger player goes along to the next song, and closes when nothing is on any more.
   if (sheet.open && $('air-now')) queueMicrotask(() => { if (sheet.open && $('air-now') && $('air-now').dataset.of !== onAir?.id) onAir ? airPage() : sheet.close(); });
-  const songs = !!video || !reading() && !!onAir && inList(onAir), shape = on ? video && tube.small ? 'video' : songs ? 'songs' : 'one' : '';
-  $('air').classList.toggle('songs', songs); $('air').classList.toggle('video', shape === 'video'); $('air-video').hidden = shape !== 'video'; $('air-back').hidden = $('air-next').hidden = $('air-repeat').hidden = !songs;
+  const songs = !!video || !reading() && !!onAir && inList(onAir), read = !video && reading(), shape = on ? video && tube.small ? 'video' : songs || read ? 'songs' : 'one' : '';
+  $('air').classList.toggle('songs', songs || read); $('air').classList.toggle('read', read);
+  $('air-b15').hidden = $('air-f15').hidden = $('air-speed').hidden = !read; $('air').classList.toggle('video', shape === 'video'); $('air-video').hidden = shape !== 'video'; $('air-back').hidden = $('air-next').hidden = !songs && !read; $('air-repeat').hidden = !songs;
+  $('air-back').ariaLabel = read ? 'Previous chapter' : 'Previous song'; $('air-next').ariaLabel = read ? 'Next chapter' : 'Next song';
   $('air-more').ariaLabel = video ? tube.small ? 'Show this song full size' : 'About this song' : reading() ? 'Open the Bible here' : 'Speed and sleep timer';
   if (on) $('air-title').textContent = video ? video.title : reading() ? `${inBook(reader.book)} ${reader.chapter}` : onAir.title;
   if (reading()) showTape();
@@ -1194,7 +1197,14 @@ $('air').addEventListener('click', e => {
     else if (b?.id === 'air-off') { const away = tube.small; closeSong(); if (away) wake(); } else if (b) tube.small ? fullSong() : infoPage(song());
     return;
   }
-  if (reading()) { if (b?.id === 'air-play') playTape(); else if (b?.id === 'air-off') stopTape(); else if (b) openBible(); return; }
+  if (reading()) {
+    const id = b?.id;
+    if (id === 'air-play') playTape(); else if (id === 'air-off') stopTape(); else if (id === 'air-speed') fasterTape();
+    else if (id === 'air-b15' || id === 'air-f15') skipTape(id === 'air-b15' ? -15 : 15);
+    else if (id === 'air-back' || id === 'air-next') hopTape(id === 'air-back' ? -1 : 1);
+    else if (b) openBible();
+    return;
+  }
   if (b?.id === 'air-back') hop(-1); else if (b?.id === 'air-next') hop(1); else if (b?.id === 'air-play') pauseAudio(); else if (b?.id === 'air-off') stopAudio(); else if (b) airPage();
 });
 function keepPlace() { if (audio?.placed && !audio.ended && !onAir.live) played.place(onAir.id, audio.currentTime, audio.duration); }
@@ -2609,8 +2619,22 @@ function tapeIcon() {
 const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
 function paceTape() {
   const speed = SPEEDS.includes(reader.speed) ? reader.speed : 1;
-  $('tape-speed').textContent = `${speed}×`; $('tape-speed').ariaLabel = `Reading speed ${speed} times. Change`;
+  $('air-speed').textContent = `${speed}×`; $('air-speed').ariaLabel = `Reading speed ${speed} times. Change`;
   if (tape) tape.a.defaultPlaybackRate = tape.a.playbackRate = speed;
+}
+function fasterTape() { reader.speed = SPEEDS[(SPEEDS.indexOf(reader.speed || 1) + 1) % SPEEDS.length]; keepReader(); paceTape(); }
+function skipTape(s) { if (tape?.url && tape.a.duration) { tape.a.currentTime = Math.max(0, Math.min(tape.a.duration - .5, tape.a.currentTime + s)); follow(); } }
+// A chapter back or on. Back first starts this one over, like a song.
+async function hopTape(d) {
+  const t = tape;
+  if (d > 0) return nextTape();
+  if (t.a.currentTime > 3) return skipTape(-t.a.currentTime);
+  if (part > 0) { part--; reader.top = 0; drawChapter(); return loadTape(); }
+  const to = nextChapter(-1);
+  if (!to || !await canListen(reader.version, to[0]) || tape !== t) return;
+  [reader.book, reader.chapter] = to; reader.top = 0;
+  t.of = hereNow();
+  drawChapter(); loadTape(); drawAir();
 }
 function playTape() {
   if (tape) { tape.a.paused ? tape.a.play().catch(() => {}) : tape.a.pause(); return; }
@@ -2618,13 +2642,14 @@ function playTape() {
   const a = new Audio(SILENCE);
   tape = { a };
   a.play().catch(() => {});
-  a.onplay = () => { if (sound) setSound(false); tapeIcon(); }; a.onpause = tapeIcon;
+  a.onplay = () => { if (sound) setSound(false); tapeIcon(); drawAir(); }; a.onpause = tapeIcon;
   a.onended = () => tape?.a === a && tape.url && nextTape();
   a.ontimeupdate = () => tape?.a === a && tape.url && follow();
   a.onerror = () => { if (tape?.a === a && tape.url) tape.again ? stopTape('The recording could not play. Check your connection.') : loadTape(a.currentTime, true); };  // its address may be too old
   $('tape').hidden = false;
   paceTape();
   loadTape();
+  drawAir();
 }
 async function loadTape(at = 0, again = false) {
   const t = tape, of = t.of = hereNow(), { version, book, chapter } = reader;
@@ -2983,9 +3008,7 @@ $('bible').addEventListener('click', e => {
   if (b.id === 'plans') return plansPage();
   if (planTap(b)) return;
   if (b.id === 'listen' || b.id === 'tape-play') playTape();
-  if (b.id === 'tape-off') stopTape();
   if (b.id === 'tape-voice') voicePage();
-  if (b.id === 'tape-speed') { reader.speed = SPEEDS[(SPEEDS.indexOf(reader.speed || 1) + 1) % SPEEDS.length]; keepReader(); paceTape(); }
   if (b.dataset.turn) turnChapter(+b.dataset.turn);
   if (b.dataset.part) { part = +b.dataset.part; reader.top = 0; drawChapter(); }
   if (b.id === 'version') versionPage();
