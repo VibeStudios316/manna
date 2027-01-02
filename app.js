@@ -1855,7 +1855,7 @@ function gospelPage() {
     ? `<ul>${i.links.map(l => `<li>${l.url[0] === '#' ? `<button type="button" data-book="${esc(l.url.slice(1))}">` : `<a target="_blank" rel="noopener" href="${esc(l.url)}">`}<b>${esc(l.name)}</b><small>${esc(l.by)}</small>${l.url[0] === '#' ? '</button>' : '</a>'}</li>`).join('')}</ul>`
     : `<blockquote>${esc(i.text)}</blockquote>${isBible(i) ? `<button type="button" class="ref" data-chapter="${esc(i.ref.replace(/ (\d+):(\d+)(?:-(\d+))?$/, (_, c, a, b) => `|${c}|${a}|${b || a}`))}">${esc(i.ref)}</button>` : `<p class="by">${esc(i.source)}<span>${esc(i.ref)}</span></p>`}`)).join(''));
 }
-const CONTACT = 'ScrollManna@gmail.com';
+const CONTACT = 'hello@scrollmanna.com';
 function aboutText() {
   return `<p>Manna helps you replace doomscrolling with spiritual food. It is for anyone who wants less negative content on their phone and is seeking to grow in their relationship with Christ.</p>
     <p>Manna is free to use. There is no account to make, no subscription and no ads of our own. Videos from YouTube can show YouTube’s ads.</p>
