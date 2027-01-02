@@ -1,6 +1,4 @@
 [
-{"id": "y-w6QR_KxDibQ", "kind": "music", "theme": "praise", "video": "w6QR_KxDibQ", "title": "23", "source": "Angel", "genre": ["kids"]},
-{"id": "y-o3l-wBO_nTQ", "kind": "music", "theme": "grace", "video": "o3l-wBO_nTQ", "title": "Rhythm of Grace", "source": "Angel", "genre": ["kids"]},
 {"id": "y-mkTkLmXuQPM", "kind": "video", "theme": "gospel", "video": "mkTkLmXuQPM", "title": "Invitation from John Piper", "source": "Desiring God", "tall": true},
 {"id": "y-JaFRMaqHAdY", "kind": "video", "theme": "gospel", "video": "JaFRMaqHAdY", "title": "The Gospel in 6 Minutes -- John Piper", "source": "Desiring God"},
 {"id": "y-duJhsyAjhNg", "kind": "video", "theme": "gospel", "video": "duJhsyAjhNg", "title": "God is the Gospel", "source": "Desiring God"},
@@ -617,6 +615,8 @@
 {"id": "y-138VxrRSpmc", "kind": "music", "theme": "gospel", "video": "138VxrRSpmc", "title": "Came to My Rescue", "source": "Hillsong Worship", "genre": ["worship"]},
 {"id": "y-fAGNF8XEq18", "kind": "music", "theme": "love", "video": "fAGNF8XEq18", "title": "One Thing Remains (Live, with Kristian Stanfill)", "source": "Passion", "genre": ["worship"]},
 {"id": "y-L-9ALZrds-o", "kind": "music", "theme": "prayer", "video": "L-9ALZrds-o", "title": "Hungry (Falling on My Knees)", "source": "Kathryn Scott", "genre": ["worship"]},
+{"id": "y-w6QR_KxDibQ", "kind": "music", "theme": "praise", "video": "w6QR_KxDibQ", "title": "23", "source": "Angel", "genre": ["kids"]},
+{"id": "y-o3l-wBO_nTQ", "kind": "music", "theme": "grace", "video": "o3l-wBO_nTQ", "title": "Rhythm of Grace", "source": "Angel", "genre": ["kids"]},
 {"id": "y-AutIC8HIdI0", "kind": "video", "theme": "wisdom", "video": "AutIC8HIdI0", "title": "Reading the Bible as Meditation Literature: Psalms 1 and 2", "source": "BibleProject", "date": "2026-08-24", "added": "2026-12-31"},
 {"id": "y-tnMxHEEBpJw", "kind": "video", "theme": "grace", "video": "tnMxHEEBpJw", "title": "Surprised by Grace - Paul Tripp Ministries 20th Anniversary Documentary", "source": "Paul David Tripp", "date": "2026-12-30", "added": "2026-12-31"},
 {"id": "y-UeSb_QWtTEs", "kind": "video", "theme": "wisdom", "video": "UeSb_QWtTEs", "title": "Welcome to the Inaugural Summer Academy (Dr. Joel Woodruff)", "source": "C. S. Lewis Institute", "date": "2026-11-09", "added": "2026-12-31"},
