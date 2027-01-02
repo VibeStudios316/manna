@@ -26,7 +26,7 @@ CHANNELS = {'Desiring God', 'The Gospel Coalition', 'Gospel in Life', 'Grace to 
             'Regent College (Vancouver, BC)', 'Vision Video', 'OMF International', 'Tim Timmons', 'The Elisabeth Elliot Foundation',
             'YWAM  |  Youth with a Mission', 'PastorsStudy'}  # these two only for Corrie ten Boom's talks in videos.txt
 # Channels for scripts/music.txt only. NAMES gives the artist where the channel is called something else.
-MUSIC = {'Alan Jackson - Topic', 'Alison Krauss - Topic', 'Andrae Crouch - Topic', 'Andrew Peterson - Topic', 'Audio Adrenaline - Topic', 'Big Daddy Weave',
+MUSIC = {'Angel', 'Alan Jackson - Topic', 'Alison Krauss - Topic', 'Andrae Crouch - Topic', 'Andrew Peterson - Topic', 'Audio Adrenaline - Topic', 'Big Daddy Weave',
          'Billy Blue Records', 'Brooklyn Tabernacle Choir - Topic', 'Caroline Cobb', 'Casting Crowns', 'Celtic Worship', 'David Im', 'Ellie Holcomb',
          'Flame - Topic', 'Humble Beast', 'Jon Foreman', 'Josh Garrels - Topic', 'Josh Snodgrass', 'Kaleb Brasee', 'Keith & Kristyn Getty - Topic',
          'Keith Green - Topic', 'Mahalia Jackson - Topic', 'Malaco Gospel', 'Natalie Grant', 'Netherlands Bach Society', 'Oxford Choral Recordings',
