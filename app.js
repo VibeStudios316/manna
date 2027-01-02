@@ -447,6 +447,17 @@ function setLook(name, bg) {  // bg: the one background to keep, if any
   try { store?.setItem('manna-look', name); } catch {}
   repaint();
 }
+// With one background picked, it lies behind the feed and stays, and only what is on the cards moves.
+function behind() {
+  let el = $('behind');
+  document.body.toggleAttribute('data-still', !!oneBg);
+  if (!oneBg) return el?.remove();
+  if (!el) { el = document.createElement('div'); el.id = 'behind'; el.setAttribute('aria-hidden', 'true'); feed.before(el); }
+  const c = sceneFor(oneBg);
+  el.className = 'card' + (look === 'plain' ? ' plain' : look === 'paintings' ? ' painted' : '');
+  el.style.cssText = `--sky:${c.sky};--low:${c.low};--ink:${c.ink};--near:${c.near};--orb:${c.orb}`;
+  el.innerHTML = drawScene(stillBackdrop(look));
+}
 function repaint(same) {  // same: the pictures stay, in their colours for light or dark mode
   lastBgs = [];
   for (const c of cards) {  // new colours, without stopping what is playing
@@ -457,6 +468,7 @@ function repaint(same) {  // same: the pictures stay, in their colours for light
     if (scene) scene.outerHTML = drawScene(c.bg);
     if (c.full) (isVideo(c.item) ? dimMoon : fit)(c.el);
   }
+  behind();
   if (cards[now]) tint(cards[now]);
 }
 let looked = 0, topicsSoon = 0;  // cards seen since Manna was opened
@@ -3524,7 +3536,7 @@ $('page').addEventListener('click', e => {
   for (const i of [...played.list.map(e => e.item), ...Object.values(taste.kept).map(lapse)]) if (!all.has(i.id) || i.abbr && i.text && taste.saved.includes(i.id)) all.set(i.id, i);  // a verse saved in another version keeps its words; what has left the feed still opens from Saved and History
   const first = await shared();
   const place = !first && location.hash !== '#bible' && lastPlace();
-  $('loading').remove(); if (place) goBack(place); else { chips(); restart(first); } if (!first && !invited && fresh && !taste.asked) note('manna-topics', 'due'); opened(); setTimeout(stir, 12000); setTimeout(guide, 2500);
+  $('loading').remove(); behind(); if (place) goBack(place); else { chips(); restart(first); } if (!first && !invited && fresh && !taste.asked) note('manna-topics', 'due'); opened(); setTimeout(stir, 12000); setTimeout(guide, 2500);
   if (location.hash === '#bible') { history.replaceState(null, '', './'); openBible(); }  // back from signing in
   if (location.hash === '#plans') toPlans();  // from the New Year notification
   if (inApp) protect();

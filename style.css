@@ -117,6 +117,9 @@ h1, h2, .big, header strong { font-family:"Young Serif", Georgia, serif; font-we
 #feed::-webkit-scrollbar, #kinds::-webkit-scrollbar { display:none; }
 #loading { padding:40vh 24px 0; text-align:center; }
 .card { position:relative; height:100%; scroll-snap-align:start; scroll-snap-stop:always; overflow:hidden; color:var(--ink); background:linear-gradient(var(--sky) 45%, var(--low)); display:flex; justify-content:center; }
+#behind { position:absolute; inset:0; pointer-events:none; }
+body[data-still] #feed .card { background:none; box-shadow:none; }
+body[data-still] #feed .card::after, body[data-still] #feed .card > .scene { display:none; }
 .scene svg { stroke:none; }  /* a drawing inside a drawing, as in the lake */
 .scene { position:absolute; inset:auto 0 40px; width:100%; height:36%; stroke:none; overflow:visible; }
 .card::after { content:""; position:absolute; inset:auto 0 0; height:41px; background:var(--near); }  /* the ground under the hills */
