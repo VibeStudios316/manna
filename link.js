@@ -53,7 +53,7 @@ const Link = {
     out.marked = Object.fromEntries(Object.entries(by(bible?.saved, x => x?.id)).map(([id, i]) => [id, Link.bare(i)]));
     out.kept = Object.fromEntries(Object.entries(stored(store, 'manna-kept') || {}).map(([id, i]) => [id, Link.bare(i)]));
     out.played = by(stored(store, 'manna-played'), e => e?.item?.id);
-    for (const k of ['manna-mode', 'manna-look']) if (store.getItem(k)) out[k] = store.getItem(k);
+    for (const k of ['manna-mode', 'manna-look', 'manna-still']) if (store.getItem(k)) out[k] = store.getItem(k);
     return out;
   },
   put(store, all) {
@@ -66,7 +66,7 @@ const Link = {
     save('manna-bible', { ...bible, ...rest, ...(Array.isArray(place) && { book: place[0], chapter: place[1], ...((place[0] !== bible.book || place[1] !== bible.chapter) && { top: 0 }) }), saved: Object.entries(all.marked || {}).map(([id, i]) => whole(i, words[id])) });
     save('manna-kept', Object.fromEntries(Object.entries(all.kept || {}).map(([id, i]) => [id, whole(i, kept[id])])));
     save('manna-played', Object.values(all.played || {}).sort((a, b) => b.when - a.when));
-    for (const k of ['manna-mode', 'manna-look']) if (typeof all[k] === 'string') save(k, all[k]);
+    for (const k of ['manna-mode', 'manna-look', 'manna-still']) if (typeof all[k] === 'string') save(k, all[k]);
   },
 
   // ---------- bringing two devices together ----------

@@ -137,6 +137,15 @@ LOOKS.paintings = { name: 'Paintings', colors: Object.values(ART).map(a => a.col
 const partOfDay = (d = new Date()) => { const h = d.getHours(); return h < 5 || h >= 21 ? 'night' : h < 10 ? 'morning' : h < 17 ? 'day' : 'evening'; };
 let look = 'landscapes';
 try { const l = localStorage.getItem('manna-look'); if (Object.hasOwn(LOOKS, l)) look = l; } catch {}
+// One background for every card, if the person picked one in Settings: { theme, place, hue, seed }.
+let oneBg = null;
+const knownStill = s => !!s && Object.hasOwn(LOOKS, s.theme) && !!LOOKS[s.theme].colors[s.hue] && (Array.isArray(LOOKS[s.theme].places) ? LOOKS[s.theme].places.includes(s.place) : Object.hasOwn(LOOKS[s.theme].places, s.place));
+function setStill(s) {
+  oneBg = knownStill(s) ? { theme: s.theme, place: s.place, hue: +s.hue, seed: 11 } : null;
+  try { oneBg ? localStorage.setItem('manna-still', JSON.stringify(oneBg)) : localStorage.removeItem('manna-still'); } catch {}
+}
+try { const s = JSON.parse(localStorage.getItem('manna-still')); if (knownStill(s) && s.theme === look) oneBg = s; } catch {}
+const stillBackdrop = theme => oneBg?.theme === theme && { place: oneBg.place, hue: oneBg.hue, seed: oneBg.seed };
 const isDark = () => document.documentElement.dataset.mode === 'dark';
 
 // A colour between two others, k of the way from the first.
@@ -160,6 +169,7 @@ function backdrops(theme, time) {
 }
 // A backdrop for the next card: other colours than the last card, and a place and colours not seen for a while.
 function backdrop(before = [], theme = look, time = partOfDay()) {
+  if (stillBackdrop(theme)) return stillBackdrop(theme);
   const last = before.at(-1), used = before.slice(-4);
   let list = backdrops(theme, time);
   for (const test of [b => !last || b.hue !== last.hue, b => !last || theme === 'paintings' || apart(b, last, theme) > 38, b => !last || b.place !== last.place, b => used.every(u => u.hue !== b.hue), b => used.slice(-3).every(u => u.place !== b.place)])
@@ -168,6 +178,7 @@ function backdrop(before = [], theme = look, time = partOfDay()) {
 }
 // The backdrop of the day's verse, the same all day. drawScene gives it rays of light. Real art can take its place here.
 function dayBackdrop(day, theme = look, time = partOfDay()) {
+  if (stillBackdrop(theme)) return stillBackdrop(theme);
   const list = backdrops(theme, time), n = Math.round(Date.parse(day) / 864e5);
   return { ...list[n * 389 % list.length], seed: n * 7919, daily: day };
 }
@@ -380,4 +391,4 @@ function drawScene(b, theme = look, shape = innerWidth / (innerHeight * .36)) {
     : `<g fill="${c.orb}" opacity="${night ? .07 : .2}">${Array.from({ length: 16 }, (_, i) => { const a = (i + .5) * Math.PI / 8, v = i % 2 ? .07 : .12, near = night ? 90 : 0; return `<path d="M${x + Math.cos(a - v) * near} ${y + Math.sin(a - v) * near}L${x + Math.cos(a + v) * near} ${y + Math.sin(a + v) * near}L${x + Math.cos(a + v) * 1600} ${y + Math.sin(a + v) * 1600}L${x + Math.cos(a - v) * 1600} ${y + Math.sin(a - v) * 1600}Z"/>`; }).join('')}</g>`;
   return `<svg class="scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${sky}${rays}${picture}</svg>`;
 }
-if (typeof module !== 'undefined') module.exports = { ART, partOfDay, dayBackdrop, LOOKS, sceneFor, backdrop, apart, drawScene };
+if (typeof module !== 'undefined') module.exports = { setStill, ART, partOfDay, dayBackdrop, LOOKS, sceneFor, backdrop, apart, drawScene };

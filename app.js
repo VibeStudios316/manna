@@ -441,8 +441,9 @@ function setMode(dark) {
   try { store?.setItem('manna-mode', dark ? 'dark' : 'light'); } catch {}
   repaint(true);
 }
-function setLook(name) {
+function setLook(name, bg) {  // bg: the one background to keep, if any
   look = name;
+  setStill(bg && { ...bg, theme: name });
   try { store?.setItem('manna-look', name); } catch {}
   repaint();
 }
@@ -2233,6 +2234,19 @@ function artPage() {
   open(`<h1>Paintings</h1><p>All are from the Smithsonian American Art Museum, which shares them for free use (CC0). They change with the time of day.</p>${Object.entries({ morning: 'Morning', day: 'Day', evening: 'Evening', night: 'Night' }).map(([t, name]) =>
     `<h3>${name}</h3>${Object.values(ART).filter(a => a.times.split(' ')[0] === t).map(a => `<p><a target="_blank" rel="noopener" href="https://americanart.si.edu/collections/search/artwork/?id=${a.link}">${esc(a.title)}</a><br>${esc(a.by)}${a.year ? `, ${a.year}` : ''}</p>`).join('')}`).join('')}`);
 }
+// One still background for every card: any painting or drawing, and for a drawing its colours too.
+const DRAWN = () => Object.entries(LOOKS).filter(([k]) => k !== 'paintings').flatMap(([theme, { places }]) => (Array.isArray(places) ? places.map((p, i) => [p, theme === 'plain' ? 0 : i]) : Object.entries(places).map(([p, hues]) => [p, hues[0]])).map(([place, hue]) => ({ theme, place, hue, seed: 11 })));
+function stillPage() {
+  const tile = (b, name) => {
+    const c = sceneFor(b, b.theme), on = oneBg?.theme === b.theme && oneBg.place === b.place && oneBg.hue === b.hue;
+    return `<button type="button" data-still="${b.theme}|${b.place}|${b.hue}" aria-pressed="${on}" aria-label="${esc(name)}"><i style="background:linear-gradient(${c.sky} 45%,${c.low})">${b.theme === 'plain' ? '' : drawScene(b, b.theme, 1).replace('decoding="async"', 'decoding="async" loading="lazy"')}</i></button>`;
+  };
+  const grid = (list) => `<div class="looks">${list.join('')}</div>`;
+  const colours = oneBg && oneBg.theme !== 'paintings' ? `<h2>Colors</h2>${grid(LOOKS[oneBg.theme].colors.map((_, hue) => tile({ ...oneBg, hue }, `Color ${hue + 1}`)))}` : '';
+  open(`<h1>Still background</h1><p>The one you pick stays behind every card.</p><p><button type="button" class="more" data-still="" aria-pressed="${!oneBg}">Change with every card</button></p>${colours}
+    <h2>Drawings</h2>${grid(DRAWN().map((b, n) => tile(b, `Drawing ${n + 1}`)))}
+    <h2>Paintings</h2>${grid(Object.entries(ART).map(([place, a], hue) => tile({ theme: 'paintings', place, hue, seed: 11 }, a.title)))}`);
+}
 function settingsPage() { open(`<h1>Settings</h1>${settingsList()}`); }
 // Letters that are easier to read for some: kept on this device.
 const FONTS = [['', 'Standard'], ['atkinson', 'Atkinson Hyperlegible'], ['opendyslexic', 'OpenDyslexic']];
@@ -2246,6 +2260,7 @@ function settingsList() {
       const b = { place: Array.isArray(l.places) ? l.places[0] : Object.keys(l.places)[0], hue: 0, seed: 11 }, c = sceneFor(b, k);
       return `<label><input type="radio" name="look" value="${k}" ${k === look ? 'checked' : ''}><i style="background:linear-gradient(${c.sky} 45%,${c.low})">${drawScene(b, k)}</i>${l.name}</label>`;
     }).join('')}</div>
+    <p><button type="button" class="more" id="still-too">Keep one still background</button></p>
     <p id="art-too"${look === 'paintings' ? '' : ' hidden'}><button type="button" class="more">See the list of paintings</button></p>
     <h2>Font</h2><div class="topics" role="radiogroup" aria-label="Font">${FONTS.map(([k, n]) => `<label class="switch"><input type="radio" name="font" value="${k}" ${k === (document.documentElement.dataset.font || '') ? 'checked' : ''}> <span data-sample="${k}">${n}</span></label>`).join('')}</div>
     <h2>Videos</h2><label class="switch"><input type="checkbox" id="autoplay" ${taste.autoplay ? 'checked' : ''}> Play videos automatically</label>
@@ -2300,6 +2315,11 @@ $('page').addEventListener('click', e => {
   if (b.id === 'allow-marks') signIn();
   if (b.id === 'sign-out') { yv.signOut(); sheet.close(); drawChapter(); toast('Signed out. Your highlights stay on this device.'); }
   if (e.target.closest('#art-too button')) artPage();
+  if (b.id === 'still-too') stillPage();
+  if (b.dataset.still !== undefined) {
+    const [theme, place, hue] = b.dataset.still.split('|'), top = sheet.scrollTop;
+    setLook(theme || look, theme ? { place, hue: +hue } : null); stillPage(); sheet.scrollTop = top;
+  }
   if (e.target.id === 'books-too') booksPage();
   if (e.target.id === 'reset') { taste.reset(); decks.clear(); profileAgain(); rethink(); toast('The feed has forgotten your likes'); }
 });

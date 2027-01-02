@@ -512,6 +512,8 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 .looks i::after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px #0002; }
 .looks .scene { bottom:0; height:82%; }
 .looks input:checked + i { box-shadow:0 0 0 3px var(--paper), 0 0 0 6px var(--pen); }
+div.looks button { display:grid; padding:0; border:0; background:none; cursor:pointer; }
+.looks button[aria-pressed=true] i { box-shadow:0 0 0 3px var(--paper), 0 0 0 6px var(--pen); }
 .looks input:focus-visible + i { outline:3px solid var(--pen); outline-offset:8px; }
 
 /* The four parts of the Profile page, which open and close */
