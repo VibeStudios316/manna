@@ -2521,7 +2521,7 @@ async function drawChapter(from = 0, to = 0, instead = '') {  // instead: why th
   $('bar').querySelector('[data-turn="1"]').disabled = !next;
   const head = `${from && lastSearch ? '<p><button type="button" class="more" id="results-back">Back to search</button></p>' : ''}<h1 dir="auto">${esc(inBook(book))} ${n}</h1>
     <p class="how"><button type="button" id="listen" hidden></button><button type="button" id="version" aria-label="Version: ${esc(version.abbr)}, ${esc(version.title)}. Change">Version: ${esc(version.abbr)}</button><button type="button" id="plans">${activePlans().length ? 'My plan' : 'Reading plans'}</button>${yv.key ? `<button type="button" id="account">${yv.user ? 'YouVersion account' : 'Sign in with YouVersion'}</button>` : ''}</p>`;
-  const planned = planFoot(book, n), before = nextChapter(-1), end = `${planned}<div class="end">${before ? `<button type="button" class="more" data-turn="-1">← ${esc(niceBook(before[0]))} ${before[1]}</button>` : ''}${next && !planned.includes(`data-read="${esc(next[0])}|${next[1]}|`) ? `<button type="button" class="more" data-turn="1">${esc(niceBook(next[0]))} ${next[1]} →</button>` : ''}</div><div class="end"><a class="more" target="_blank" rel="noopener" href="${esc(blueLetter(book, n))}">Study in Blue Letter Bible</a></div><small>${esc(version.title)}. ${PUBLISHERS.reduce((t, [name, , url]) => t.replace(name, w => `<a target="_blank" rel="noopener" href="${url}">${w}</a>`), esc(version.copyright))}${version.api ? ` The text comes from ${VIA}.` : ''}</small>`;
+  const planned = planFoot(book, n), before = nextChapter(-1), end = `${planned}<div class="end"><button type="button" class="more" id="read-mark"></button></div><div class="end">${before ? `<button type="button" class="more" data-turn="-1">← ${esc(niceBook(before[0]))} ${before[1]}</button>` : ''}${next && !planned.includes(`data-read="${esc(next[0])}|${next[1]}|`) ? `<button type="button" class="more" data-turn="1">${esc(niceBook(next[0]))} ${next[1]} →</button>` : ''}</div><div class="end"><a class="more" target="_blank" rel="noopener" href="${esc(blueLetter(book, n))}">Study in Blue Letter Bible</a></div><small>${esc(version.title)}. ${PUBLISHERS.reduce((t, [name, , url]) => t.replace(name, w => `<a target="_blank" rel="noopener" href="${url}">${w}</a>`), esc(version.copyright))}${version.api ? ` The text comes from ${VIA}.` : ''}</small>`;
   const pieces = parts(version, code(book, n));
   if (from) part = Math.max(0, pieces.findIndex(([a, b]) => from >= a && from <= b)); else if (partOf !== hereNow()) part = 0;
   partOf = hereNow();
@@ -2543,7 +2543,9 @@ async function drawChapter(from = 0, to = 0, instead = '') {  // instead: why th
   const title = v => { const t = titled?.get(`${book} ${n}:${v.verse}`); return t ? t.split(' / ').map(x => `<h2 class="section">${esc(x)}</h2>`).join('') : ''; };
   $('chapter').innerHTML = head + (instead && `<p class="instead">${esc(instead)} <button type="button" class="info" id="once-more">Try again</button></p>`)
     + rows.map(v => title(v) + `<p class="line${v.verse >= from && v.verse <= to ? ' marked' : ''}" data-verse="${v.verse}" role="button" tabindex="0" aria-pressed="false" lang="${esc(version.tag || 'en')}" dir="auto"><sup>${v.verse}</sup>${esc(v.text)}</p>`).join('') + footnotes(rows) + (more && `<div class="end">${more}</div>`) + end;
-  paint(); offerTape();
+  paint(); offerTape(); readButton();
+  if (seen.of !== hereNow()) seen = { of: hereNow(), at: Date.now(), by: false };
+  clearTimeout(readSoon); readSoon = setTimeout(seeEnd, Math.max(0, seen.at + 20e3 - Date.now()) + 100);
   const at = from && $('chapter').querySelector(`[data-verse="${from}"]`);
   if (at) at.scrollIntoView({ block: 'center' }); else $('bible').scrollTop = top;
   syncMarks();
@@ -2643,7 +2645,7 @@ function playTape() {
   tape = { a };
   a.play().catch(() => {});
   a.onplay = () => { if (sound) setSound(false); tapeIcon(); drawAir(); }; a.onpause = tapeIcon;
-  a.onended = () => tape?.a === a && tape.url && nextTape();
+  a.onended = () => { if (tape?.a !== a || !tape.url) return; if (lastPart()) markRead(reader.book, reader.chapter); nextTape(); };
   a.ontimeupdate = () => tape?.a === a && tape.url && follow();
   a.onerror = () => { if (tape?.a === a && tape.url) tape.again ? stopTape('The recording could not play. Check your connection.') : loadTape(a.currentTime, true); };  // its address may be too old
   $('tape').hidden = false;
@@ -2693,26 +2695,28 @@ function stopTape(why) {
   if (why) toast(why);
 }
 // Marks the verse that is being read, and keeps it in view unless the person has just scrolled.
+// Only some recordings say when each verse is read. For the others it is judged from the length of the verses, so the mark
+// can run a little ahead or behind.
+function judged(lines, part) {
+  const sizes = [...lines].map(p => p.textContent.length), lead = 40;  // the reader names the chapter first
+  let at = part * (lead + sizes.reduce((a, b) => a + b, 0)) - lead, k = 0;
+  while (k < sizes.length - 1 && at >= sizes[k]) at -= sizes[k++];
+  return at < 0 ? null : lines[k];
+}
 function follow() {
   showTape();
-  const { a, timings } = tape, bar = $('tape').querySelector('input');
+  const { a, timings, url } = tape, bar = $('tape').querySelector('input');
   if (a.duration) { bar.value = 1000 * a.currentTime / a.duration; $('tape').querySelector('output').textContent = clock(a.currentTime); }
   if (tape.again && a.currentTime > 30 && !a.paused) tape.again = false;
   const spoken = timings.filter(([, , from, to]) => a.currentTime >= from && a.currentTime < to);
-  for (const p of $('chapter').querySelectorAll('.line')) {
-    const on = spoken.some(([from, to]) => +p.dataset.verse >= from && +p.dataset.verse <= to);
+  const lines = $('chapter').querySelectorAll('.line'), guess = !timings.length && url && a.duration ? judged(lines, a.currentTime / a.duration) : null;
+  for (const p of lines) {
+    const on = p === guess || spoken.some(([from, to]) => +p.dataset.verse >= from && +p.dataset.verse <= to);
     if (on === p.classList.contains('spoken')) continue;
     p.classList.toggle('spoken', on);
     if (!on || a.paused || picked.size || reader.still || Date.now() - handled < 6000) continue;
     p.scrollIntoView({ block: 'center', behavior: still.matches ? 'auto' : 'smooth' });
   }
-  // A recording without verse times: the page keeps pace with how far the reading is.
-  if (timings.length || !a.duration || a.paused || picked.size || reader.still || Date.now() - handled < 6000) return;
-  const lines = $('chapter').querySelectorAll('.line');
-  if (!lines.length) return;
-  const box = $('bible'), top = lines[0].getBoundingClientRect().top, end = lines[lines.length - 1].getBoundingClientRect().bottom;
-  const by = top + (end - top) * a.currentTime / a.duration - innerHeight * .45;
-  if (Math.abs(by) > 30 && (by > 0 || box.scrollTop > 0)) box.scrollBy({ top: by, behavior: still.matches ? 'auto' : 'smooth' });
 }
 $('tape').querySelector('input').oninput = e => { if (tape?.url && tape.a.duration) { tape.a.currentTime = tape.a.duration * e.target.value / 1000; follow(); } };
 for (const t of ['touchmove', 'wheel', 'keydown']) $('bible').addEventListener(t, () => { handled = Date.now(); }, { passive: true });
@@ -2831,15 +2835,43 @@ function turnChapter(d) {
   drawChapter();
   if (!still.matches) $('chapter').animate({ transform: [`translateX(${d * 60}px)`, 'none'], opacity: [0, 1] }, { duration: 180, easing: 'ease-out' });
 }
+// A small bar under each book that has been started, and a tick once all of it is read.
+function bookBar(k) {
+  const n = readIn(k), all = chaptersIn(k);
+  return !n ? '' : `${n === all ? ' ✓' : ''}<i style="--read-part:${Math.round(100 * n / all)}%"></i><span class="unseen">, ${n} of ${all} chapters read</span>`;
+}
 function chooseBook() {
-  const list = (a, b) => `<div class="books">${search.books.slice(a, b).filter(k => !reader.version.shelf || shelf(k)).map(k => `<button type="button" data-book="${esc(k)}" ${k === reader.book ? 'aria-current="true"' : ''}>${esc(niceBook(k))}</button>`).join('')}</div>`;
-  open(`${bibleTabs('books')}<h1>Books</h1>${/<button/.test(list(0, 39)) ? `<h3>Old Testament</h3>${list(0, 39)}` : ''}<h3>New Testament</h3>${list(39)}`);
+  const list = (a, b) => `<div class="books">${search.books.slice(a, b).filter(k => !reader.version.shelf || shelf(k)).map(k => `<button type="button" data-book="${esc(k)}" ${k === reader.book ? 'aria-current="true"' : ''}>${esc(niceBook(k))}${bookBar(k)}</button>`).join('')}</div>`;
+  const total = search.books.reduce((t, k) => t + chaptersIn(k), 0), done = search.books.reduce((t, k) => t + readIn(k), 0);
+  open(`${bibleTabs('books')}<h1>Books</h1><p class="read-all"><progress max="${total}" value="${done}" aria-label="Chapters read"></progress><small>${done.toLocaleString('en')} of ${total.toLocaleString('en')} chapters read</small></p>${/<button/.test(list(0, 39)) ? `<h3>Old Testament</h3>${list(0, 39)}` : ''}<h3>New Testament</h3>${list(39)}`);
 }
 function chooseChapter(book) {
   const n = chaptersIn(book);
   if (n === 1) return openBible(book, 1);
-  open(`<button type="button" class="more" id="all-books">All books</button><h2>${esc(niceBook(book))}</h2><div class="numbers">${Array.from({ length: n }, (_, k) => `<button type="button" data-chapter="${esc(book)}|${k + 1}" ${book === reader.book && k + 1 === reader.chapter ? 'aria-current="true"' : ''}>${k + 1}</button>`).join('')}</div>`);
+  open(`<button type="button" class="more" id="all-books">All books</button><h2>${esc(niceBook(book))}</h2><div class="numbers">${Array.from({ length: n }, (_, k) => `<button type="button" data-chapter="${esc(book)}|${k + 1}" ${hasRead(book, k + 1) ? `class="done" aria-label="${k + 1}, read"` : ''} ${book === reader.book && k + 1 === reader.chapter ? 'aria-current="true"' : ''}>${k + 1}</button>`).join('')}</div>`);
 }
+// What has been read, as { 'John|3': 1 }. A chapter counts once its end has been in view (after long enough to have read some of it),
+// or once its recording has played to the end. Nothing has to be ticked.
+if (!reader.read || typeof reader.read !== 'object') reader.read = {};
+const hasRead = (book, n) => !!reader.read[`${book}|${n}`];
+const readIn = book => Array.from({ length: chaptersIn(book) }, (_, k) => k + 1).filter(n => hasRead(book, n)).length;
+const lastPart = () => part + 1 >= Math.max(1, parts(reader.version, code(reader.book, reader.chapter)).length);
+let seen = { of: '', at: 0, by: false }, readSoon = 0;  // by: unticked by hand here, so leave it
+function markRead(book, n, on = true) {
+  if (on === hasRead(book, n)) return;
+  if (on) reader.read[`${book}|${n}`] = 1; else delete reader.read[`${book}|${n}`];
+  keepReader(); readButton();
+}
+function readButton() {
+  const b = $('read-mark'), on = hasRead(reader.book, reader.chapter);
+  if (b) { b.textContent = '✓ Read'; b.ariaLabel = 'Read. Tap if you have not read it'; b.style.visibility = on ? '' : 'hidden'; }  // it keeps its place, which seeEnd() looks for
+}
+function seeEnd() {
+  const b = $('read-mark');
+  if (!b || $('bible').hidden || sheet.open || document.hidden || seen.by || seen.of !== hereNow() || !lastPart() || Date.now() - seen.at < 20e3) return;
+  if (b.getBoundingClientRect().top < innerHeight) markRead(reader.book, reader.chapter);
+}
+$('bible').addEventListener('scroll', () => seeEnd(), { passive: true });
 // Reading plans, see plans.js.
 const planCache = {};
 const planDays = id => planCache[id] ||= Plans.days(id, search.verses);
@@ -3009,6 +3041,7 @@ $('bible').addEventListener('click', e => {
   if (planTap(b)) return;
   if (b.id === 'listen' || b.id === 'tape-play') playTape();
   if (b.id === 'tape-voice') voicePage();
+  if (b.id === 'read-mark') { seen.by = true; markRead(reader.book, reader.chapter, false); }
   if (b.dataset.turn) turnChapter(+b.dataset.turn);
   if (b.dataset.part) { part = +b.dataset.part; reader.top = 0; drawChapter(); }
   if (b.id === 'version') versionPage();
