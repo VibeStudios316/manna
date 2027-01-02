@@ -1869,7 +1869,7 @@ function aboutText() {
     <details class="fine"><summary>Privacy details</summary>
     <p>If you link devices, our server keeps a locked copy that only your code opens.</p>
     <p>For the daily reminder we keep your notification address, time and time zone until you switch it off or leave it unused for over a year.</p>
-    <p>We count visits without knowing who you are. API.Bible counts NLT, NKJV and CSB chapters with a random number.</p>
+    <p>Google Analytics measures visits and may use cookies. Our own visit count does not know who you are. API.Bible counts NLT, NKJV and CSB chapters with a random number.</p>
     <p>To stop abuse, our server keeps a scrambled form of your network address for up to a day.</p>
     <p>Videos, podcasts and Bible versions come from other services, such as YouTube, which can see your network address, as with any website.</p>
     </details>

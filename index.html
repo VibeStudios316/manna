@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The only places this page may load anything from. https://scrollmanna.com is for an app saved at the old address, see sw.js. test/safety.test.js checks the fingerprints. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://scrollmanna.com https://www.youtube.com https://www.youtube-nocookie.com 'sha256-ggdJvRBT2vCAlhyhX9HSUAXNjDmjONNpNU9q6yC5uLU=' 'sha256-pNXiBFb7We8cVe28eamAzBtYmvbPDNpZi+y4xCAf9aE='; style-src 'self' https://scrollmanna.com 'unsafe-inline'; font-src 'self' https://scrollmanna.com; img-src 'self' https://scrollmanna.com data: https://i.ytimg.com; media-src https: data: blob:; connect-src 'self' https://scrollmanna.com https://manna-reminder.scrollmanna.workers.dev https://manna-esv.scrollmanna.workers.dev https://manna-apibible.scrollmanna.workers.dev https://fums.api.bible https://api.youversion.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://www.youtube.com; manifest-src 'self' https://scrollmanna.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://scrollmanna.com https://www.youtube.com https://www.youtube-nocookie.com https://www.googletagmanager.com 'sha256-ggdJvRBT2vCAlhyhX9HSUAXNjDmjONNpNU9q6yC5uLU=' 'sha256-pNXiBFb7We8cVe28eamAzBtYmvbPDNpZi+y4xCAf9aE='; style-src 'self' https://scrollmanna.com 'unsafe-inline'; font-src 'self' https://scrollmanna.com; img-src 'self' https://scrollmanna.com data: https://i.ytimg.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; media-src https: data: blob:; connect-src 'self' https://scrollmanna.com https://manna-reminder.scrollmanna.workers.dev https://manna-esv.scrollmanna.workers.dev https://manna-apibible.scrollmanna.workers.dev https://fums.api.bible https://api.youversion.com https://www.youtube.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src https://www.youtube-nocookie.com https://www.youtube.com; manifest-src 'self' https://scrollmanna.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Scroll Manna: a Bible scrolling app instead of social media</title>
 <link rel="canonical" href="https://scrollmanna.com/">
 <!-- The name for search results. In the app and on home screens it is Manna. -->
@@ -129,5 +129,6 @@
 <script src="link.js"></script>
 <script src="plans.js"></script>
 <script src="app.js"></script>
+<script src="tag.js"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.googletagmanager.com; connect-src https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; style-src 'self'; img-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; font-src 'self'">
 <title>Scroll Manna: a free Bible scrolling app and social media alternative</title>
 <meta name="description" content="Scroll Manna is a free Christian web app: an endless feed of Bible verses, prayers, devotionals, music and short videos, and the whole Bible. No account or subscription.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -52,12 +52,13 @@
 <details><summary>Privacy details</summary>
 <p>If you link devices, our server keeps a locked copy that only your code opens.</p>
 <p>For the daily reminder we keep your notification address, time and time zone until you switch it off or leave it unused for over a year.</p>
-<p>We count visits without knowing who you are. API.Bible counts NLT, NKJV and CSB chapters with a random number.</p>
+<p>Google Analytics measures visits and may use cookies. Our own visit count does not know who you are. API.Bible counts NLT, NKJV and CSB chapters with a random number.</p>
 <p>To stop abuse, our server keeps a scrambled form of your network address for up to a day.</p>
 <p>Videos, podcasts and Bible versions come from other services, such as YouTube, which can see your network address, as with any website.</p>
 </details>
 <p><a class="go" href="./">Try Manna now</a></p>
 <p><small>© 2026 ScrollManna. All rights reserved.</small></p>
 </main>
+<script src="tag.js"></script>
 </body>
 </html>
