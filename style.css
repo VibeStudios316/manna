@@ -704,7 +704,11 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 /* Music keeps its picker on the card, where the kinds of music and the radio are chosen. */
 [data-calm] .card.music .kind button, [data-calm] .card.song .kind button { display:flex; }
 /* Repeat stands in the corner across from the X, and in the small video player between the thumbs and the heart's column. */
-#air #air-repeat[hidden] { display:none; }
+#air #air-repeat[hidden], #air #air-cast[hidden] { display:none; }
+#air #air-cast { width:44px; }
+#air #air-cast svg { width:22px; height:22px; }
+#air.songs:not(.video) #air-cast { order:-1; height:44px; }
+#air.songs:not(.video):has(#air-cast:not([hidden])) #air-more { flex-basis:calc(100% - 150px); padding-left:0; }
 #air #air-repeat svg { width:22px; height:22px; opacity:.6; }
 #air #air-repeat[aria-pressed=true] { background:var(--near); color:var(--orb); border-radius:50%; }
 #air #air-repeat[aria-pressed=true] svg { opacity:1; }
@@ -713,6 +717,7 @@ dialog.guide { height:fit-content; max-height:94dvh; padding-top:20px; padding-b
 #air.songs.video #air-repeat { position:relative; z-index:1; grid-area:3 / 3 / 5 / 4; align-self:center; width:38px; height:38px; }
 #air.songs.video #air-acts { column-gap:68px; }
 @media (max-height:620px) { #air.songs:not(.video) #air-repeat { order:0; width:40px; } }
+@media (max-height:620px) { #air.songs:not(.video) #air-cast { order:0; width:40px; } }
 .tabs2 { margin:0 0 14px; }
 .plans { list-style:none; margin:0 0 8px; padding:0; display:grid; gap:8px; }
 #page .plans button { width:100%; text-align:left; padding:12px 16px; border-radius:16px; background:var(--tint); display:grid; gap:2px; }

@@ -1139,6 +1139,8 @@ function drawAir() {
   const songs = !!video || !reading() && !!onAir && inList(onAir), read = !video && reading(), shape = on ? video && tube.small ? 'video' : songs || read ? 'songs' : 'one' : '';
   $('air').classList.toggle('songs', songs || read); $('air').classList.toggle('read', read);
   $('air-b15').hidden = $('air-f15').hidden = $('air-speed').hidden = !read; $('air').classList.toggle('video', shape === 'video'); $('air-video').hidden = shape !== 'video'; $('air-back').hidden = $('air-next').hidden = !songs && !read; $('air-repeat').hidden = !songs;
+  // AirPlay is only in Apple's browsers, and here only for the recordings that Manna plays itself.
+  $('air-cast').hidden = !(window.WebKitPlaybackTargetAvailabilityEvent && !video && !read && onAir?.kind === 'music');
   $('air-back').ariaLabel = read ? 'Previous chapter' : 'Previous song'; $('air-next').ariaLabel = read ? 'Next chapter' : 'Next song';
   $('air-more').ariaLabel = video ? tube.small ? 'Show this song full size' : 'About this song' : reading() ? 'Open the Bible here' : 'Speed and sleep timer';
   if (on) $('air-title').textContent = video ? video.title : reading() ? `${inBook(reader.book)} ${reader.chapter}` : onAir.title;
@@ -1149,6 +1151,11 @@ function drawAir() {
   if (old === 'video' || shape === 'video') for (const c of cards) if (c.full && c.item.kind === 'devotional') fill(c);  // more or fewer words fit
   refit();
 }
+$('air-cast').addEventListener('click', () => {
+  if (!audio?.webkitShowPlaybackTargetPicker) return;
+  if (!audio.isConnected) document.body.append(audio);  // the list of speakers opens for a player that is on the page
+  audio.webkitShowPlaybackTargetPicker();
+});
 // The sleep timer.
 function sleep(minutes) {
   clearTimeout(nap?.timer);
@@ -1173,6 +1180,9 @@ $('page').addEventListener('click', e => {
   const go = e.target.closest('[data-air-go]')?.dataset.airGo;
   if (go && onAir) return go === 'play' ? pauseAudio() : hop(go === 'next' ? 1 : -1);
   if (about) return infoPage(all.get(about));
+  if (e.target.closest('[data-catalog]')) return catalogPage();
+  const picked = e.target.closest('[data-singer]')?.dataset.singer;
+  if (picked) return artistPage(picked);
   if (e.target.dataset.do === 'artist') return artistPage(e.target.textContent);
   if (e.target.dataset.do === 'author') return authorPage(e.target.textContent);
   const card = e.target.closest('[data-card]')?.dataset.card;
@@ -1649,7 +1659,19 @@ const by = name => items.filter(i => i.kind === 'music' && !i.live && !i.links &
 function artistPage(name) {
   const songs = by(name).sort((a, b) => a.title.localeCompare(b.title)), list = taste.adfree ? songs.filter(i => i.audio) : songs, n = songs.length - list.length;
   open(`<h1>${esc(name)}</h1><p>${list.length === 1 ? 'One song' : `${list.length} songs`} in Manna.${n ? ` ${n} more ${n === 1 ? 'is' : 'are'} left out while “ad-free” is on.` : ''}</p>
-    <ul>${list.map(i => `<li><button type="button" data-open="${esc(i.id)}">${esc(i.title)}<small>${esc([sameName(i.source) === sameName(name) ? '' : i.source, i.genre?.map(g => GENRES[g]).filter(Boolean).join(', '), i.audio ? 'No ads' : ''].filter(Boolean).join(' · '))}</small></button></li>`).join('')}</ul>`);
+    <ul>${list.map(i => `<li><button type="button" data-open="${esc(i.id)}">${esc(i.title)}<small>${esc([sameName(i.source) === sameName(name) ? '' : i.source, i.genre?.map(g => GENRES[g]).filter(Boolean).join(', '), i.audio ? 'No ads' : ''].filter(Boolean).join(' · '))}</small></button></li>`).join('')}</ul><p><button type="button" class="more" data-catalog>Artist catalog</button></p>`);
+}
+// Every artist with free songs, which have no ads. A tap opens all their songs.
+function catalogPage() {
+  const artists = new Map();  // name as compared -> [name as written, songs]
+  for (const i of items) {
+    if (i.kind !== 'music' || !i.audio || i.live || i.links || taste.votes[i.id]?.v < 0) continue;
+    const key = sameName(i.source), row = artists.get(key) || artists.set(key, [i.source, 0]).get(key);
+    row[1]++;
+  }
+  const list = [...artists.values()].sort((a, b) => a[0].localeCompare(b[0]));
+  open(`<h1>Artist catalog</h1><p>${list.length} artists with free songs, which have no ads.</p>
+    <ul>${list.map(([name, n]) => `<li><button type="button" data-singer="${esc(name)}">${esc(name)}<small>${n === 1 ? 'One song' : `${n} songs`}</small></button></li>`).join('')}</ul>`);
 }
 // Everything by one author. A tap brings it into the feed, where it can be liked, saved and shared.
 function authorPage(name) {
