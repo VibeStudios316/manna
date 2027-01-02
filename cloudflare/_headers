@@ -1,0 +1,3 @@
+# The trial address must not show up in search results next to scrollmanna.com.
+https://:worker.:account.workers.dev/*
+  X-Robots-Tag: noindex

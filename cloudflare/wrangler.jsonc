@@ -1,0 +1,9 @@
+// The website on Cloudflare, next to GitHub Pages until the domain is moved. Its own Worker: manna-reminder is another.
+{
+  "name": "scrollmanna",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // Addresses stay exactly as on GitHub Pages: about.html and signin.html are not renamed to /about and /signin.
+  "assets": { "directory": "../_site", "binding": "ASSETS", "html_handling": "none" }
+}
