@@ -4,18 +4,8 @@
 # and the recording is either out of copyright (Library of Congress National Jukebox, issued before 1926; US military bands)
 # or was given to the public domain or shared under Creative Commons Attribution (or Attribution-ShareAlike) by the
 # performers themselves. No NonCommercial or NoDerivatives licences. refresh.py checks the licence and the year.
-# English only, only a few of the oldest recordings, none from LibriVox, and none made at home or in a
+# English only, no recordings from old records or old churches (2027-01-02), none from LibriVox, and none made at home or in a
 # small church's service: they did not sound good (the person's wishes, December 2026). Jeremy Westcott: only his instrumentals.
-loc-jukebox-128141-swing-low-sweet-chariot | gospel | hope | Fisk University Jubilee Singers
-loc-jukebox-665185-were-you-there | gospel | gospel | Fisk University Jubilee Singers
-loc-jukebox-128181-there-is-a-balm-in-gilead | gospel | comfort | Fisk University Jubilee Singers
-loc-jukebox-187640-steal-away | gospel | comfort | Tuskegee Institute Singers
-loc-jukebox-71993-my-lord-what-a-mornin | gospel | hope | Marian Anderson
-loc-jukebox-652434-what-a-friend-we-have-in-jesus | hymns | comfort | Henry Burr
-loc-jukebox-11743-abide-with-me | hymns | comfort | Elsie Baker and Olive Kline
-loc-jukebox-16658-in-the-garden | hymns,southern | comfort | Homer Rodeheaver and Mrs. William Asher
-loc-jukebox-12876-since-jesus-came-into-my-heart | hymns,southern | grace | Homer Rodeheaver
-loc-jukebox-59825-life-s-railway-to-heaven | southern | faith | Charles Harrison and Clifford Cairns
 jamendo-278826 | gospel,contemporary | faith | Intimate Praise | I Wanna Know You
 jamendo-223300 | gospel,contemporary | grace | Intimate Praise | Crumbs from the Master's Table
 jamendo-283901 | gospel,contemporary | wisdom | Intimate Praise | The Big Book (The Bible)
@@ -83,11 +73,6 @@ parso-fal88ec6249a78013e4b/Amazing_Grace_USAFB_strings | hymns,instrumental | gr
 06-aint-no-turning-back/11  | hiphop | peace | Young D.A | God in Control
 08-rebuke-their-agenda-feat-legacy/04  | hiphop | wisdom | Young D.A | Take Time to Know My God
 08-rebuke-their-agenda-feat-legacy/03  | hiphop | courage | Young D.A | We Are the Messengers
-voicesofedwardsville/07  | folk,choir | grace | Sacred Harp singers, Edwardsville, Alabama | New Britain (Amazing Grace)
-voicesofspringdale/02  | folk,choir | praise | Sacred Harp singers, Springdale, Arkansas | Coronation (All Hail the Power)
-voicesofspringdale/05  | folk,choir | gospel | Sacred Harp singers, Springdale, Arkansas | Wondrous Love
-voicesofspringdale/34  | folk,choir | hope | Sacred Harp singers, Springdale, Arkansas | All Is Well
-voicesofcleburnecounty/36  | folk,choir | hope | Sacred Harp singers, Cleburne County, Alabama | I'm Going Home
 jamendo-177616/01 | prayer,instrumental | hope | Angelo God's Minstrel | Eternal Life
 jamendo-177616/02 | prayer,instrumental | comfort | Angelo God's Minstrel | Rest in God
 jamendo-177616/03 | prayer,instrumental | faith | Angelo God's Minstrel | I Trust in You
