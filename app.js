@@ -958,6 +958,7 @@ function toggleAudio(c) {
 }
 // A radio station has no place to go back to. After a pause it goes on with what is on the air by then.
 function pauseAudio() { if (!audio.paused) audio.pause(); else if (onAir.live) playAudio(onAir); else audio.play().catch(() => {}); }
+let missed = 0;  // songs in a row that would not load while the screen was off
 let soon = null;  // the recording on the card in view, already loading, so that it starts at once
 function readyAudio(i) {
   if (soon?.of === i || onAir === i) return;
@@ -983,7 +984,7 @@ function playAudio(i, part = null, player = null) {  // player: the one of the s
   if (!i.live) a.onloadedmetadata = () => { start = Math.min((part === null ? played.at(i.id) : a.duration * part) || 0, a.duration - 1); if (start > 0) a.currentTime = start; };
   if (!i.live && a.readyState > 0) a.onloadedmetadata();
   a.onplay = () => { airs = 'Connecting…'; if (sound) setSound(false); showAudio(); };  // one thing at a time: videos go on without sound
-  a.onplaying = () => { airs = 'On the air'; showAudio(); };
+  a.onplaying = () => { missed = 0; airs = 'On the air'; showAudio(); };
   a.onwaiting = () => { airs = 'Connecting…'; showAudio(); };
   a.onpause = () => {
     if (i.live) { a.onerror = null; a.removeAttribute('src'); a.load(); } else keepPlace();
@@ -1003,7 +1004,13 @@ function playAudio(i, part = null, player = null) {  // player: the one of the s
     if (!i.live) { showAudio(); if (Math.abs(a.currentTime - kept) > 5) { kept = a.currentTime; keepPlace(); } }
     if (!told && a.currentTime > start + 60) { told = true; taste.enjoyed(i); }
   };
-  a.onerror = () => { if (audio === a) { stopAudio(); toast(`This ${i.live ? 'station' : 'recording'} would not play. Try another one.`); } };
+  a.onerror = () => {
+    if (audio !== a) return;
+    // With the screen off nobody can pick another, so the music goes on to the next song.
+    const next = document.hidden && i.kind === 'music' && !i.live && missed++ < 3 && nextSong(i);
+    if (next) return playAudio(next, null, a);
+    stopAudio(); toast(`This ${i.live ? 'station' : 'recording'} would not play. Try another one.`);
+  };
   a.play().catch(() => {});
   drawAir(); showAudio();
   if (!('mediaSession' in navigator) || !window.MediaMetadata) return;
