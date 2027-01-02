@@ -761,3 +761,16 @@ html[data-font=opendyslexic] body, html[data-font=opendyslexic] body * { font-fa
 .numbers button[aria-current] { outline:3px solid var(--pen); outline-offset:2px; }
 .numbers button[aria-current]:not(.done) { background:var(--tint); color:inherit; }
 .read-all progress { display:block; width:100%; accent-color:var(--pen); }
+/* The choices under a picture. */
+.studio ~ p, .picture { margin-bottom:10px; }
+#page:has(.studio) .picture { position:sticky; top:0; z-index:1; max-height:38dvh; background:var(--paper); }
+.studio h3 { margin:14px 0 6px; }
+.studio .chips + .chips { margin-top:8px; }
+.swatches { display:flex; gap:8px; overflow-x:auto; padding:4px; overscroll-behavior-x:contain; }
+.swatches button { flex:none; width:60px; height:75px; padding:0; border-radius:12px; overflow:hidden; position:relative; }
+.swatches .scene { position:absolute; inset:auto 0 0 0; width:100%; height:60%; }
+.swatches .scene * { pointer-events:none; }
+.swatches .scene img, .swatches .scene svg, .swatches svg.scene { width:100%; height:100%; object-fit:cover; }
+.swatches [aria-pressed=true] { outline:3px solid var(--pen); outline-offset:1px; }
+#page .saved-verses button.more { display:inline-block; width:auto; padding:6px 16px; margin:8px 0 18px; border:0; border-radius:22px; background:var(--tint); color:inherit; text-align:center; }
+dialog .chips [data-size] { background:var(--tint); color:inherit; min-width:64px; }

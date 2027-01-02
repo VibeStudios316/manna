@@ -1263,68 +1263,121 @@ const wordsOf = i => i.kind === 'hymn' ? i.stanzas?.[0] : i.text;
 const pictured = i => (['verse', 'author', 'prayer', 'hymn'].includes(i.kind) || i.kind === 'gospel' && ['verse', 'quote'].includes(i.type)) && !!wordsOf(i) && wordsOf(i).length <= 600;
 const underWords = i => i.kind === 'hymn' ? `${i.title}, ${i.source}` : i.kind === 'verse' || i.type === 'verse' || isBible(i) ? `${i.ref} · ${i.abbr || BSB.abbr}` : [...new Set([i.source, i.ref])].filter(Boolean).join(', ');
 const loaded = src => new Promise((ok, no) => { const img = new Image(); img.onload = () => ok(img); img.onerror = no; img.src = src; });
-async function drawPicture(card) {
-  const i = card.item, W = 1080, H = 1350, top = 810, canvas = Object.assign(document.createElement('canvas'), { width: W, height: H }), c = canvas.getContext('2d');
-  const style = getComputedStyle(card.el), color = n => style.getPropertyValue(n).trim(), words = card.el.querySelector('.body blockquote, .body .big, .body .read') || card.el.querySelector('.body');
-  const family = getComputedStyle(words).fontFamily, plain = getComputedStyle(document.body).fontFamily;
-  await document.fonts.ready;
+// The choices on the picture page: shapes (the height of a picture 1080 wide, and where its drawing starts) and fonts.
+const SHAPES = { square: ['Square', 1080, 620], tall: ['Tall', 1350, 810], story: ['Story', 1920, 1200] };
+const PICTURE_FONTS = { serif: ['Serif', '"Young Serif", Georgia, serif'], sans: ['Simple', 'Figtree, system-ui, sans-serif'], clear: ['Easy to read', 'Atkinson, system-ui, sans-serif'] };
+// how: { theme, bg, shape, font, scale, align }
+async function drawPicture(i, how) {
+  const { theme, bg } = how, [, H, top] = SHAPES[how.shape], W = 1080, canvas = Object.assign(document.createElement('canvas'), { width: W, height: H }), c = canvas.getContext('2d');
+  const colors = sceneFor(bg, theme), family = PICTURE_FONTS[how.font][1], plain = getComputedStyle(document.body).fontFamily;
+  await Promise.all([document.fonts.load(`68px ${family}`, wordsOf(i)), document.fonts.load(`600 34px ${plain}`)]).catch(() => {});
   const sky = c.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(.45, color('--sky')); sky.addColorStop(1, color('--low'));
+  sky.addColorStop(.45, colors.sky); sky.addColorStop(1, colors.low);
   c.fillStyle = sky; c.fillRect(0, 0, W, H);
-  if (look === 'paintings') {
-    const art = await loaded(`data/art/${card.bg.place}.webp`), tall = H - top, k = Math.max(W / art.width, tall / art.height);
+  if (theme === 'paintings') {
+    const art = await loaded(`data/art/${bg.place}.webp`), tall = H - top, k = Math.max(W / art.width, tall / art.height);
     const part = Object.assign(document.createElement('canvas'), { width: W, height: tall }), p = part.getContext('2d'), fade = p.createLinearGradient(0, 0, 0, 140);
-    p.drawImage(art, (art.width - W / k) * ART[card.bg.place].x / 100, (art.height - tall / k) / 2, W / k, tall / k, 0, 0, W, tall);
+    p.drawImage(art, (art.width - W / k) * ART[bg.place].x / 100, (art.height - tall / k) / 2, W / k, tall / k, 0, 0, W, tall);
     fade.addColorStop(0, '#000'); fade.addColorStop(1, '#0000');
     p.globalCompositeOperation = 'destination-out'; p.fillStyle = fade; p.fillRect(0, 0, W, 140);  // the painting comes softly out of the sky
     c.drawImage(part, 0, top);
   } else {
     const box = document.createElement('div');
-    box.innerHTML = drawScene(card.bg, look, W / (H - top - 60));
+    box.innerHTML = drawScene(bg, theme, W / (H - top - 60));
     // The whole picture is one drawing, so that the sun's rays and the stars run on up behind the words.
     const svg = box.firstElementChild, [, , wide, high] = svg.getAttribute('viewBox').split(' ').map(Number), all = (H - 60) * high / (H - top - 60);
     svg.setAttribute('viewBox', `0 ${high - all} ${wide} ${all}`);
     svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', W); svg.setAttribute('height', H - 60);
     c.drawImage(await loaded(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`), 0, 0, W, H - 60);
   }
-  if (look !== 'plain' && look !== 'paintings') { c.fillStyle = color('--near'); c.fillRect(0, H - 61, W, 61); }
+  if (theme !== 'plain' && theme !== 'paintings') { c.fillStyle = colors.near; c.fillRect(0, H - 61, W, 61); }
   // The words, made smaller until they fit above the drawing.
-  let size = 68, lines;
+  const room = top - 210;
+  let size = Math.round(68 * how.scale), lines;
   const wrap = () => {
     c.font = `${size}px ${family}`;
     return wordsOf(i).split('\n').flatMap(p => p.split(/\s+/).reduce((out, w) => {
       const longer = out.length ? `${out[out.length - 1]} ${w}` : w;
       if (out.length && c.measureText(longer).width <= W - 160) out[out.length - 1] = longer; else out.push(w);
+      while (c.measureText(out[out.length - 1]).width > W - 160 && out[out.length - 1].length > 1) {  // writing without spaces
+        const long = [...out.pop()];
+        let n = long.length - 1;
+        while (n > 1 && c.measureText(long.slice(0, n).join('')).width > W - 160) n--;
+        out.push(long.slice(0, n).join(''), long.slice(n).join(''));
+      }
       return out;
     }, []));
   };
-  while ((lines = wrap()).length * size * 1.35 > 600 && size > 28) size -= 2;
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = color('--ink');
+  while ((lines = wrap()).length * size * 1.35 > room && size > 20) size -= 2;
+  const x = { left: 80, center: W / 2, right: W - 80 }[how.align];
+  c.textAlign = how.align; c.textBaseline = 'middle'; c.fillStyle = colors.ink;
   let y = Math.max(90, (top - lines.length * size * 1.35 - 70) / 2) + size * .7;
-  for (const line of lines) { c.fillText(line, W / 2, y); y += size * 1.35; }
+  for (const line of lines) { c.fillText(line, x, y); y += size * 1.35; }
   c.font = `600 34px ${plain}`;
-  c.fillText(underWords(i), W / 2, y + 36, W - 120);
-  c.fillStyle = look === 'plain' ? color('--ink') : look === 'paintings' ? '#fff' : color('--orb'); c.shadowColor = '#000a'; c.shadowBlur = look === 'paintings' ? 8 : 0; c.font = `600 28px ${plain}`;
+  c.fillText(underWords(i), x, y + 36, W - 160);
+  c.textAlign = 'center'; c.fillStyle = theme === 'plain' ? colors.ink : theme === 'paintings' ? '#fff' : colors.orb; c.shadowColor = '#000a'; c.shadowBlur = theme === 'paintings' ? 8 : 0; c.font = `600 28px ${plain}`;
   c.fillText('scrollmanna.com', W / 2, H - 30);
   return canvas;
 }
-async function picturePage(card) {
-  try {
-    const canvas = await drawPicture(card), file = new File([await new Promise(ok => canvas.toBlob(ok, 'image/png'))], 'manna.png', { type: 'image/png' });
-    // Sending opens the phone's own menu, which only comes right after a tap, so the picture is made first.
-    const send = !!navigator.canShare?.({ files: [file] });
-    open(`<h1>Your picture</h1><img class="picture" alt="The card as a picture"><p class="tries"><button type="button" class="more" id="picture-save">Save picture</button>${send ? '<button type="button" class="more" id="picture-send">Send picture</button>' : ''}</p>${matchMedia('(pointer: coarse)').matches ? '<p><small>You can also press and hold the picture to save it.</small></p>' : ''}`);
-    $('page').querySelector('.picture').src = canvas.toDataURL('image/png');
-    // An iPhone lets a page into Photos only through its own menu, with "Save Image".
-    const apple = /iP(hone|od|ad)/.test(agent) || isIPad;
-    $('picture-save').onclick = () => {
-      if (apple && send) { toast('Tap “Save Image” to put it in Photos.'); return navigator.share({ files: [file] }).catch(() => {}); }
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(file); a.download = file.name; a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
-    };
-    if (send) $('picture-send').onclick = () => navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') toast('Sharing is not available here.'); });
-  } catch { toast('The picture could not be made here.'); }
+// The backgrounds to pick from: the one to start with, every drawing, a few plain colors and the paintings.
+const backgrounds = (theme, bg) => [{ theme, bg },
+  ...Object.entries(LOOKS.landscapes.places).map(([place, hues], n) => ({ theme: 'landscapes', bg: { place, hue: hues[0], seed: 7919 + n } })),
+  ...[0, 1, 2, 3, 5, 7].map(hue => ({ theme: 'plain', bg: { place: 'plain', hue, seed: 1 } })),
+  ...Object.keys(ART).map((place, hue) => ({ theme: 'paintings', bg: { place, hue, seed: 1 } }))];
+// i is what the words are. start is the background it had, and its font.
+async function picturePage(i, start) {
+  const list = backgrounds(start.theme, start.bg), how = { ...start, shape: 'tall', scale: 1, align: 'center' };
+  const chips = (name, label, choices) => `<div class="chips" role="group" aria-label="${label}">${choices.map(([k, n]) => `<button type="button" class="more" data-set="${name}" data-to="${k}" aria-pressed="${how[name] === k}">${n}</button>`).join('')}</div>`;
+  const swatch = ({ theme, bg }, n) => {
+    const c = sceneFor(bg, theme);
+    return `<button type="button" data-bg="${n}" aria-pressed="${!n}" aria-label="Background ${n + 1}" style="background:linear-gradient(${c.sky} 45%,${c.low})">${theme === 'plain' ? '' : drawScene(bg, theme, .8).replace(' alt=""', ' loading="lazy" alt=""')}</button>`;
+  };
+  open(`<h1>Your picture</h1><img class="picture" alt="The words as a picture"><p class="tries"><button type="button" class="more" id="picture-save">Save picture</button><button type="button" class="more" id="picture-send" hidden>Send picture</button></p>
+    <div class="studio"><h3>Background</h3><div class="swatches">${list.map(swatch).join('')}</div>
+    <h3>Font</h3>${chips('font', 'Font', Object.entries(PICTURE_FONTS).map(([k, f]) => [k, f[0]]))}
+    <h3>Text size</h3><div class="chips"><button type="button" class="more" data-size="-1" aria-label="Smaller text">A−</button><button type="button" class="more" data-size="1" aria-label="Bigger text">A+</button></div>
+    <h3>Layout</h3>${chips('align', 'Where the words line up', [['left', 'Left'], ['center', 'Center'], ['right', 'Right']])}${chips('shape', 'Shape', Object.entries(SHAPES).map(([k, s]) => [k, s[0]]))}</div>
+    ${matchMedia('(pointer: coarse)').matches ? '<p><small>You can also press and hold the picture to save it.</small></p>' : ''}`);
+  const page = $('page'), img = page.querySelector('.picture');
+  let file, latest = 0;
+  const draw = async () => {
+    const mine = ++latest;
+    file = null;
+    try {
+      const canvas = await drawPicture(i, how), made = new File([await new Promise(ok => canvas.toBlob(ok, 'image/png'))], 'manna.png', { type: 'image/png' });
+      if (mine !== latest || !img.isConnected) return;
+      // Sending opens the phone's own menu, which only comes right after a tap, so the picture is made first.
+      file = made; img.src = canvas.toDataURL('image/png');
+      $('picture-send').hidden = !navigator.canShare?.({ files: [file] });
+    } catch { if (mine === latest) toast('The picture could not be made here.'); }
+  };
+  // An iPhone lets a page into Photos only through its own menu, with "Save Image".
+  const apple = /iP(hone|od|ad)/.test(agent) || isIPad;
+  $('picture-save').onclick = () => {
+    if (!file) return;
+    if (apple && navigator.canShare?.({ files: [file] })) { toast('Tap “Save Image” to put it in Photos.'); return navigator.share({ files: [file] }).catch(() => {}); }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
+  };
+  $('picture-send').onclick = () => file && navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') toast('Sharing is not available here.'); });
+  page.querySelector('.studio').onclick = e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const pressed = (group, on) => group.forEach(x => { x.ariaPressed = x === on; });
+    if (b.dataset.bg) { Object.assign(how, list[b.dataset.bg]); pressed(page.querySelectorAll('[data-bg]'), b); }
+    else if (b.dataset.size) how.scale = Math.min(1.6, Math.max(.6, how.scale + .15 * b.dataset.size));
+    else { how[b.dataset.set] = b.dataset.to; pressed(page.querySelectorAll(`[data-set=${b.dataset.set}]`), b); }
+    draw();
+  };
+  await draw();
+}
+// The font to start with is the one in use for reading, if the person chose one.
+const pictureFont = (sans = false) => ({ atkinson: 'clear', opendyslexic: 'clear' })[document.documentElement.dataset.font] || (sans ? 'sans' : 'serif');
+// A verse from the Bible. abbr is its version, which a saved verse has in its id.
+function versePicture(i, abbr = i.id.slice(2, -(i.ref.length + 1))) {
+  const theme = look, bg = backdrop([], theme);
+  return picturePage({ ...i, abbr: i.abbr || abbr || BSB.abbr }, { theme, bg, font: pictureFont() });
 }
 // A reading of any day, by its id: r-jowett-12-27, r-light-12-27-morning, w-chambers-12-27.
 async function fromBook(id) {
@@ -1500,7 +1553,7 @@ feed.addEventListener('click', e => {
     case 'later': { const on = taste.save(i, taste.later); protect(); b.outerHTML = laterButton(i); toast(on ? 'Saved for later' : 'Removed from Later'); break; }
     case 'playlist': { const on = taste.save(i, taste.playlist); protect(); b.outerHTML = songButton(i); toast(on ? 'Added to My playlist' : 'Taken off My playlist'); break; }
     case 'share': share(i); break;
-    case 'picture': picturePage(c); break;
+    case 'picture': picturePage(c.item, { theme: look, bg: c.bg, font: pictureFont(!c.el.querySelector('.body blockquote, .body .big')) }); break;
     case 'extras': extrasPage(c); break;
     case 'read': readAll(i); break;
     case 'info': infoPage(i); break;
@@ -2882,9 +2935,10 @@ function versesPage() {
   const list = reader.saved.filter(i => taste.saved.includes(i.id)).reverse();
   open(`${bibleTabs('saved')}<h1>Saved verses</h1>${list.length ? `<ul class="saved-verses">${list.map(i => {
     const [, book, c, from, to = from] = /^(.+) (\d+):(\d+)(?:.*?(\d+))?$/.exec(i.ref) || [];
-    return `<li><button type="button" ${book ? `data-chapter="${esc(book)}|${c}|${from}|${to}"` : ''}><b>${esc(i.ref)}</b>${i.text ? `<span>${esc(clip(i.text, 160))}</span>` : ''}<small>${esc(i.source)}</small></button></li>`;
+    return `<li><button type="button" ${book ? `data-chapter="${esc(book)}|${c}|${from}|${to}"` : ''}><b>${esc(i.ref)}</b>${i.text ? `<span>${esc(clip(i.text, 160))}</span>` : ''}<small>${esc(i.source)}</small></button>${i.text && i.text.length <= 600 ? `<button type="button" class="more" data-picture="${esc(i.id)}">Make a picture</button>` : ''}</li>`;
   }).join('')}</ul>` : '<p>Nothing here yet. Tap a verse, then Save.</p>'}`);
 }
+$('page').addEventListener('click', e => { const b = e.target.closest('[data-picture]'), i = b && reader.saved.find(v => v.id === b.dataset.picture); if (i) versePicture(i); });
 const planBar = (done, all) => `<progress max="${all}" value="${done}" aria-label="${done} of ${all} days done"></progress><small>${done} of ${all} days done</small>`;
 // The plan being read: the one opened last, else any that is under way.
 const activePlans = () => Plans.LIST.filter(p => reader.plans[p.id]).sort((a, b) => (b.id === reader.reading) - (a.id === reader.reading));
@@ -2977,13 +3031,16 @@ function pick(n) {
   if (box.hidden) return;
   const { ref, list, first } = passagePicked(), now = list.map(v => marks.color(reader.version.id, `${code(reader.book, reader.chapter)}.${v}`));
   box.innerHTML = `<p>${esc(ref.replace(reader.book, inBook(reader.book)))}</p><div class="colors">${Object.entries(COLORS).map(([c, name]) => `<button type="button" data-verses="mark" data-color="${c}" aria-label="Highlight in ${name.toLowerCase()}" aria-pressed="${now.every(x => x === c)}"><i style="background:#${c}"></i></button>`).join('')}${now.some(Boolean) ? '<button type="button" data-verses="mark" data-color="">Clear</button>' : ''}</div>
-    <div><button type="button" data-verses="save">${taste.saved.includes(savedId(ref)) ? 'Unsave' : 'Save'}</button><button type="button" data-verses="share">Share</button><button type="button" data-verses="comments">Commentary</button><a target="_blank" rel="noopener" href="${esc(blueLetter(reader.book, reader.chapter, first[0]))}" aria-label="Study this verse in Blue Letter Bible">Study this verse</a></div>`;
+    <div><button type="button" data-verses="save">${taste.saved.includes(savedId(ref)) ? 'Unsave' : 'Save'}</button>${taste.saved.includes(savedId(ref)) ? MAKE_PICTURE(list) : ''}<button type="button" data-verses="share">Share</button><button type="button" data-verses="comments">Commentary</button><a target="_blank" rel="noopener" href="${esc(blueLetter(reader.book, reader.chapter, first[0]))}" aria-label="Study this verse in Blue Letter Bible">Study this verse</a></div>`;
 }
+// A saved verse can be made into a picture, if its words are few enough to fit one.
+const MAKE_PICTURE = list => passagePicked().text.length <= 600 ? '<button type="button" data-verses="picture">Make a picture</button>' : '';
 const savedId = ref => `b-${reader.version.id === BSB.id ? '' : reader.version.abbr + '-'}${ref}`;
 $('picked').addEventListener('click', e => {
   const b = e.target.closest('[data-verses]'), what = b?.dataset.verses;
   if (!what) return;
   if (what === 'comments') return commentsPage();
+  if (what === 'picture') { const p = passagePicked(); return versePicture({ id: savedId(p.ref), kind: 'verse', text: p.text, ref: p.ref.replace(reader.book, inBook(reader.book)), ...(reader.version.esv && { abbr: ESV.abbr }) }, reader.version.abbr); }
   const { ref, text, list } = passagePicked(), i = { id: savedId(ref), kind: 'verse', theme: 'faith', text, ref, source: reader.version.title, ...(reader.version.esv && { abbr: ESV.abbr, publisher: publisherOf(ESV) }), ...(reader.version.api && { abbr: reader.version.abbr, publisher: publisherOf(reader.version), api: true, at: Date.now() }) };
   if (what === 'share') return share({ ...i, ref: ref.replace(reader.book, inBook(reader.book)) });
   if (what === 'save') {
@@ -2994,6 +3051,7 @@ $('picked').addEventListener('click', e => {
     if (on) reader.saved.push(i);
     if (on) heart(b);
     toast(on ? 'Saved' : 'Removed from saved');
+    if (on) { b.textContent = 'Unsave'; b.insertAdjacentHTML('afterend', MAKE_PICTURE(list)); return keepReader(); }  // the verses stay picked, for the picture
   } else {
     marks.set(reader.version.id, list.map(v => `${code(reader.book, reader.chapter)}.${v}`), b.dataset.color || null);
     paint(); syncMarks();
